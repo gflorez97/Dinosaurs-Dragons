@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Dinosaurs &amp; Dragons</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Vivid tabletop wood backdrop for desktop -->
+  <div class="tabletop-bg" aria-hidden="true"></div>
+
+  <!-- Main Vertical Mobile Arena Shell -->
+  <main class="game-shell" id="gameShell" data-player-faction="dinos">
+    <!-- Vivid split stone battlefield -->
+    <div class="arena-backdrop" aria-hidden="true">
+      <div class="arena-half arena-half--top" id="arenaTopBg"></div>
+      <div class="arena-half arena-half--bottom" id="arenaBottomBg"></div>
+      <div class="arena-sunburst"></div>
+      <div class="arena-rim-shadow"></div>
+      <div class="fx-layer" id="fxLayer"></div>
+    </div>
+
+    <!-- ============ ACTIVE MATCH VIEW ============ -->
+    <section class="match-view" id="matchView" aria-label="Battle Arena">
+      <!-- Top Bar: Rival Status + Tactile Brass Controls -->
+      <header class="hud-top">
+        <div class="fighter-hud fighter-hud--rival" id="rivalHud">
+          <div class="avatar-ring" id="rivalAvatar"></div>
+          <div class="hud-meta">
+            <div class="hud-name-row">
+              <span class="hud-name" id="rivalName">Dragons</span>
+              <span class="resolve-chip hidden" id="rivalResolveChip" title="Comeback Resolve: fresh units enter buffed!">+1</span>
+              <span class="deck-chip" id="rivalDeckChip" title="Rival Deck">
+                <span class="chip-icon" id="rivalDeckIcon"></span>
+                <span id="rivalDeckCount">11</span>
+              </span>
+            </div>
+            <div class="hp-bar-wrap">
+              <div class="hp-bar-track">
+                <div class="hp-bar-fill" id="rivalHpFill"></div>
+              </div>
+              <div class="hp-heart-badge" id="rivalHpBadge">
+                <span class="hp-heart-num" id="rivalHpNum">30</span>
+              </div>
+            </div>
+          </div>
+          <div class="rival-hand-strip" id="rivalHandStrip" aria-label="Rival Hand"></div>
+        </div>
+
+        <div class="top-actions">
+          <button class="icon-btn" id="btnDeck" type="button" title="Deck &amp; Evolutions" aria-label="View Deck"></button>
+          <button class="icon-btn" id="btnMute" type="button" title="Toggle Sound" aria-label="Toggle Sound"></button>
+          <button class="icon-btn" id="btnHome" type="button" title="Change Faction" aria-label="Change Faction"></button>
+        </div>
+      </header>
+
+      <!-- Rival Unit Lane -->
+      <div class="battle-lane battle-lane--rival" id="rivalLane">
+        <div class="lane-slot" id="rivalSlot">
+          <div class="slot-empty-ring">
+            <span class="slot-crest" id="rivalSlotCrest"></span>
+            <span class="slot-label">Rival Lane</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Forged Brass Center Seam & Turn Crest -->
+      <div class="clash-divider" id="clashDivider">
+        <div class="divider-rail"></div>
+        <div class="turn-banner" id="turnPill">
+          <span class="turn-round" id="roundLabel">R1</span>
+          <span class="turn-sep">▸</span>
+          <span class="turn-text" id="turnText">YOUR TURN</span>
+        </div>
+        <div class="divider-rail"></div>
+      </div>
+
+      <!-- Player Unit Lane -->
+      <div class="battle-lane battle-lane--player" id="playerLane">
+        <div class="lane-slot" id="playerSlot">
+          <div class="slot-empty-ring">
+            <span class="slot-crest" id="playerSlotCrest"></span>
+            <span class="slot-label">Your Lane</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Selection Hint / Action Ribbon -->
+      <div class="selection-bar" id="selectionBar" aria-live="polite">
+        <span class="selection-text" id="selectionText">Tap a card or drag up to play</span>
+      </div>
+
+      <!-- Player Status Strip -->
+      <div class="hud-bottom-strip">
+        <div class="fighter-hud fighter-hud--player" id="playerHud">
+          <div class="avatar-ring" id="playerAvatar"></div>
+          <div class="hud-meta">
+            <div class="hud-name-row">
+              <span class="hud-name" id="playerName">You • Dinosaurs</span>
+              <span class="resolve-chip hidden" id="playerResolveChip" title="Comeback Resolve: fresh units enter with bonus stats!">+1</span>
+              <span class="deck-chip" id="playerDeckChip" title="Your Deck">
+                <span class="chip-icon" id="playerDeckIcon"></span>
+                <span id="playerDeckCount">11</span>
+              </span>
+            </div>
+            <div class="hp-bar-wrap">
+              <div class="hp-bar-track">
+                <div class="hp-bar-fill" id="playerHpFill"></div>
+              </div>
+              <div class="hp-heart-badge" id="playerHpBadge">
+                <span class="hp-heart-num" id="playerHpNum">30</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Player 3-Card Hand Tray -->
+      <footer class="hand-tray" id="handTray" aria-label="Your Hand">
+        <div class="hand-fan" id="handFan"></div>
+      </footer>
+
+      <!-- Floating Play Feedback Banner -->
+      <div class="center-callout" id="centerCallout" aria-hidden="true"></div>
+    </section>
+
+    <!-- ============ TITLE / FACTION SELECT (VIVID WOOD & PARCHMENT) ============ -->
+    <div class="overlay overlay--title" id="titleOverlay">
+      <div class="wood-frame-panel">
+        <div class="parchment-panel">
+          <div class="title-emblem-row">
+            <span class="title-crest" id="titleDinoCrest"></span>
+            <span class="title-vs-badge">VS</span>
+            <span class="title-crest" id="titleDragonCrest"></span>
+          </div>
+          <h1 class="game-title">
+            <span class="title-green">Dinosaurs</span>
+            <span class="title-amp">&amp;</span>
+            <span class="title-red">Dragons</span>
+          </h1>
+          <p class="title-subtitle">Starter Deck Duel • Player vs AI</p>
+
+          <div class="faction-picker" role="radiogroup" aria-label="Choose your faction">
+            <button class="faction-choice faction-choice--dinos is-picked" type="button" data-faction="dinos" aria-pressed="true">
+              <div class="faction-choice-art" style="background-image: url('assets/dinos/trex_3.jpg')"></div>
+              <div class="faction-choice-overlay">
+                <span class="fc-badge">GREEN DECK</span>
+                <strong class="fc-name">Dinosaurs</strong>
+                <span class="fc-desc">T-Rex • Trike • Raptor</span>
+              </div>
+            </button>
+
+            <button class="faction-choice faction-choice--dragons" type="button" data-faction="dragons" aria-pressed="false">
+              <div class="faction-choice-art" style="background-image: url('assets/dragons/euro_3.jpg')"></div>
+              <div class="faction-choice-overlay">
+                <span class="fc-badge">RED DECK</span>
+                <strong class="fc-name">Dragons</strong>
+                <span class="fc-desc">Euro • Chinese • Ryu</span>
+              </div>
+            </button>
+          </div>
+
+          <ul class="quick-rules">
+            <li><span class="rule-pip rule-pip--gold">1</span><span><strong>3-Card Hand:</strong> Play 1 card to pass turn. First player alternates every round!</span></li>
+            <li><span class="rule-pip rule-pip--red">2</span><span><strong>Evolve Lv.1 → 3:</strong> Same unit upgrades stats &amp; art <em>(wounds stay)</em>.</span></li>
+            <li><span class="rule-pip rule-pip--green">3</span><span><strong>Resolve Comeback:</strong> Every 8 HP lost gives fresh units <strong>+1/+1</strong>!</span></li>
+          </ul>
+
+          <button class="arcade-btn arcade-btn--play" id="btnPlay" type="button">PLAY BATTLE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ VICTORY / DEFEAT OVERLAY ============ -->
+    <div class="overlay overlay--end hidden" id="endOverlay">
+      <div class="wood-frame-panel">
+        <div class="parchment-panel">
+          <div class="end-crest" id="endCrest"></div>
+          <h2 class="end-title" id="endTitle">VICTORY!</h2>
+          <p class="end-subtitle" id="endSubtitle">Your titan conquered the arena.</p>
+          <div class="end-stats" id="endStats"></div>
+          <div class="end-actions">
+            <button class="arcade-btn arcade-btn--play" id="btnRematch" type="button">REMATCH</button>
+            <button class="arcade-btn arcade-btn--secondary" id="btnSwitchSide" type="button">SWITCH FACTION</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ DECK & EVOLUTION CODEX MODAL ============ -->
+    <div class="overlay overlay--modal hidden" id="deckOverlay">
+      <div class="wood-frame-panel modal-shell">
+        <div class="parchment-panel modal-parchment">
+          <header class="modal-header">
+            <div>
+              <h3 class="modal-title" id="deckModalTitle">Starter Deck</h3>
+              <p class="modal-sub" id="deckModalSub">14 cards • 4× unit lines • 2× spells</p>
+            </div>
+            <button class="icon-btn icon-btn--close" id="btnCloseDeck" type="button" aria-label="Close Deck Modal"></button>
+          </header>
+          <div class="modal-body" id="deckModalBody"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Drag ghost layer -->
+    <div class="drag-ghost-layer" id="dragGhostLayer" aria-hidden="true"></div>
+  </main>
+
+  <script src="js/data.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

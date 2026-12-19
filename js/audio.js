@@ -1,0 +1,146 @@
+/* Dinosaurs & Dragons — Procedural Web Audio SFX Engine */
+(function (global) {
+  'use strict';
+
+  let ctx = null;
+  let muted = false;
+
+  function ensureContext() {
+    if (muted) return null;
+    if (!ctx) {
+      const AudioCtx = global.AudioContext || global.webkitAudioContext;
+      if (!AudioCtx) return null;
+      ctx = new AudioCtx();
+    }
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    return ctx;
+  }
+
+  function setMuted(next) {
+    muted = Boolean(next);
+  }
+
+  function isMuted() {
+    return muted;
+  }
+
+  function playTone(freq, endFreq, duration, type, volume, startOffset) {
+    const ac = ensureContext();
+    if (!ac) return;
+    const now = ac.currentTime + (startOffset || 0);
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = type || 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    if (endFreq && endFreq !== freq) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+    }
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(volume || 0.14, now + 0.014);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.03);
+  }
+
+  function playNoise(duration, filterFreq, volume, startOffset) {
+    const ac = ensureContext();
+    if (!ac) return;
+    const now = ac.currentTime + (startOffset || 0);
+    const bufferSize = Math.floor(ac.sampleRate * duration);
+    const buffer = ac.createBuffer(1, bufferSize, ac.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    const noise = ac.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = ac.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(filterFreq || 600, now);
+    filter.Q.setValueAtTime(1.1, now);
+
+    const gain = ac.createGain();
+    gain.gain.setValueAtTime(volume || 0.12, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ac.destination);
+    noise.start(now);
+    noise.stop(now + duration + 0.02);
+  }
+
+  const SFX = {
+    select() {
+      playTone(540, 720, 0.075, 'triangle', 0.08, 0);
+    },
+    summon(faction) {
+      if (faction === 'dragons') {
+        playTone(150, 62, 0.34, 'sawtooth', 0.12, 0);
+        playNoise(0.28, 420, 0.14, 0.02);
+      } else {
+        playTone(115, 42, 0.36, 'triangle', 0.18, 0);
+        playNoise(0.24, 210, 0.16, 0.01);
+      }
+      playTone(320, 180, 0.12, 'square', 0.05, 0.03);
+    },
+    evolve(level) {
+      const notes = level >= 3
+        ? [392, 523.25, 659.25, 783.99, 1046.5]
+        : [329.63, 440, 554.37, 659.25];
+      notes.forEach((n, idx) => {
+        playTone(n, n * 1.015, 0.34, 'triangle', 0.11, idx * 0.075);
+        playTone(n * 2, n * 2, 0.18, 'sine', 0.04, idx * 0.075);
+      });
+      playNoise(0.32, 1600, 0.06, 0.04);
+    },
+    spellBuff() {
+      playTone(440, 880, 0.28, 'sine', 0.1, 0);
+      playTone(554.37, 1108.7, 0.32, 'triangle', 0.07, 0.06);
+      playTone(659.25, 1318.5, 0.28, 'sine', 0.06, 0.12);
+    },
+    spellDamage(faction) {
+      playNoise(0.34, faction === 'dragons' ? 950 : 280, 0.2, 0);
+      playTone(220, 58, 0.34, 'sawtooth', 0.13, 0);
+    },
+    clash() {
+      playNoise(0.22, 520, 0.24, 0);
+      playTone(170, 48, 0.24, 'sawtooth', 0.16, 0);
+      playTone(92, 34, 0.3, 'triangle', 0.2, 0.01);
+    },
+    excessHit() {
+      playTone(135, 36, 0.32, 'sawtooth', 0.18, 0);
+      playNoise(0.18, 300, 0.18, 0);
+    },
+    death() {
+      playTone(260, 55, 0.42, 'sawtooth', 0.12, 0);
+      playNoise(0.38, 650, 0.11, 0.05);
+    },
+    victory() {
+      const chord = [392, 493.88, 587.33, 783.99];
+      chord.forEach((n, i) => playTone(n, n, 0.55, 'triangle', 0.12, i * 0.09));
+    },
+    defeat() {
+      const notes = [293.66, 261.63, 220, 174.61];
+      notes.forEach((n, i) => playTone(n, n * 0.96, 0.42, 'sawtooth', 0.08, i * 0.13));
+    },
+    draw() {
+      playTone(620, 820, 0.08, 'sine', 0.05, 0);
+    },
+    error() {
+      playTone(180, 140, 0.14, 'square', 0.07, 0);
+    }
+  };
+
+  global.DDAudio = {
+    unlock: ensureContext,
+    setMuted,
+    isMuted,
+    SFX
+  };
+})(window);
