@@ -147,42 +147,73 @@ html, body {
 .arena-half--top { top: 0; }
 .arena-half--bottom { bottom: 0; }
 
-/* Blazing sunlit volcanic scarlet */
+/* Blazing painterly volcanic scarlet battle mat */
 .arena-half.theme-dragons {
   background:
-    radial-gradient(ellipse 92% 76% at 50% 62%, #ff732e 0%, #e02a24 44%, #9c111b 84%, #690913 100%);
+    radial-gradient(circle at 50% 100%, rgba(255, 224, 130, 0.32) 0%, transparent 46%),
+    radial-gradient(circle at 18% 18%, rgba(255, 136, 56, 0.25) 0%, transparent 38%),
+    radial-gradient(circle at 84% 28%, rgba(255, 92, 34, 0.22) 0%, transparent 36%),
+    radial-gradient(ellipse 95% 88% at 50% 65%, #e63922 0%, #bd1c20 52%, #7d0d16 100%);
 }
 .arena-half.theme-dragons::before {
   content: '';
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(135deg, rgba(255, 224, 112, 0.09) 25%, transparent 25%),
-    linear-gradient(225deg, rgba(80, 4, 8, 0.14) 25%, transparent 25%),
-    linear-gradient(315deg, rgba(255, 190, 80, 0.07) 25%, transparent 25%);
-  background-size: 46px 46px;
+    radial-gradient(circle at 50% 100%, transparent 102px, rgba(255, 214, 128, 0.2) 103px, rgba(255, 214, 128, 0.2) 106px, transparent 107px),
+    radial-gradient(circle at 50% 100%, transparent 168px, rgba(255, 200, 110, 0.12) 169px, rgba(255, 200, 110, 0.12) 172px, transparent 173px),
+    radial-gradient(circle at 50% 100%, transparent 238px, rgba(255, 180, 96, 0.08) 239px, rgba(255, 180, 96, 0.08) 242px, transparent 243px),
+    linear-gradient(122deg, rgba(255, 212, 110, 0.08) 0%, transparent 34%, transparent 68%, rgba(60, 4, 8, 0.16) 100%);
+}
+.arena-half.theme-dragons::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 12% 72%, rgba(255, 224, 120, 0.28) 0 2.5px, transparent 3px),
+    radial-gradient(circle at 26% 36%, rgba(255, 198, 86, 0.22) 0 2px, transparent 2.5px),
+    radial-gradient(circle at 78% 66%, rgba(255, 220, 108, 0.28) 0 3px, transparent 3.5px),
+    radial-gradient(circle at 88% 24%, rgba(255, 178, 72, 0.2) 0 2px, transparent 2.5px),
+    radial-gradient(circle at 66% 18%, rgba(255, 232, 150, 0.22) 0 1.8px, transparent 2.5px),
+    radial-gradient(circle at 38% 82%, rgba(255, 192, 82, 0.2) 0 2px, transparent 2.5px);
 }
 
-/* Lush sunlit jungle emerald */
+/* Lush sunlit jungle emerald battle mat */
 .arena-half.theme-dinos {
   background:
-    radial-gradient(ellipse 92% 76% at 50% 38%, #68eb5e 0%, #20bd50 42%, #0e7d36 84%, #095224 100%);
+    radial-gradient(circle at 50% 0%, rgba(235, 255, 150, 0.3) 0%, transparent 46%),
+    radial-gradient(circle at 16% 78%, rgba(126, 235, 84, 0.22) 0%, transparent 40%),
+    radial-gradient(circle at 85% 68%, rgba(56, 214, 108, 0.22) 0%, transparent 38%),
+    radial-gradient(ellipse 95% 88% at 50% 35%, #27bd52 0%, #148f3e 52%, #0a5426 100%);
 }
 .arena-half.theme-dinos::before {
   content: '';
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(135deg, rgba(235, 255, 140, 0.1) 25%, transparent 25%),
-    linear-gradient(225deg, rgba(5, 58, 22, 0.14) 25%, transparent 25%),
-    linear-gradient(315deg, rgba(160, 255, 130, 0.08) 25%, transparent 25%);
-  background-size: 46px 46px;
+    radial-gradient(circle at 50% 0%, transparent 102px, rgba(232, 255, 148, 0.22) 103px, rgba(232, 255, 148, 0.22) 106px, transparent 107px),
+    radial-gradient(circle at 50% 0%, transparent 168px, rgba(208, 245, 130, 0.13) 169px, rgba(208, 245, 130, 0.13) 172px, transparent 173px),
+    radial-gradient(circle at 50% 0%, transparent 238px, rgba(182, 232, 118, 0.08) 239px, rgba(182, 232, 118, 0.08) 242px, transparent 243px),
+    linear-gradient(58deg, rgba(235, 255, 160, 0.09) 0%, transparent 34%, transparent 68%, rgba(4, 42, 18, 0.18) 100%);
+}
+.arena-half.theme-dinos::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 14% 28%, rgba(235, 255, 150, 0.26) 0 2.5px, transparent 3px),
+    radial-gradient(circle at 24% 68%, rgba(168, 255, 128, 0.22) 0 2px, transparent 2.5px),
+    radial-gradient(circle at 76% 32%, rgba(235, 255, 150, 0.26) 0 3px, transparent 3.5px),
+    radial-gradient(circle at 86% 74%, rgba(154, 245, 120, 0.2) 0 2px, transparent 2.5px),
+    radial-gradient(circle at 64% 82%, rgba(235, 255, 175, 0.22) 0 1.8px, transparent 2.5px),
+    radial-gradient(circle at 36% 18%, rgba(185, 255, 135, 0.2) 0 2px, transparent 2.5px);
 }
 
 .arena-sunburst {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 50%, rgba(255, 244, 190, 0.22), transparent 55%);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 244, 184, 0.24) 0%, rgba(255, 224, 130, 0.08) 28%, transparent 56%);
 }
 
 .arena-rim-shadow {
@@ -824,7 +855,7 @@ html, body {
   background: linear-gradient(135deg, #fff580, #ff9900);
 }
 .dd-card--board .evo-pip { width: 7px; height: 7px; }
-.card-level-pill, .card-spell-pill {
+.card-level-pill {
   font-family: var(--font-arcade);
   font-size: 0.56rem;
   font-weight: 700;
@@ -832,9 +863,8 @@ html, body {
   line-height: 1.1;
 }
 .dd-card--board .card-level-pill { font-size: 0.64rem; }
-.card-spell-pill { color: #0e4a8c; }
 
-/* Card Art Window */
+/* Card Art Window (shared + unit rectangle) */
 .card-art-window {
   position: relative;
   flex: 1 1 auto;
@@ -877,7 +907,7 @@ html, body {
 .dd-card--board .card-origin-chip { font-size: 0.58rem; }
 .dd-card--preview .card-origin-chip { display: none; }
 
-/* Handcrafted Warm Parchment Name Ribbon (Units) & Royal Enamel (Spells) */
+/* Warm Parchment Name Ribbon (Units) */
 .card-name-ribbon {
   position: relative;
   z-index: 5;
@@ -893,9 +923,6 @@ html, body {
   border: 2px solid var(--ink);
   box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
 }
-.card-name-ribbon--spell {
-  background: linear-gradient(180deg, #3da9f5, #1864ab);
-}
 .card-name-text {
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -908,10 +935,6 @@ html, body {
   color: var(--ink-deep);
   overflow: hidden;
   text-wrap: balance;
-}
-.card-name-ribbon--spell .card-name-text {
-  color: #fff;
-  text-shadow: 0 1px 0 var(--ink);
 }
 .dd-card--board .card-name-text { font-size: 0.66rem; }
 .dd-card--preview .card-name-ribbon { min-height: 18px; padding: 1.5px 2px; }
@@ -940,41 +963,112 @@ html, body {
 .dd-card--board .card-hp-ratio { font-size: 0.66rem; }
 .dd-card--preview .card-type-label { display: none; }
 
-/* Spell effect pill */
+/* Distinct Arched Spell Card Overrides */
+.dd-card--spell {
+  border-radius: 26px 26px 12px 12px;
+}
+.card-outer-bevel--spell {
+  border-radius: inherit;
+  padding: 5px;
+  border-style: solid;
+}
+.dd-card--dragons.dd-card--spell .card-outer-bevel--spell {
+  background: linear-gradient(165deg, #ffe373 0%, #ff7a29 36%, #cc1822 76%, #ffd25c 100%);
+}
+.dd-card--dinos.dd-card--spell .card-outer-bevel--spell {
+  background: linear-gradient(165deg, #f5f282 0%, #44de68 36%, #13873a 76%, #e3e66a 100%);
+}
+.card-inner-frame--spell {
+  border-radius: 20px 20px 7px 7px;
+  padding: 5px 5px 4px;
+}
+.card-top-crown--spell {
+  background: linear-gradient(180deg, #fff5c4, #f5bd42);
+  padding: 2px 9px;
+}
+.spell-seal-icon {
+  display: inline-flex;
+  width: 9px;
+  height: 9px;
+  color: #b84b08;
+}
+.spell-seal-icon svg { width: 100%; height: 100%; }
+.card-spell-pill {
+  font-family: var(--font-arcade);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+  line-height: 1.1;
+}
+.card-art-window--spell {
+  border-radius: 48% 48% 10px 10px / 34% 34% 10px 10px;
+  margin-top: 7px;
+  border: 2.5px solid #261208;
+  box-shadow: inset 0 0 0 2px rgba(255, 240, 175, 0.55);
+}
+.card-name-ribbon--spell {
+  background: linear-gradient(180deg, #ffdf66, #f09c1f);
+  border-radius: 999px;
+  margin: -9px 2px 3px;
+  border: 2px solid var(--ink);
+}
+.card-name-ribbon--spell .card-name-text {
+  color: var(--ink-deep);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+}
 .card-spell-effect-box {
-  margin-top: 2px;
-  padding: 3px 3px;
-  border-radius: 6px;
-  background: var(--parchment-light);
+  margin-top: 1px;
+  padding: 3px 4px;
+  border-radius: 8px;
+  background: #fff8e3;
   border: 2px solid var(--ink);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 1px;
-  min-height: 34px;
+  min-height: 36px;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.12);
 }
+.spell-effect-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.spell-mini-icon {
+  display: inline-flex;
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+.spell-mini-icon svg { width: 100%; height: 100%; }
+.card-spell-effect--buff_hp .spell-mini-icon { color: #0e7d36; }
+.card-spell-effect--buff_atk .spell-mini-icon { color: #c45e00; }
+.card-spell-effect--damage_enemy .spell-mini-icon { color: #c4141c; }
+.dd-card--preview .spell-mini-icon { width: 9px; height: 9px; }
 .spell-effect-value {
   font-family: var(--font-arcade);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 700;
   line-height: 1.05;
   white-space: nowrap;
 }
 .card-spell-effect--buff_hp .spell-effect-value { color: #0e7d36; }
 .card-spell-effect--buff_atk .spell-effect-value { color: #c45e00; }
-.card-spell-effect--damage_enemy .spell-effect-value { color: #b8141c; font-size: 0.64rem; }
+.card-spell-effect--damage_enemy .spell-effect-value { color: #b8141c; font-size: 0.56rem; }
 .spell-effect-target {
-  font-size: 0.5rem;
+  font-size: 0.48rem;
   font-weight: 900;
   text-transform: uppercase;
   letter-spacing: 0.02em;
   color: #5c3a21;
 }
-.dd-card--preview .spell-effect-value { font-size: 0.62rem; }
-.dd-card--preview .card-spell-effect--damage_enemy .spell-effect-value { font-size: 0.46rem; }
+.dd-card--preview .spell-effect-value { font-size: 0.58rem; }
+.dd-card--preview .card-spell-effect--damage_enemy .spell-effect-value { font-size: 0.42rem; }
 .dd-card--preview .card-spell-effect-box { min-height: 26px; padding: 2px; }
-.dd-card--preview .spell-effect-target { font-size: 0.42rem; }
+.dd-card--preview .spell-effect-target { font-size: 0.4rem; }
 
 /* Vivid Chunky Stat Medallions (ATK & HP) */
 .card-stat-badge {

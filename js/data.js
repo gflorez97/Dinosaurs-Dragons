@@ -197,15 +197,15 @@
       id: 'ryus_fury',
       faction: 'dragons',
       type: 'spell',
-      name: "Ryu's Fury",
+      name: 'Crimson Fury',
       effectType: 'buff_atk',
       value: 2,
       shortEffect: '+2 ATK',
       desc: 'Give your active unit +2 Power.',
       target: 'ally_unit',
-      art: 'assets/dragons/japanese_2.jpg',
-      svgArt: null,
-      flavor: 'Channel the storm-riding Japanese Ryu to ignite your strike.'
+      art: null,
+      svgArt: 'crimson_fury',
+      flavor: 'Ignite every strike with furious scarlet flame.'
     },
     volcanic_breath: {
       id: 'volcanic_breath',
@@ -243,15 +243,15 @@
       id: 'raptors_fury',
       faction: 'dinos',
       type: 'spell',
-      name: "Raptor's Fury",
+      name: 'Primal Fury',
       effectType: 'buff_atk',
       value: 2,
       shortEffect: '+2 ATK',
       desc: 'Give your active unit +2 Power.',
       target: 'ally_unit',
-      art: 'assets/dinos/raptor_1.jpg',
-      svgArt: null,
-      flavor: 'A pack hunter’s ferocity sharpens every tooth and claw.'
+      art: null,
+      svgArt: 'primal_fury',
+      flavor: 'Raw jungle fury sharpens every tooth and claw.'
     },
     earthshaker_stomp: {
       id: 'earthshaker_stomp',
