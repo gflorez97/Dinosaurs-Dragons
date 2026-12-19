@@ -1,4 +1,4 @@
-/* Dinosaurs & Dragons — Core Game State Machine, Anti-Steamroll Combat & Controls */
+/* Dinosaurs & Dragons — Core Game Loop, Unit Abilities, 8-Round Limit & 4 Decks */
 (function (global) {
   'use strict';
 
@@ -23,7 +23,6 @@
     rivalHpNum: document.getElementById('rivalHpNum'),
     rivalHandStrip: document.getElementById('rivalHandStrip'),
     rivalSlot: document.getElementById('rivalSlot'),
-    rivalSlotCrest: document.getElementById('rivalSlotCrest'),
 
     playerAvatar: document.getElementById('playerAvatar'),
     playerName: document.getElementById('playerName'),
@@ -34,7 +33,6 @@
     playerHpBadge: document.getElementById('playerHpBadge'),
     playerHpNum: document.getElementById('playerHpNum'),
     playerSlot: document.getElementById('playerSlot'),
-    playerSlotCrest: document.getElementById('playerSlotCrest'),
 
     turnPill: document.getElementById('turnPill'),
     roundLabel: document.getElementById('roundLabel'),
@@ -51,6 +49,7 @@
     titleOverlay: document.getElementById('titleOverlay'),
     titleDinoCrest: document.getElementById('titleDinoCrest'),
     titleDragonCrest: document.getElementById('titleDragonCrest'),
+    deckPicker: document.getElementById('deckPicker'),
     btnPlay: document.getElementById('btnPlay'),
 
     endOverlay: document.getElementById('endOverlay'),
@@ -70,6 +69,7 @@
   };
 
   let chosenFaction = 'dinos';
+  let chosenDeckId = 'dinos_aggro';
   let state = null;
   let dragState = null;
   let newlyDrawnSlot = -1;
@@ -99,18 +99,49 @@
     dom.btnHome.innerHTML = Art.ICONS.home;
     dom.btnCloseDeck.innerHTML = Art.ICONS.close;
     updateMuteIcon();
+    renderDeckPicker();
   }
 
   function updateMuteIcon() {
     dom.btnMute.innerHTML = Audio.isMuted() ? Art.ICONS.soundOff : Art.ICONS.soundOn;
   }
 
-  function createFighter(faction) {
+  function renderDeckPicker() {
+    const decks = Data.getDecksByFaction(chosenFaction);
+    if (!decks.some((d) => d.id === chosenDeckId)) {
+      chosenDeckId = decks[0].id;
+    }
+    dom.deckPicker.innerHTML = '';
+    decks.forEach((deck) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `deck-option deck-option--${deck.faction} ${deck.id === chosenDeckId ? 'is-picked' : ''}`;
+      btn.setAttribute('aria-pressed', String(deck.id === chosenDeckId));
+      btn.innerHTML = `
+        <span class="deck-opt-style deck-opt-style--${deck.style.toLowerCase()}">${deck.style}</span>
+        <strong class="deck-opt-name">${deck.name}</strong>
+        <span class="deck-opt-tag">${deck.tagline}</span>
+      `;
+      btn.addEventListener('click', () => {
+        Audio.unlock();
+        Audio.SFX.select();
+        chosenDeckId = deck.id;
+        renderDeckPicker();
+      });
+      dom.deckPicker.appendChild(btn);
+    });
+  }
+
+  function createFighter(deckId) {
+    const deck = Data.getDeck(deckId);
     return {
-      faction,
+      deckId: deck.id,
+      deckName: deck.name,
+      deckStyle: deck.style,
+      faction: deck.faction,
       hp: Data.STARTING_HP,
       maxHp: Data.STARTING_HP,
-      deck: shuffle(Data.STARTING_DECKS[faction]),
+      deck: shuffle(deck.cards),
       discard: [],
       hand: [],
       unit: null
@@ -136,26 +167,35 @@
     if (!hasUnit) {
       const unitIdx = fighter.deck.findIndex((id) => Data.getCardDef(id).type === 'unit');
       if (unitIdx >= 0) {
-        const swappedSpell = fighter.hand[0];
+        const swapped = fighter.hand[0];
         fighter.hand[0] = fighter.deck[unitIdx];
-        fighter.deck[unitIdx] = swappedSpell;
+        fighter.deck[unitIdx] = swapped;
       }
     }
   }
 
-  function startMatch(playerFaction) {
-    Audio.unlock();
-    chosenFaction = playerFaction;
+  function pickAiDeck(playerFaction) {
     const aiFaction = playerFaction === 'dinos' ? 'dragons' : 'dinos';
+    const options = Data.getDecksByFaction(aiFaction);
+    return options[Math.floor(Math.random() * options.length)].id;
+  }
+
+  function startMatch(playerDeckId) {
+    Audio.unlock();
+    const pDeck = Data.getDeck(playerDeckId);
+    chosenFaction = pDeck.faction;
+    chosenDeckId = pDeck.id;
+    const aiDeckId = pickAiDeck(pDeck.faction);
+    const aDeck = Data.getDeck(aiDeckId);
 
     state = {
       round: 1,
-      firstActor: 'player', // Alternates every round: R1 player, R2 ai, R3 player...
+      firstActor: 'player',
       actedThisRound: { player: false, ai: false },
-      phase: 'player_turn', // 'player_turn' | 'animating' | 'ai_turn' | 'combat' | 'game_over'
+      phase: 'player_turn',
       selectedIdx: -1,
-      player: createFighter(playerFaction),
-      ai: createFighter(aiFaction),
+      player: createFighter(pDeck.id),
+      ai: createFighter(aDeck.id),
       stats: {
         evolutions: 0,
         dmgDealt: 0
@@ -165,33 +205,33 @@
     drawOpeningHand(state.player);
     drawOpeningHand(state.ai);
 
-    applyFactionTheme(playerFaction, aiFaction);
+    applyFactionTheme(state.player, state.ai);
     dom.titleOverlay.classList.add('hidden');
     dom.endOverlay.classList.add('hidden');
     dom.deckOverlay.classList.add('hidden');
 
     renderAll();
-    showCallout('ROUND 1 • YOU FIRST', playerFaction === 'dinos' ? 'green' : 'red');
+    showCallout(`R1/${Data.MAX_ROUNDS} • YOU FIRST`, pDeck.faction === 'dinos' ? 'green' : 'red');
     Audio.SFX.draw();
   }
 
-  function applyFactionTheme(playerFaction, aiFaction) {
-    dom.shell.setAttribute('data-player-faction', playerFaction);
+  function applyFactionTheme(pl, ai) {
+    dom.shell.setAttribute('data-player-faction', pl.faction);
 
-    dom.arenaTopBg.className = `arena-half arena-half--top theme-${aiFaction}`;
-    dom.arenaBottomBg.className = `arena-half arena-half--bottom theme-${playerFaction}`;
+    dom.arenaTopBg.className = `arena-half arena-half--top theme-${ai.faction}`;
+    dom.arenaBottomBg.className = `arena-half arena-half--bottom theme-${pl.faction}`;
 
-    dom.rivalAvatar.className = `avatar-ring theme-${aiFaction}`;
-    dom.rivalAvatar.innerHTML = aiFaction === 'dragons' ? Art.ICONS.dragonCrest : Art.ICONS.dinoCrest;
-    dom.rivalName.textContent = Data.FACTIONS[aiFaction].name;
-    dom.rivalHpFill.className = `hp-bar-fill theme-${aiFaction}`;
-    dom.rivalHpBadge.classList.toggle('is-green', aiFaction === 'dinos');
+    dom.rivalAvatar.className = `avatar-ring theme-${ai.faction}`;
+    dom.rivalAvatar.innerHTML = ai.faction === 'dragons' ? Art.ICONS.dragonCrest : Art.ICONS.dinoCrest;
+    dom.rivalName.textContent = ai.deckName;
+    dom.rivalHpFill.className = `hp-bar-fill theme-${ai.faction}`;
+    dom.rivalHpBadge.classList.toggle('is-green', ai.faction === 'dinos');
 
-    dom.playerAvatar.className = `avatar-ring theme-${playerFaction}`;
-    dom.playerAvatar.innerHTML = playerFaction === 'dragons' ? Art.ICONS.dragonCrest : Art.ICONS.dinoCrest;
-    dom.playerName.textContent = `You • ${Data.FACTIONS[playerFaction].name}`;
-    dom.playerHpFill.className = `hp-bar-fill theme-${playerFaction}`;
-    dom.playerHpBadge.classList.toggle('is-green', playerFaction === 'dinos');
+    dom.playerAvatar.className = `avatar-ring theme-${pl.faction}`;
+    dom.playerAvatar.innerHTML = pl.faction === 'dragons' ? Art.ICONS.dragonCrest : Art.ICONS.dinoCrest;
+    dom.playerName.textContent = pl.deckName;
+    dom.playerHpFill.className = `hp-bar-fill theme-${pl.faction}`;
+    dom.playerHpBadge.classList.toggle('is-green', pl.faction === 'dinos');
   }
 
   /* ==================== Playability & Tag Helpers ==================== */
@@ -200,7 +240,7 @@
     if (!def) return false;
     if (def.type === 'unit') return true;
     if (def.target === 'ally_unit') return Boolean(fighter.unit);
-    return true;
+    return true; // self_player & enemy_or_player always playable!
   }
 
   function getHandCardPreviewMeta(fighter, cardId) {
@@ -258,11 +298,9 @@
   function getSlotEl(side) {
     return side === 'player' ? dom.playerSlot : dom.rivalSlot;
   }
-
   function getAvatarEl(side) {
     return side === 'player' ? dom.playerAvatar : dom.rivalAvatar;
   }
-
   function getCenterInLayer(el) {
     const shellRect = dom.fxLayer.getBoundingClientRect();
     const rect = el.getBoundingClientRect();
@@ -272,7 +310,7 @@
     };
   }
 
-  /* ==================== Visual FX Helpers ==================== */
+  /* ==================== Visual FX ==================== */
   function showCallout(text, colorClass) {
     clearTimeout(calloutTimer);
     dom.centerCallout.className = 'center-callout';
@@ -310,7 +348,6 @@
       spark.style.left = `${pos.x - size / 2}px`;
       spark.style.top = `${pos.y - size / 2}px`;
       spark.style.background = colors[i % colors.length];
-      spark.style.boxShadow = `0 0 8px ${colors[i % colors.length]}`;
       spark.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
       spark.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
       dom.fxLayer.appendChild(spark);
@@ -331,6 +368,19 @@
     void el.offsetWidth;
     el.classList.add(cls);
     setTimeout(() => el.classList.remove(cls), ms);
+  }
+
+  /* ==================== Armor Helper ==================== */
+  function damageUnit(side, rawDmg) {
+    const fighter = state[side];
+    if (!fighter.unit || rawDmg <= 0) return { dealt: 0, blocked: 0 };
+    const def = Data.getCardDef(fighter.unit.lineId);
+    const stage = Data.getUnitStage(fighter.unit.lineId, fighter.unit.level);
+    const armor = def && def.ability === 'armor' ? stage.abilityVal : 0;
+    const dealt = armor > 0 ? Math.max(1, rawDmg - armor) : rawDmg;
+    const blocked = rawDmg - dealt;
+    fighter.unit.hp -= dealt;
+    return { dealt, blocked };
   }
 
   /* ==================== Render Functions ==================== */
@@ -370,8 +420,10 @@
       dom.rivalHandStrip.appendChild(Art.createCardBack(ai.faction));
     }
 
-    dom.roundLabel.textContent = `R${state.round}`;
-    dom.turnPill.classList.remove('is-player', 'is-rival', 'is-clash');
+    const isFinal = state.round >= Data.MAX_ROUNDS;
+    dom.roundLabel.textContent = isFinal ? `FINAL ${state.round}/${Data.MAX_ROUNDS}` : `R${state.round}/${Data.MAX_ROUNDS}`;
+    dom.turnPill.classList.remove('is-player', 'is-rival', 'is-clash', 'is-final');
+    if (isFinal) dom.turnPill.classList.add('is-final');
     if (state.phase === 'player_turn') {
       dom.turnPill.classList.add('is-player');
       dom.turnText.textContent = 'YOUR TURN';
@@ -397,12 +449,11 @@
 
     if (fighter.unit) {
       slot.innerHTML = '';
-      const card = Art.createCardElement({
+      slot.appendChild(Art.createCardElement({
         cardId: fighter.unit.lineId,
         mode: 'board',
         unitState: fighter.unit
-      });
-      slot.appendChild(card);
+      }));
     } else {
       const crestSvg = fighter.faction === 'dragons' ? Art.ICONS.dragonCrest : Art.ICONS.dinoCrest;
       slot.innerHTML = `
@@ -443,7 +494,7 @@
       if (newlyDrawnSlot === idx) wrap.classList.add('is-entering');
       wrap.dataset.index = String(idx);
 
-      const cardEl = Art.createCardElement({
+      wrap.appendChild(Art.createCardElement({
         cardId,
         mode: 'hand',
         previewLevel: meta.previewLevel,
@@ -451,8 +502,7 @@
         tagKind: meta.tagKind,
         disabled: !meta.playable,
         selected: state.selectedIdx === idx
-      });
-      wrap.appendChild(cardEl);
+      }));
       attachCardPointerHandlers(wrap, idx, cardId, meta.playable);
       dom.handFan.appendChild(wrap);
     });
@@ -474,7 +524,7 @@
     }
     if (state.phase === 'combat') {
       dom.selectionText.classList.add('is-action');
-      dom.selectionText.textContent = 'Clash! Excess damage hits the player.';
+      dom.selectionText.textContent = 'Clash! Higher HP after R8 wins.';
       return;
     }
     if (state.phase !== 'player_turn') {
@@ -496,8 +546,12 @@
     }
 
     if (state.selectedIdx < 0) {
-      const firstHint = state.actedThisRound.ai ? 'Counter rival! ' : '';
-      dom.selectionText.textContent = `${firstHint}Tap or drag a card to play`;
+      const hint = state.round === Data.MAX_ROUNDS
+        ? 'FINAL ROUND! Highest HP wins'
+        : state.actedThisRound.ai
+          ? 'Counter rival! Tap or drag a card'
+          : 'Tap or drag a card to play';
+      dom.selectionText.textContent = hint;
       return;
     }
 
@@ -511,23 +565,17 @@
     if (def.type === 'unit') {
       const u = state.player.unit;
       if (!u) {
-        const s1 = Data.getUnitStage(def.id, 1);
-        const bonusTxt = resolve > 0 ? ` (+${resolve}/+${resolve} Resolve!)` : '';
-        dom.selectionText.textContent = `Tap again: Summon ${s1.name} (${s1.atk + resolve}/${s1.hp + resolve})${bonusTxt}`;
+        const abil = Data.getUnitAbilityDesc(def.id, 1);
+        dom.selectionText.textContent = `${abil}${resolve > 0 ? ` (+${resolve}/+${resolve} Resolve!)` : ''}`;
       } else if (u.lineId === def.id && u.level < 3) {
-        const curStage = Data.getUnitStage(def.id, u.level);
-        const nextStage = Data.getUnitStage(def.id, u.level + 1);
-        const dAtk = nextStage.atk - curStage.atk;
-        const dHp = nextStage.hp - curStage.hp;
-        dom.selectionText.textContent = `Tap again: Evolve → ${nextStage.name} (+${dAtk}/+${dHp}, keeps wounds)`;
+        const abil = Data.getUnitAbilityDesc(def.id, u.level + 1);
+        dom.selectionText.textContent = `Evolve Lv.${u.level + 1}: ${abil}`;
       } else if (u.lineId === def.id) {
-        dom.selectionText.textContent = `Tap again: Apex Surge (+${Data.OVERCHARGE_ATK}/+${Data.OVERCHARGE_HP})`;
+        dom.selectionText.textContent = `Apex Surge: +${Data.OVERCHARGE_ATK}/+${Data.OVERCHARGE_HP}`;
       } else {
-        const s1 = Data.getUnitStage(def.id, 1);
         dom.selectionText.classList.remove('is-action');
         dom.selectionText.classList.add('is-warn');
-        const bonusTxt = resolve > 0 ? ` +${resolve}/+${resolve} Resolve` : '';
-        dom.selectionText.textContent = `Tap again: Swap Lv.${u.level} for ${s1.name}${bonusTxt}`;
+        dom.selectionText.textContent = `Swap Lv.${u.level} unit for ${Data.getUnitStage(def.id, 1).name}`;
       }
     } else {
       dom.selectionText.textContent = `${def.name}: ${def.desc}`;
@@ -548,7 +596,6 @@
 
       e.preventDefault();
       wrap.setPointerCapture(e.pointerId);
-
       dragState = {
         pointerId: e.pointerId,
         idx,
@@ -563,9 +610,7 @@
 
     wrap.addEventListener('pointermove', (e) => {
       if (!dragState || dragState.pointerId !== e.pointerId) return;
-      const dx = e.clientX - dragState.startX;
-      const dy = e.clientY - dragState.startY;
-      if (!dragState.moved && Math.hypot(dx, dy) > 12) {
+      if (!dragState.moved && Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY) > 12) {
         dragState.moved = true;
         state.selectedIdx = idx;
         renderLane('player');
@@ -607,15 +652,11 @@
       const dropThresholdY = shellRect.top + shellRect.height * 0.68;
 
       if (info.moved) {
-        if (e.clientY < dropThresholdY) {
-          playPlayerCard(info.idx);
-        } else {
-          renderAll();
-        }
+        if (e.clientY < dropThresholdY) playPlayerCard(info.idx);
+        else renderAll();
       } else {
-        if (state.selectedIdx === info.idx) {
-          playPlayerCard(info.idx);
-        } else {
+        if (state.selectedIdx === info.idx) playPlayerCard(info.idx);
+        else {
           Audio.SFX.select();
           state.selectedIdx = info.idx;
           renderAll();
@@ -629,25 +670,21 @@
 
   function updateDropHover(clientY) {
     const shellRect = dom.shell.getBoundingClientRect();
-    const isOverPlayZone = clientY < shellRect.top + shellRect.height * 0.68;
+    const isOver = clientY < shellRect.top + shellRect.height * 0.68;
     const def = dragState ? Data.getCardDef(dragState.cardId) : null;
-    dom.playerSlot.classList.toggle('is-drop-hover', Boolean(isOverPlayZone && def && def.target !== 'enemy_or_player'));
-    dom.rivalSlot.classList.toggle('is-drop-hover', Boolean(isOverPlayZone && def && def.target === 'enemy_or_player'));
+    dom.playerSlot.classList.toggle('is-drop-hover', Boolean(isOver && def && def.target !== 'enemy_or_player'));
+    dom.rivalSlot.classList.toggle('is-drop-hover', Boolean(isOver && def && def.target === 'enemy_or_player'));
   }
 
   function handleLaneClick(side) {
     if (!state || state.phase !== 'player_turn' || state.selectedIdx < 0) return;
-    const cardId = state.player.hand[state.selectedIdx];
-    const def = Data.getCardDef(cardId);
+    const def = Data.getCardDef(state.player.hand[state.selectedIdx]);
     if (!def) return;
-    if (side === 'player' && def.target !== 'enemy_or_player') {
-      playPlayerCard(state.selectedIdx);
-    } else if (side === 'rival' && def.target === 'enemy_or_player') {
-      playPlayerCard(state.selectedIdx);
-    }
+    if (side === 'player' && def.target !== 'enemy_or_player') playPlayerCard(state.selectedIdx);
+    else if (side === 'rival' && def.target === 'enemy_or_player') playPlayerCard(state.selectedIdx);
   }
 
-  /* ==================== Alternating Turn Loop & Combat ==================== */
+  /* ==================== Alternating Turn Loop, Abilities & Round Limit ==================== */
   async function handleCyclePass() {
     if (state.phase !== 'player_turn') return;
     state.phase = 'animating';
@@ -659,7 +696,7 @@
     showCallout('CARD CYCLED', 'green');
     Audio.SFX.draw();
     renderAll();
-    await wait(480);
+    await wait(460);
     await advanceAfterAction();
   }
 
@@ -677,7 +714,7 @@
     await resolveCardPlay('player', cardId);
     if (checkGameOver()) return;
 
-    await wait(300);
+    await wait(280);
     await advanceAfterAction();
   }
 
@@ -686,7 +723,7 @@
     renderHud();
     renderHand();
     renderSelectionBar();
-    await wait(640);
+    await wait(620);
 
     const aiIdx = AI.chooseCardIndex(state);
     state.actedThisRound.ai = true;
@@ -700,7 +737,7 @@
       }
     }
 
-    await wait(340);
+    await wait(320);
     await advanceAfterAction();
   }
 
@@ -715,11 +752,19 @@
       return;
     }
 
-    // Both players have acted — resolve combat!
     await resolveCombatPhase();
     if (checkGameOver()) return;
 
-    await wait(300);
+    await resolveEndOfRoundAbilities();
+    if (checkGameOver()) return;
+
+    // Check Round Limit! Whoever has more HP after Round MAX wins!
+    if (state.round >= Data.MAX_ROUNDS) {
+      finishByDecision();
+      return;
+    }
+
+    await wait(280);
     state.round += 1;
     state.actedThisRound = { player: false, ai: false };
     state.firstActor = state.round % 2 === 1 ? 'player' : 'ai';
@@ -729,17 +774,40 @@
     drawCard(state.ai);
 
     Audio.SFX.draw();
+    const isFinal = state.round === Data.MAX_ROUNDS;
 
     if (state.firstActor === 'ai') {
       state.phase = 'ai_turn';
-      showCallout(`ROUND ${state.round} • RIVAL FIRST`, state.ai.faction === 'dragons' ? 'red' : 'green');
+      showCallout(isFinal ? `FINAL ROUND • RIVAL FIRST` : `R${state.round}/${Data.MAX_ROUNDS} • RIVAL FIRST`, state.ai.faction === 'dragons' ? 'red' : 'green');
       renderAll();
       await wait(480);
       await runAiAction();
     } else {
       state.phase = 'player_turn';
-      showCallout(`ROUND ${state.round} • YOU FIRST`, state.player.faction === 'dinos' ? 'green' : 'red');
+      showCallout(isFinal ? `FINAL ROUND • YOU FIRST` : `R${state.round}/${Data.MAX_ROUNDS} • YOU FIRST`, state.player.faction === 'dinos' ? 'green' : 'red');
       renderAll();
+    }
+  }
+
+  async function triggerScorchIfPresent(side, lineId, level) {
+    const def = Data.getCardDef(lineId);
+    if (!def || def.ability !== 'scorch') return;
+    const oppSide = side === 'player' ? 'ai' : 'player';
+    const opponent = state[oppSide];
+    if (!opponent.unit) return;
+
+    const dmg = Data.getUnitStage(lineId, level).abilityVal;
+    const oppSlot = getSlotEl(oppSide === 'player' ? 'player' : 'rival');
+    const { dealt, blocked } = damageUnit(oppSide, dmg);
+    Audio.SFX.spellDamage('dragons');
+    spawnSparks(oppSlot, ['#ffd24d', '#ff5a1f', '#cc141c'], 14);
+    spawnFloatNumber(oppSlot, blocked > 0 ? `SCORCH -${dealt} (🛡${blocked})` : `SCORCH -${dealt}`, 'dmg', -24);
+    pulseAnim(oppSlot, 'anim-hit', 340);
+    renderLane(oppSide === 'player' ? 'player' : 'rival');
+    if (side === 'player') state.stats.dmgDealt += dealt;
+    await wait(380);
+    if (opponent.unit.hp <= 0) {
+      await destroyUnit(oppSide);
     }
   }
 
@@ -757,51 +825,48 @@
     if (def.type === 'unit') {
       if (actor.unit && actor.unit.lineId === def.id) {
         if (actor.unit.level < 3) {
-          // EVOLVE (stat delta ONLY — wounds persist to stop immortal snowballing!)
           const curStage = Data.getUnitStage(def.id, actor.unit.level);
           const nextStage = Data.getUnitStage(def.id, actor.unit.level + 1);
           const dAtk = nextStage.atk - curStage.atk;
           const dHp = nextStage.hp - curStage.hp;
 
           actor.unit.level += 1;
-          actor.unit.atk = Math.max(1, actor.unit.atk + dAtk);
+          actor.unit.atk = Math.max(0, actor.unit.atk + dAtk);
           actor.unit.maxHp += dHp;
           actor.unit.hp += dHp;
           if (side === 'player') state.stats.evolutions += 1;
 
           renderLane(side === 'player' ? 'player' : 'rival');
           Audio.SFX.evolve(actor.unit.level);
-          pulseAnim(actorSlot, 'anim-evolve', 760);
+          pulseAnim(actorSlot, 'anim-evolve', 740);
           spawnSparks(actorSlot, ['#fff4b0', '#ffc93b', ...factionColors], 20);
           spawnFloatNumber(actorSlot, `+${dAtk}/+${dHp}`, 'buff', -24);
           showCallout(`EVOLVE: ${nextStage.name}!`, actor.faction === 'dragons' ? 'red' : 'green');
           actor.discard.push(cardId);
           renderHud();
-          await wait(780);
+          await wait(700);
+          await triggerScorchIfPresent(side, def.id, actor.unit.level);
           return;
         }
 
-        // Level 3: Apex Surge (+1/+2, no huge heal!)
+        // Level 3 Apex Surge
         actor.unit.atk += Data.OVERCHARGE_ATK;
         actor.unit.maxHp += Data.OVERCHARGE_HP;
         actor.unit.hp += Data.OVERCHARGE_HP;
-
         renderLane(side === 'player' ? 'player' : 'rival');
         Audio.SFX.evolve(3);
-        pulseAnim(actorSlot, 'anim-evolve', 650);
+        pulseAnim(actorSlot, 'anim-evolve', 640);
         spawnSparks(actorSlot, ['#fff4b0', '#ffae33', '#ffffff'], 18);
         spawnFloatNumber(actorSlot, `+${Data.OVERCHARGE_ATK}/+${Data.OVERCHARGE_HP}`, 'buff', -18);
         showCallout('APEX SURGE!', actor.faction === 'dragons' ? 'red' : 'green');
         actor.discard.push(cardId);
         renderHud();
-        await wait(660);
+        await wait(620);
+        await triggerScorchIfPresent(side, def.id, 3);
         return;
       }
 
-      // Fresh Summon (gains comeback Resolve bonus!)
-      if (actor.unit) {
-        actor.discard.push(actor.unit.lineId);
-      }
+      if (actor.unit) actor.discard.push(actor.unit.lineId);
       const s1 = Data.getUnitStage(def.id, 1);
       const resolve = Data.getResolveBonus(actor);
       actor.unit = {
@@ -815,19 +880,29 @@
       Audio.SFX.summon(actor.faction);
       pulseAnim(actorSlot, 'anim-enter', 400);
       spawnSparks(actorSlot, resolve > 0 ? ['#fff5b0', '#ffcf3d', ...factionColors] : factionColors, resolve > 0 ? 18 : 12);
-      if (resolve > 0) {
-        spawnFloatNumber(actorSlot, `RESOLVE +${resolve}/+${resolve}`, 'buff', -22);
-      }
-      if (side === 'ai') {
-        showCallout(resolve > 0 ? `${s1.name} (+${resolve})` : s1.name, actor.faction === 'dragons' ? 'red' : 'green');
-      }
+      if (resolve > 0) spawnFloatNumber(actorSlot, `RESOLVE +${resolve}/+${resolve}`, 'buff', -22);
+      if (side === 'ai') showCallout(resolve > 0 ? `${s1.name} (+${resolve})` : s1.name, actor.faction === 'dragons' ? 'red' : 'green');
       renderHud();
-      await wait(520);
+      await wait(480);
+      await triggerScorchIfPresent(side, def.id, 1);
       return;
     }
 
-    // Spell Resolution
+    // Spells
     actor.discard.push(cardId);
+    if (def.effectType === 'heal_player') {
+      const gained = Math.min(actor.maxHp - actor.hp, def.value);
+      actor.hp += gained;
+      const badge = side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge;
+      Audio.SFX.spellBuff();
+      spawnSparks(getAvatarEl(side === 'player' ? 'player' : 'rival'), ['#a8ffbd', '#ffe57a', '#fff'], 14);
+      spawnFloatNumber(badge, gained > 0 ? `+${gained} LIFE` : 'FULL HP', 'heal', 8);
+      showCallout(def.name, actor.faction === 'dragons' ? 'red' : 'green');
+      renderHud();
+      await wait(560);
+      return;
+    }
+
     if (def.effectType === 'buff_hp' && actor.unit) {
       actor.unit.maxHp += def.value;
       actor.unit.hp += def.value;
@@ -837,7 +912,7 @@
       spawnFloatNumber(actorSlot, `+${def.value} HP`, 'heal', -14);
       showCallout(def.name, actor.faction === 'dragons' ? 'red' : 'green');
       renderHud();
-      await wait(600);
+      await wait(560);
       return;
     }
 
@@ -849,7 +924,7 @@
       spawnFloatNumber(actorSlot, `+${def.value} ATK`, 'buff', -14);
       showCallout(def.name, actor.faction === 'dragons' ? 'red' : 'green');
       renderHud();
-      await wait(600);
+      await wait(560);
       return;
     }
 
@@ -857,24 +932,24 @@
       Audio.SFX.spellDamage(actor.faction);
       showCallout(def.name, actor.faction === 'dragons' ? 'red' : 'green');
       if (opponent.unit) {
-        opponent.unit.hp -= def.value;
+        const { dealt, blocked } = damageUnit(oppSide, def.value);
         const wk = def.weaken || 0;
-        if (wk > 0) opponent.unit.atk = Math.max(1, opponent.unit.atk - wk);
+        if (wk > 0) opponent.unit.atk = Math.max(0, opponent.unit.atk - wk);
         spawnSparks(oppSlot, factionColors, 18);
-        spawnFloatNumber(oppSlot, wk > 0 ? `-${def.value} • -${wk}⚔` : `-${def.value}`, 'dmg', -12);
+        const txt = `-${dealt}${wk > 0 ? ` / -${wk} ATK` : ''}${blocked > 0 ? ` (🛡${blocked})` : ''}`;
+        spawnFloatNumber(oppSlot, txt, 'dmg', -12);
         pulseAnim(oppSlot, 'anim-hit', 360);
         shakeScreen(false);
         renderLane(oppSide === 'player' ? 'player' : 'rival');
+        if (side === 'player') state.stats.dmgDealt += dealt;
         await wait(420);
-        if (opponent.unit.hp <= 0) {
-          await destroyUnit(oppSide);
-        }
+        if (opponent.unit.hp <= 0) await destroyUnit(oppSide);
       } else {
         const faceDmg = def.faceValue || def.value;
         applyPlayerDamage(oppSide, faceDmg, 'spell');
         if (side === 'player') state.stats.dmgDealt += faceDmg;
         renderHud();
-        await wait(440);
+        await wait(420);
       }
     }
   }
@@ -887,9 +962,9 @@
       ? ['#ff5522', '#ffaa44', '#7a121b']
       : ['#54e37c', '#d8f078', '#0d4a26'];
     Audio.SFX.death();
-    pulseAnim(slot, 'anim-death', 520);
+    pulseAnim(slot, 'anim-death', 500);
     spawnSparks(slot, colors, 20);
-    await wait(480);
+    await wait(450);
     fighter.discard.push(fighter.unit.lineId);
     fighter.unit = null;
     renderLane(side === 'player' ? 'player' : 'rival');
@@ -900,8 +975,9 @@
     state[side].hp = Math.max(0, state[side].hp - amount);
     const avatar = getAvatarEl(side === 'player' ? 'player' : 'rival');
     const badge = side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge;
-    pulseAnim(avatar, 'is-hit', 440);
-    spawnFloatNumber(badge, reason === 'excess' ? `-${amount} EXCESS` : `-${amount}`, reason === 'excess' ? 'excess' : 'dmg', 8);
+    pulseAnim(avatar, 'is-hit', 420);
+    const label = reason === 'excess' ? `-${amount} EXCESS` : reason === 'crush' ? `-${amount} CRUSH` : `-${amount}`;
+    spawnFloatNumber(badge, label, reason === 'excess' || reason === 'crush' ? 'excess' : 'dmg', 8);
     spawnSparks(avatar, ['#ff4733', '#ffd266', '#ffffff'], 12);
     Audio.SFX.excessHit();
     shakeScreen(amount >= 5);
@@ -916,86 +992,129 @@
     renderHud();
     renderSelectionBar();
     showCallout('CLASH!', 'red');
-    await wait(300);
+    await wait(280);
 
-    if (plUnit) pulseAnim(dom.playerSlot, 'anim-lunge-up', 460);
-    if (aiUnit) pulseAnim(dom.rivalSlot, 'anim-lunge-down', 460);
-    await wait(200);
+    if (plUnit) pulseAnim(dom.playerSlot, 'anim-lunge-up', 440);
+    if (aiUnit) pulseAnim(dom.rivalSlot, 'anim-lunge-down', 440);
+    await wait(190);
 
     Audio.SFX.clash();
     shakeScreen(true);
 
     if (plUnit && aiUnit) {
-      const dmgToAiUnit = plUnit.atk;
-      const dmgToPlUnit = aiUnit.atk;
-      const excessToAi = Math.max(0, dmgToAiUnit - aiUnit.hp);
-      const excessToPl = Math.max(0, dmgToPlUnit - plUnit.hp);
+      const plDef = Data.getCardDef(plUnit.lineId);
+      const aiDef = Data.getCardDef(aiUnit.lineId);
+      const plCrush = plDef && plDef.ability === 'crush' ? Data.getUnitStage(plUnit.lineId, plUnit.level).abilityVal : 0;
+      const aiCrush = aiDef && aiDef.ability === 'crush' ? Data.getUnitStage(aiUnit.lineId, aiUnit.level).abilityVal : 0;
 
-      aiUnit.hp -= dmgToAiUnit;
-      plUnit.hp -= dmgToPlUnit;
+      const aiHpBefore = aiUnit.hp;
+      const plHpBefore = plUnit.hp;
+      const plHit = damageUnit('ai', plUnit.atk);
+      const aiHit = damageUnit('player', aiUnit.atk);
+      const excessToAi = Math.max(0, plHit.dealt - aiHpBefore);
+      const excessToPl = Math.max(0, aiHit.dealt - plHpBefore);
 
       spawnSparks(dom.rivalSlot, ['#ffe07d', '#ff5722', '#fff'], 14);
       spawnSparks(dom.playerSlot, ['#ffe07d', '#4ce07a', '#fff'], 14);
-      spawnFloatNumber(dom.rivalSlot, `-${dmgToAiUnit}`, 'dmg', -12);
-      spawnFloatNumber(dom.playerSlot, `-${dmgToPlUnit}`, 'dmg', -12);
+      spawnFloatNumber(dom.rivalSlot, plHit.blocked > 0 ? `-${plHit.dealt} (🛡${plHit.blocked})` : `-${plHit.dealt}`, 'dmg', -12);
+      spawnFloatNumber(dom.playerSlot, aiHit.blocked > 0 ? `-${aiHit.dealt} (🛡${aiHit.blocked})` : `-${aiHit.dealt}`, 'dmg', -12);
 
-      state.stats.dmgDealt += dmgToAiUnit + excessToAi;
-
+      state.stats.dmgDealt += plHit.dealt + excessToAi + plCrush;
       renderLane('rival');
       renderLane('player');
-      await wait(380);
+      await wait(360);
 
       if (excessToAi > 0) applyPlayerDamage('ai', excessToAi, 'excess');
       if (excessToPl > 0) applyPlayerDamage('player', excessToPl, 'excess');
+      if (plCrush > 0) applyPlayerDamage('ai', plCrush, 'crush');
+      if (aiCrush > 0) applyPlayerDamage('player', aiCrush, 'crush');
       renderHud();
 
       const deaths = [];
       if (aiUnit.hp <= 0) deaths.push(destroyUnit('ai'));
       if (plUnit.hp <= 0) deaths.push(destroyUnit('player'));
       if (deaths.length) await Promise.all(deaths);
-      else await wait(280);
+      else await wait(260);
     } else if (plUnit && !aiUnit) {
-      const dmg = plUnit.atk;
-      state.stats.dmgDealt += dmg;
-      showCallout('DIRECT HIT!', 'green');
-      applyPlayerDamage('ai', dmg, 'direct');
-      renderHud();
-      await wait(500);
+      if (plUnit.atk > 0) {
+        state.stats.dmgDealt += plUnit.atk;
+        showCallout('DIRECT HIT!', 'green');
+        applyPlayerDamage('ai', plUnit.atk, 'direct');
+        renderHud();
+        await wait(460);
+      }
     } else if (aiUnit && !plUnit) {
-      const dmg = aiUnit.atk;
-      showCallout('DIRECT HIT!', 'red');
-      applyPlayerDamage('player', dmg, 'direct');
-      renderHud();
-      await wait(500);
+      if (aiUnit.atk > 0) {
+        showCallout('DIRECT HIT!', 'red');
+        applyPlayerDamage('player', aiUnit.atk, 'direct');
+        renderHud();
+        await wait(460);
+      }
     }
+  }
+
+  async function resolveEndOfRoundAbilities() {
+    let triggered = false;
+    for (const side of ['player', 'ai']) {
+      const fighter = state[side];
+      if (!fighter.unit) continue;
+      const def = Data.getCardDef(fighter.unit.lineId);
+      const st = Data.getUnitStage(fighter.unit.lineId, fighter.unit.level);
+      const slot = getSlotEl(side === 'player' ? 'player' : 'rival');
+
+      if (def.ability === 'mend') {
+        const gained = Math.min(fighter.maxHp - fighter.hp, st.abilityVal);
+        if (gained > 0) {
+          fighter.hp += gained;
+          spawnFloatNumber(side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge, `MEND +${gained}`, 'heal', 8);
+          triggered = true;
+        }
+      } else if (def.ability === 'grow' || def.ability === 'stoke') {
+        fighter.unit.atk += st.abilityVal;
+        spawnFloatNumber(slot, `+${st.abilityVal} ATK`, 'buff', -22);
+        renderLane(side === 'player' ? 'player' : 'rival');
+        triggered = true;
+      }
+    }
+    if (triggered) {
+      Audio.SFX.spellBuff();
+      renderHud();
+      await wait(440);
+    }
+  }
+
+  function finishByDecision() {
+    const plHp = state.player.hp;
+    const aiHp = state.ai.hp;
+    const outcome = plHp > aiHp ? 'win' : plHp < aiHp ? 'lose' : 'draw';
+    showEndScreen(outcome, `Round ${Data.MAX_ROUNDS} Complete! Final HP: ${plHp} vs ${aiHp}`);
   }
 
   function checkGameOver() {
     const plDead = state.player.hp <= 0;
     const aiDead = state.ai.hp <= 0;
     if (!plDead && !aiDead) return false;
+    const outcome = aiDead && !plDead ? 'win' : plDead && !aiDead ? 'lose' : 'draw';
+    showEndScreen(outcome, outcome === 'win' ? 'Knockout victory!' : outcome === 'lose' ? 'Your life dropped to zero.' : 'Double knockout!');
+    return true;
+  }
 
+  function showEndScreen(outcome, subtitle) {
     state.phase = 'game_over';
     renderHud();
     renderSelectionBar();
 
-    const isWin = aiDead && !plDead;
-    const isDraw = aiDead && plDead;
-
+    const isWin = outcome === 'win';
+    const isDraw = outcome === 'draw';
     dom.endCrest.innerHTML = isWin
       ? (state.player.faction === 'dragons' ? Art.ICONS.dragonCrest : Art.ICONS.dinoCrest)
       : (state.ai.faction === 'dragons' ? Art.ICONS.dragonCrest : Art.ICONS.dinoCrest);
-
     dom.endTitle.className = `end-title ${isWin ? 'is-win' : isDraw ? 'is-draw' : 'is-lose'}`;
     dom.endTitle.textContent = isWin ? 'VICTORY!' : isDraw ? 'DRAW!' : 'DEFEAT';
-    dom.endSubtitle.textContent = isWin
-      ? `Your ${Data.FACTIONS[state.player.faction].name} conquered the arena!`
-      : isDraw
-        ? 'Both titans fell in the final clash.'
-        : `The ${Data.FACTIONS[state.ai.faction].name} outlasted you in combat.`;
+    dom.endSubtitle.textContent = subtitle;
 
     dom.endStats.innerHTML = `
-      <div class="stat-tile"><strong>${state.round}</strong><span>Rounds</span></div>
+      <div class="stat-tile"><strong>${state.round}/${Data.MAX_ROUNDS}</strong><span>Rounds</span></div>
       <div class="stat-tile"><strong>${state.stats.evolutions}</strong><span>Evolutions</span></div>
       <div class="stat-tile"><strong>${state.stats.dmgDealt}</strong><span>Dmg Dealt</span></div>
     `;
@@ -1004,25 +1123,28 @@
       dom.endOverlay.classList.remove('hidden');
       if (isWin) Audio.SFX.victory();
       else Audio.SFX.defeat();
-    }, 450);
-
-    return true;
+    }, 420);
   }
 
   /* ==================== Deck & Evolution Codex Modal ==================== */
   function openDeckModal() {
-    const faction = state ? state.player.faction : chosenFaction;
-    const meta = Data.FACTIONS[faction];
-    const lines = Data.getFactionLines(faction);
-    const spells = Data.getFactionSpells(faction);
+    const deckId = state ? state.player.deckId : chosenDeckId;
+    const deck = Data.getDeck(deckId);
+    const meta = Data.FACTIONS[deck.faction];
+    const lines = Data.getDeckUniqueUnits(deckId);
+    const spells = Data.getDeckUniqueSpells(deckId);
 
-    dom.deckModalTitle.textContent = `${meta.name} — ${meta.deckName}`;
-    dom.deckModalSub.textContent = `${Data.STARTING_DECKS[faction].length} cards • 4× unit lines • 2× spells`;
+    dom.deckModalTitle.textContent = `${deck.name} (${deck.style})`;
+    dom.deckModalSub.textContent = `${meta.name} • ${deck.cards.length} cards • ${deck.tagline}`;
     dom.deckModalBody.innerHTML = '';
 
     lines.forEach((line) => {
       const section = document.createElement('div');
-      section.innerHTML = `<h4 class="evo-group-title"><span>${line.origin} (${line.archetype})</span><span>×4 in deck</span></h4>`;
+      const abilText = Data.getUnitAbilityDesc(line.id, 1);
+      section.innerHTML = `
+        <h4 class="evo-group-title"><span>${line.origin} • ${line.archetype}</span><span>×4</span></h4>
+        <p class="evo-abil-note">${abilText}</p>
+      `;
       const row = document.createElement('div');
       row.className = 'evo-row';
       [1, 2, 3].forEach((lv, i) => {
@@ -1039,7 +1161,7 @@
     });
 
     const spellSection = document.createElement('div');
-    spellSection.innerHTML = `<h4 class="evo-group-title"><span>Spells</span><span>×2 each in deck</span></h4>`;
+    spellSection.innerHTML = `<h4 class="evo-group-title"><span>Spells</span><span>×2 each</span></h4>`;
     const spellRow = document.createElement('div');
     spellRow.className = 'spell-row';
     spells.forEach((sp) => {
@@ -1069,19 +1191,18 @@
           b.classList.toggle('is-picked', active);
           b.setAttribute('aria-pressed', String(active));
         });
+        renderDeckPicker();
       });
     });
 
-    dom.btnPlay.addEventListener('click', () => startMatch(chosenFaction));
-    dom.btnRematch.addEventListener('click', () => startMatch(state ? state.player.faction : chosenFaction));
+    dom.btnPlay.addEventListener('click', () => startMatch(chosenDeckId));
+    dom.btnRematch.addEventListener('click', () => startMatch(state ? state.player.deckId : chosenDeckId));
     dom.btnSwitchSide.addEventListener('click', () => {
       dom.endOverlay.classList.add('hidden');
       dom.titleOverlay.classList.remove('hidden');
     });
 
-    dom.btnHome.addEventListener('click', () => {
-      dom.titleOverlay.classList.remove('hidden');
-    });
+    dom.btnHome.addEventListener('click', () => dom.titleOverlay.classList.remove('hidden'));
     dom.btnMute.addEventListener('click', () => {
       Audio.setMuted(!Audio.isMuted());
       updateMuteIcon();

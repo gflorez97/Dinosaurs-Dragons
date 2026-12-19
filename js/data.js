@@ -1,12 +1,13 @@
-/* Dinosaurs & Dragons — Card, Evolution Line, Spell, and Deck Data */
+/* Dinosaurs & Dragons — Cards, Evolution Lines, Unit Abilities, Spells & 4 Starter Decks */
 (function (global) {
   'use strict';
 
-  const STARTING_HP = 30;
+  const STARTING_HP = 24;
+  const MAX_ROUNDS = 8; // Defensive decks win by having higher HP when Round 8 ends!
   const HAND_SIZE = 3;
   const OVERCHARGE_ATK = 1;
   const OVERCHARGE_HP = 2;
-  const RESOLVE_STEP_HP = 8; // Every 8 missing HP grants +1/+1 to freshly summoned units (max +3/+3)
+  const RESOLVE_STEP_HP = 9; // Every 9 missing HP grants +1/+1 to freshly summoned units (max +3/+3)
   const MAX_RESOLVE_BONUS = 3;
 
   const FACTIONS = {
@@ -14,31 +15,57 @@
       id: 'dragons',
       name: 'Dragons',
       title: 'Crimson Brood',
-      tagline: 'Infernal Wyrms & Sky Emperors',
       accent: '#ff4229',
       primary: '#cf1920',
       dark: '#4a0810',
-      gold: '#ffb929',
-      deckName: 'Ember Starter Deck',
-      spellBurstLabel: 'Inferno',
-      unitOriginBadge: 'DRAGON'
+      gold: '#ffb929'
     },
     dinos: {
       id: 'dinos',
       name: 'Dinosaurs',
       title: 'Emerald Herd',
-      tagline: 'Primeval Titans & Horned Guardians',
       accent: '#2ce060',
       primary: '#158f43',
       dark: '#073619',
-      gold: '#e8d84a',
-      deckName: 'Canopy Starter Deck',
-      spellBurstLabel: 'Primal',
-      unitOriginBadge: 'DINO'
+      gold: '#e8d84a'
     }
   };
 
-  /* Tighter, fair evolution curves — evolving adds stat delta (wounds persist!) */
+  /* Ability metadata for crisp badges & UI descriptions */
+  const ABILITIES = {
+    scorch: {
+      key: 'scorch',
+      label: (v) => `Scorch ${v}`,
+      desc: (v) => `On play/evolve: deal ${v} DMG to enemy unit.`
+    },
+    crush: {
+      key: 'crush',
+      label: (v) => `Crush ${v}`,
+      desc: (v) => `During combat vs a unit: deal ${v} bonus DMG to rival.`
+    },
+    armor: {
+      key: 'armor',
+      label: (v) => `Armor ${v}`,
+      desc: (v) => `Takes ${v} less damage from hits (min 1).`
+    },
+    mend: {
+      key: 'mend',
+      label: (v) => `Mend ${v}`,
+      desc: (v) => `Survives clash: heals your HP by +${v}.`
+    },
+    stoke: {
+      key: 'stoke',
+      label: (v) => `Stoke +${v}`,
+      desc: (v) => `End of round in play: gains +${v} ATK.`
+    },
+    grow: {
+      key: 'grow',
+      label: (v) => `Grow +${v}`,
+      desc: (v) => `End of round in play: gains +${v} ATK.`
+    }
+  };
+
+  /* 6 Complete 3-Stage Evolution Lines (3 Dragons, 3 Dinosaurs) */
   const UNIT_LINES = {
     /* ==================== DRAGONS (RED) ==================== */
     pyrelord: {
@@ -46,32 +73,12 @@
       faction: 'dragons',
       type: 'unit',
       origin: 'European',
-      archetype: 'Striker',
+      archetype: 'Aggro',
+      ability: 'scorch',
       stages: [
-        {
-          level: 1,
-          name: 'Ash Wyrm',
-          atk: 4,
-          hp: 5,
-          art: 'assets/dragons/euro_1.jpg',
-          flavor: 'A coiled spark born among basalt coals.'
-        },
-        {
-          level: 2,
-          name: 'Cinder Drake',
-          atk: 6,
-          hp: 7,
-          art: 'assets/dragons/euro_2.jpg',
-          flavor: 'Wings forged in smoke, breath lined with flame.'
-        },
-        {
-          level: 3,
-          name: 'Ignis Sovereign',
-          atk: 9,
-          hp: 9,
-          art: 'assets/dragons/euro_3.jpg',
-          flavor: 'Lord of the red caldera, crown of living magma.'
-        }
+        { level: 1, name: 'Ash Wyrm', atk: 4, hp: 5, abilityVal: 1, art: 'assets/dragons/euro_1.jpg' },
+        { level: 2, name: 'Cinder Drake', atk: 6, hp: 7, abilityVal: 2, art: 'assets/dragons/euro_2.jpg' },
+        { level: 3, name: 'Ignis Sovereign', atk: 8, hp: 9, abilityVal: 2, art: 'assets/dragons/euro_3.jpg' }
       ]
     },
     imperial_lung: {
@@ -79,32 +86,25 @@
       faction: 'dragons',
       type: 'unit',
       origin: 'Chinese',
-      archetype: 'Guardian',
+      archetype: 'Defender',
+      ability: 'mend',
       stages: [
-        {
-          level: 1,
-          name: 'Vermilion Loong',
-          atk: 2,
-          hp: 7,
-          art: 'assets/dragons/chinese_1.jpg',
-          flavor: 'A curious ribbon of scarlet cloud and gold.'
-        },
-        {
-          level: 2,
-          name: 'Scarlet Tianlong',
-          atk: 4,
-          hp: 10,
-          art: 'assets/dragons/chinese_2.jpg',
-          flavor: 'Keeper of crimson lanterns and blazing pearls.'
-        },
-        {
-          level: 3,
-          name: 'Sunburst Shenlong',
-          atk: 6,
-          hp: 13,
-          art: 'assets/dragons/chinese_3.jpg',
-          flavor: 'Emperor of the dawn storm, unbreakable in ruby mail.'
-        }
+        { level: 1, name: 'Vermilion Loong', atk: 2, hp: 6, abilityVal: 1, art: 'assets/dragons/chinese_1.jpg' },
+        { level: 2, name: 'Scarlet Tianlong', atk: 4, hp: 8, abilityVal: 1, art: 'assets/dragons/chinese_2.jpg' },
+        { level: 3, name: 'Sunburst Shenlong', atk: 6, hp: 10, abilityVal: 2, art: 'assets/dragons/chinese_3.jpg' }
+      ]
+    },
+    magma_wyrm: {
+      id: 'magma_wyrm',
+      faction: 'dragons',
+      type: 'unit',
+      origin: 'Lava Serpent',
+      archetype: 'Scaling',
+      ability: 'stoke',
+      stages: [
+        { level: 1, name: 'Ember Larva', atk: 0, hp: 7, abilityVal: 2, art: null, svgArt: 'magma_wyrm_1' },
+        { level: 2, name: 'Magma Coil', atk: 1, hp: 9, abilityVal: 2, art: null, svgArt: 'magma_wyrm_2' },
+        { level: 3, name: 'Solar Leviathan', atk: 3, hp: 11, abilityVal: 3, art: null, svgArt: 'magma_wyrm_3' }
       ]
     },
 
@@ -114,32 +114,12 @@
       faction: 'dinos',
       type: 'unit',
       origin: 'T-Rex',
-      archetype: 'Striker',
+      archetype: 'Aggro',
+      ability: 'crush',
       stages: [
-        {
-          level: 1,
-          name: 'Mossy Hatchling',
-          atk: 4,
-          hp: 5,
-          art: 'assets/dinos/trex_1.jpg',
-          flavor: 'Tiny jaws, fierce stare, unstoppable appetite.'
-        },
-        {
-          level: 2,
-          name: 'Emerald Stalker',
-          atk: 6,
-          hp: 7,
-          art: 'assets/dinos/trex_2.jpg',
-          flavor: 'Prowls the fern canopy like a living green blade.'
-        },
-        {
-          level: 3,
-          name: 'Goliath T-Rex',
-          atk: 9,
-          hp: 9,
-          art: 'assets/dinos/trex_3.jpg',
-          flavor: 'Its roar shakes boulders from the primeval cliffs.'
-        }
+        { level: 1, name: 'Mossy Hatchling', atk: 4, hp: 5, abilityVal: 1, art: 'assets/dinos/trex_1.jpg' },
+        { level: 2, name: 'Emerald Stalker', atk: 6, hp: 7, abilityVal: 2, art: 'assets/dinos/trex_2.jpg' },
+        { level: 3, name: 'Goliath T-Rex', atk: 8, hp: 9, abilityVal: 2, art: 'assets/dinos/trex_3.jpg' }
       ]
     },
     horned_bastion: {
@@ -147,36 +127,30 @@
       faction: 'dinos',
       type: 'unit',
       origin: 'Triceratops',
-      archetype: 'Guardian',
+      archetype: 'Defender',
+      ability: 'armor',
       stages: [
-        {
-          level: 1,
-          name: 'Sprout Trike',
-          atk: 2,
-          hp: 7,
-          art: 'assets/dinos/trike_1.jpg',
-          flavor: 'Stubby horn buds, rock-solid determination.'
-        },
-        {
-          level: 2,
-          name: 'Briar Ceratops',
-          atk: 4,
-          hp: 10,
-          art: 'assets/dinos/trike_2.jpg',
-          flavor: 'Moss-woven frill built to shrug off roaring flame.'
-        },
-        {
-          level: 3,
-          name: 'Titan Triceratops',
-          atk: 6,
-          hp: 13,
-          art: 'assets/dinos/trike_3.jpg',
-          flavor: 'An emerald fortress crowned with ivory lances.'
-        }
+        { level: 1, name: 'Sprout Trike', atk: 3, hp: 7, abilityVal: 1, art: 'assets/dinos/trike_1.jpg' },
+        { level: 2, name: 'Briar Ceratops', atk: 5, hp: 10, abilityVal: 1, art: 'assets/dinos/trike_2.jpg' },
+        { level: 3, name: 'Titan Triceratops', atk: 7, hp: 12, abilityVal: 2, art: 'assets/dinos/trike_3.jpg' }
+      ]
+    },
+    thorn_ankylo: {
+      id: 'thorn_ankylo',
+      faction: 'dinos',
+      type: 'unit',
+      origin: 'Ankylosaurus',
+      archetype: 'Scaling',
+      ability: 'grow',
+      stages: [
+        { level: 1, name: 'Pebble Ankylo', atk: 0, hp: 7, abilityVal: 2, art: null, svgArt: 'thorn_ankylo_1' },
+        { level: 2, name: 'Moss Shell', atk: 1, hp: 9, abilityVal: 2, art: null, svgArt: 'thorn_ankylo_2' },
+        { level: 3, name: 'Citadel Ankylo', atk: 3, hp: 11, abilityVal: 3, art: null, svgArt: 'thorn_ankylo_3' }
       ]
     }
   };
 
+  /* 10 Distinct Action/Icon Spells (5 Dragons, 5 Dinosaurs — NO creatures pictured!) */
   const SPELLS = {
     /* ==================== DRAGON SPELLS (RED) ==================== */
     magma_scales: {
@@ -189,9 +163,7 @@
       shortEffect: '+3 HP',
       desc: 'Give your active unit +3 Health.',
       target: 'ally_unit',
-      art: null,
-      svgArt: 'magma_scales',
-      flavor: 'Molten crust hardens softer hide into ruby plate.'
+      svgArt: 'magma_scales'
     },
     ryus_fury: {
       id: 'ryus_fury',
@@ -203,9 +175,7 @@
       shortEffect: '+2 ATK',
       desc: 'Give your active unit +2 Power.',
       target: 'ally_unit',
-      art: null,
-      svgArt: 'crimson_fury',
-      flavor: 'Ignite every strike with furious scarlet flame.'
+      svgArt: 'crimson_fury'
     },
     volcanic_breath: {
       id: 'volcanic_breath',
@@ -217,11 +187,35 @@
       weaken: 1,
       faceValue: 3,
       shortEffect: '4 DMG / -1 ATK',
-      desc: 'Enemy unit: 4 DMG & -1 ATK (or 3 DMG to rival).',
+      desc: 'Enemy unit: 4 DMG & -1 ATK (or 3 to rival).',
       target: 'enemy_or_player',
-      art: null,
-      svgArt: 'volcanic_breath',
-      flavor: 'Scorching ash weakens even the mightiest titan.'
+      svgArt: 'volcanic_breath'
+    },
+    phoenix_tonic: {
+      id: 'phoenix_tonic',
+      faction: 'dragons',
+      type: 'spell',
+      name: 'Phoenix Tonic',
+      effectType: 'heal_player',
+      value: 4,
+      shortEffect: '+4 LIFE',
+      desc: 'Restore +4 HP to your player (works anytime).',
+      target: 'self_player',
+      svgArt: 'phoenix_tonic'
+    },
+    searing_roar: {
+      id: 'searing_roar',
+      faction: 'dragons',
+      type: 'spell',
+      name: 'Heat Wave',
+      effectType: 'damage_enemy',
+      value: 2,
+      weaken: 2,
+      faceValue: 2,
+      shortEffect: '2 DMG / -2 ATK',
+      desc: 'Enemy unit: 2 DMG & -2 ATK (or 2 to rival).',
+      target: 'enemy_or_player',
+      svgArt: 'heat_wave'
     },
 
     /* ==================== DINO SPELLS (GREEN) ==================== */
@@ -235,9 +229,7 @@
       shortEffect: '+3 HP',
       desc: 'Give your active unit +3 Health.',
       target: 'ally_unit',
-      art: null,
-      svgArt: 'primeval_bark',
-      flavor: 'Ancient roots weave armor beneath every scale.'
+      svgArt: 'primeval_bark'
     },
     raptors_fury: {
       id: 'raptors_fury',
@@ -249,9 +241,7 @@
       shortEffect: '+2 ATK',
       desc: 'Give your active unit +2 Power.',
       target: 'ally_unit',
-      art: null,
-      svgArt: 'primal_fury',
-      flavor: 'Raw jungle fury sharpens every tooth and claw.'
+      svgArt: 'primal_fury'
     },
     earthshaker_stomp: {
       id: 'earthshaker_stomp',
@@ -263,30 +253,100 @@
       weaken: 1,
       faceValue: 3,
       shortEffect: '4 DMG / -1 ATK',
-      desc: 'Enemy unit: 4 DMG & -1 ATK (or 3 DMG to rival).',
+      desc: 'Enemy unit: 4 DMG & -1 ATK (or 3 to rival).',
       target: 'enemy_or_player',
-      art: null,
-      svgArt: 'earthshaker_stomp',
-      flavor: 'The shockwave rattles fangs and breaks enemy momentum.'
+      svgArt: 'earthshaker_stomp'
+    },
+    amber_nectar: {
+      id: 'amber_nectar',
+      faction: 'dinos',
+      type: 'spell',
+      name: 'Amber Nectar',
+      effectType: 'heal_player',
+      value: 5,
+      shortEffect: '+5 LIFE',
+      desc: 'Restore +5 HP to your player (works anytime).',
+      target: 'self_player',
+      svgArt: 'amber_nectar'
+    },
+    tangle_vines: {
+      id: 'tangle_vines',
+      faction: 'dinos',
+      type: 'spell',
+      name: 'Tangle Vines',
+      effectType: 'damage_enemy',
+      value: 2,
+      weaken: 2,
+      faceValue: 2,
+      shortEffect: '2 DMG / -2 ATK',
+      desc: 'Enemy unit: 2 DMG & -2 ATK (or 2 to rival).',
+      target: 'enemy_or_player',
+      svgArt: 'tangle_vines'
     }
   };
 
-  /* 14-card starter decks: 4 copies of each 3-stage evolution line + 2 copies of each spell */
-  const STARTING_DECKS = {
-    dragons: [
-      'pyrelord', 'pyrelord', 'pyrelord', 'pyrelord',
-      'imperial_lung', 'imperial_lung', 'imperial_lung', 'imperial_lung',
-      'magma_scales', 'magma_scales',
-      'ryus_fury', 'ryus_fury',
-      'volcanic_breath', 'volcanic_breath'
-    ],
-    dinos: [
-      'apex_rex', 'apex_rex', 'apex_rex', 'apex_rex',
-      'horned_bastion', 'horned_bastion', 'horned_bastion', 'horned_bastion',
-      'primeval_bark', 'primeval_bark',
-      'raptors_fury', 'raptors_fury',
-      'earthshaker_stomp', 'earthshaker_stomp'
-    ]
+  /* 4 Distinct Starter Decks (2 Dragons, 2 Dinosaurs — 14 cards each) */
+  const DECKS = {
+    dragons_aggro: {
+      id: 'dragons_aggro',
+      faction: 'dragons',
+      name: 'Inferno Blitz',
+      style: 'Aggro',
+      tagline: 'Scorch on entry • Burn fast',
+      coverArt: 'assets/dragons/euro_3.jpg',
+      cards: [
+        'pyrelord', 'pyrelord', 'pyrelord', 'pyrelord',
+        'magma_wyrm', 'magma_wyrm', 'magma_wyrm', 'magma_wyrm',
+        'ryus_fury', 'ryus_fury',
+        'volcanic_breath', 'volcanic_breath',
+        'magma_scales', 'magma_scales'
+      ]
+    },
+    dragons_defense: {
+      id: 'dragons_defense',
+      faction: 'dragons',
+      name: 'Imperial Citadel',
+      style: 'Defense',
+      tagline: 'Mend HP • Weaken • Outlast',
+      coverArt: 'assets/dragons/chinese_3.jpg',
+      cards: [
+        'imperial_lung', 'imperial_lung', 'imperial_lung', 'imperial_lung',
+        'pyrelord', 'pyrelord', 'pyrelord', 'pyrelord',
+        'phoenix_tonic', 'phoenix_tonic',
+        'searing_roar', 'searing_roar',
+        'magma_scales', 'magma_scales'
+      ]
+    },
+    dinos_aggro: {
+      id: 'dinos_aggro',
+      faction: 'dinos',
+      name: 'Jungle Fang',
+      style: 'Aggro',
+      tagline: 'Crush bonus DMG • Ramp ATK',
+      coverArt: 'assets/dinos/trex_3.jpg',
+      cards: [
+        'apex_rex', 'apex_rex', 'apex_rex', 'apex_rex',
+        'thorn_ankylo', 'thorn_ankylo', 'thorn_ankylo', 'thorn_ankylo',
+        'raptors_fury', 'raptors_fury',
+        'earthshaker_stomp', 'earthshaker_stomp',
+        'primeval_bark', 'primeval_bark'
+      ]
+    },
+    dinos_defense: {
+      id: 'dinos_defense',
+      faction: 'dinos',
+      name: 'Iron Bastion',
+      style: 'Defense',
+      tagline: 'Armor • Grow • Heal to R8',
+      coverArt: 'assets/dinos/trike_3.jpg',
+      cards: [
+        'horned_bastion', 'horned_bastion', 'horned_bastion', 'horned_bastion',
+        'thorn_ankylo', 'thorn_ankylo', 'thorn_ankylo', 'thorn_ankylo',
+        'amber_nectar', 'amber_nectar',
+        'tangle_vines', 'tangle_vines',
+        'primeval_bark', 'primeval_bark'
+      ]
+    }
   };
 
   function getResolveBonus(fighter) {
@@ -306,29 +366,81 @@
     return line.stages[clamped - 1];
   }
 
-  function getFactionLines(faction) {
-    return Object.values(UNIT_LINES).filter((l) => l.faction === faction);
+  function getUnitAbilityLabel(lineId, level) {
+    const line = UNIT_LINES[lineId];
+    if (!line || !line.ability) return '';
+    const stage = getUnitStage(lineId, level);
+    const meta = ABILITIES[line.ability];
+    return meta ? meta.label(stage.abilityVal) : '';
   }
 
-  function getFactionSpells(faction) {
-    return Object.values(SPELLS).filter((s) => s.faction === faction);
+  function getUnitAbilityDesc(lineId, level) {
+    const line = UNIT_LINES[lineId];
+    if (!line || !line.ability) return '';
+    const stage = getUnitStage(lineId, level);
+    const meta = ABILITIES[line.ability];
+    return meta ? meta.desc(stage.abilityVal) : '';
+  }
+
+  function getDeck(deckId) {
+    return DECKS[deckId] || null;
+  }
+
+  function getDecksByFaction(faction) {
+    return Object.values(DECKS).filter((d) => d.faction === faction);
+  }
+
+  function getDeckUniqueUnits(deckId) {
+    const deck = DECKS[deckId];
+    if (!deck) return [];
+    const seen = new Set();
+    const out = [];
+    deck.cards.forEach((id) => {
+      const def = UNIT_LINES[id];
+      if (def && !seen.has(id)) {
+        seen.add(id);
+        out.push(def);
+      }
+    });
+    return out;
+  }
+
+  function getDeckUniqueSpells(deckId) {
+    const deck = DECKS[deckId];
+    if (!deck) return [];
+    const seen = new Set();
+    const out = [];
+    deck.cards.forEach((id) => {
+      const def = SPELLS[id];
+      if (def && !seen.has(id)) {
+        seen.add(id);
+        out.push(def);
+      }
+    });
+    return out;
   }
 
   global.DDData = {
     STARTING_HP,
+    MAX_ROUNDS,
     HAND_SIZE,
     OVERCHARGE_ATK,
     OVERCHARGE_HP,
     RESOLVE_STEP_HP,
     MAX_RESOLVE_BONUS,
     FACTIONS,
+    ABILITIES,
     UNIT_LINES,
     SPELLS,
-    STARTING_DECKS,
+    DECKS,
     getResolveBonus,
     getCardDef,
     getUnitStage,
-    getFactionLines,
-    getFactionSpells
+    getUnitAbilityLabel,
+    getUnitAbilityDesc,
+    getDeck,
+    getDecksByFaction,
+    getDeckUniqueUnits,
+    getDeckUniqueSpells
   };
 })(window);

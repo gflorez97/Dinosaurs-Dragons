@@ -1,8 +1,7 @@
-/* Dinosaurs & Dragons — Distinct Unit/Spell Card Renderer, Crisp Icons & Vector Spell Art */
+/* Dinosaurs & Dragons — Distinct Unit/Spell Card Renderer, Ability Badges & Vector Art */
 (function (global) {
   'use strict';
 
-  /* Cohesive, bold fantasy-UI icons tuned for sharp readability at small mobile sizes */
   const ICONS = {
     sword: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.8 3.2c-.5-.5-1.3-.4-2 .1l-8.1 7.6-1.5-1.5a1 1 0 0 0-1.4 0l-.8.8a1 1 0 0 0 0 1.4l1.4 1.4-4.7 4.7a1 1 0 0 0 0 1.4l1.2 1.2a1 1 0 0 0 1.4 0l4.7-4.7 1.4 1.4a1 1 0 0 0 1.4 0l.8-.8a1 1 0 0 0 0-1.4l-1.5-1.5 7.6-8.1c.5-.7.6-1.5.1-2z"/></svg>`,
     heart: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21.2l-1.3-1.2C5.2 15.1 2 12.1 2 8.4 2 5.3 4.4 3 7.4 3c1.8 0 3.5.9 4.6 2.2C13.1 3.9 14.8 3 16.6 3 19.6 3 22 5.3 22 8.4c0 3.7-3.2 6.7-8.7 11.6L12 21.2z"/></svg>`,
@@ -10,6 +9,7 @@
     flame: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 2c.7 2.8.2 5.1-1.3 6.8C10.5 7.4 10 5.6 9.8 4 6.2 6.8 4.5 10.2 4.5 13.7 4.5 18.2 7.8 22 12 22s7.5-3.8 7.5-8.3c0-4.8-2.6-8.9-6.5-11.7zm-.8 17c-1.9 0-3.4-1.5-3.4-3.4 0-1.6 1.1-3.1 2.7-4.4.4 1.3 1.4 2.1 2.3 2.9 1.1 1 1.6 1.9 1.6 2.9 0 1.2-1.4 2-3.2 2z"/></svg>`,
     bolt: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 2L4 13.5h6.6L9.8 22 20 10h-6.6l.1-8z"/></svg>`,
     sparkle: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.3 6.7L21 11l-6.7 2.3L12 20l-2.3-6.7L3 11l6.7-2.3L12 2z"/></svg>`,
+    upArrow: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3l8 9h-5v9H9v-9H4l8-9z"/></svg>`,
     dragonCrest: `<svg viewBox="0 0 64 64" aria-hidden="true">
       <defs>
         <linearGradient id="dd-drg-sh" x1="0" y1="0" x2="0" y2="1">
@@ -25,7 +25,6 @@
       </defs>
       <path d="M32 4l22 8v18c0 14-8.8 24.4-22 30-13.2-5.6-22-16-22-30V12l22-8z" fill="url(#dd-drg-sh)" stroke="#2b1008" stroke-width="3.5" stroke-linejoin="round"/>
       <path d="M32 10l16 5.8v13.8c0 10.6-6.3 18.6-16 23-9.7-4.4-16-12.4-16-23V15.8L32 10z" fill="none" stroke="#ffd973" stroke-width="2" opacity="0.85"/>
-      <!-- Winged flame emblem -->
       <path d="M32 16c2 5 6.8 8 6.8 14.5 0 4.6-2.9 8.2-6.8 10.5-3.9-2.3-6.8-5.9-6.8-10.5 0-6.5 4.8-9.5 6.8-14.5z" fill="url(#dd-drg-fl)" stroke="#3d0b08" stroke-width="2" stroke-linejoin="round"/>
       <path d="M21 25l-5-4c0 6.5 2.5 11.2 6.8 13.8M43 25l5-4c0 6.5-2.5 11.2-6.8 13.8" fill="none" stroke="#fff0a6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
       <path d="M32 25c1 2.8 3.2 4.6 3.2 7.5 0 2.3-1.4 4-3.2 5-1.8-1-3.2-2.7-3.2-5 0-2.9 2.2-4.7 3.2-7.5z" fill="#fffbe0"/>
@@ -45,7 +44,6 @@
       </defs>
       <path d="M32 4l22 8v18c0 14-8.8 24.4-22 30-13.2-5.6-22-16-22-30V12l22-8z" fill="url(#dd-din-sh)" stroke="#1a260c" stroke-width="3.5" stroke-linejoin="round"/>
       <path d="M32 10l16 5.8v13.8c0 10.6-6.3 18.6-16 23-9.7-4.4-16-12.4-16-23V15.8L32 10z" fill="none" stroke="#f0f088" stroke-width="2" opacity="0.85"/>
-      <!-- Bold prehistoric claw track emblem -->
       <g fill="url(#dd-din-em)" stroke="#09381a" stroke-width="2" stroke-linejoin="round">
         <path d="M23 29l-2.5-10.5c3.5 1.8 6.4 5.2 7.2 9.4L23 29z"/>
         <path d="M32 26.5l0-12.5c3.6 3.5 4.4 8.2 3.2 12.6L32 26.5z"/>
@@ -53,263 +51,405 @@
         <path d="M32 30.5c6.2 0 10.2 3.6 10.2 8.2 0 4.6-4.4 8.8-10.2 10.8-5.8-2-10.2-6.2-10.2-10.8 0-4.6 4-8.2 10.2-8.2z"/>
       </g>
     </svg>`,
-    deck: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="13" height="16" rx="2.5" fill="currentColor" stroke="none"/><path d="M18 7.2v10.3a3 3 0 0 1-3 3H7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+    deck: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="13" height="16" rx="2.5" fill="currentColor"/><path d="M18 7.2v10.3a3 3 0 0 1-3 3H7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`,
     soundOn: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9.5v5h3.8L11.5 19V5L6.8 9.5H3z"/><path d="M15.2 8.6a5 5 0 0 1 0 6.8M18.3 5.7a9 9 0 0 1 0 12.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`,
     soundOff: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9.5v5h3.8L11.5 19V5L6.8 9.5H3z"/><path d="M15.5 9l5.5 6M21 9l-5.5 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>`,
     home: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3.2L3 11h2.4v9.2a1 1 0 0 0 1 1h3.8v-5.6h3.6v5.6h3.8a1 1 0 0 0 1-1V11H21L12 3.2z"/></svg>`,
     close: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>`
   };
 
-  /* Professional, action/icon-focused vector illustrations for ALL 6 Spell cards.
-     Zero dinosaurs or dragons pictured — pure readable magic actions! */
+  /* Bespoke Evolving Unit Illustrations (Magma Wyrm + Thorn Ankylo, 3 stages each!) */
+  const UNIT_SVG_ART = {
+    /* ---------- DRAGON SCALING LINE: Magma Wyrm (Red/Gold) ---------- */
+    magma_wyrm_1: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
+      <defs>
+        <radialGradient id="mw1-bg" cx="50%" cy="62%" r="72%">
+          <stop offset="0%" stop-color="#ffb84d"/><stop offset="48%" stop-color="#b81c22"/><stop offset="100%" stop-color="#2e0408"/>
+        </radialGradient>
+        <radialGradient id="mw1-body" cx="38%" cy="35%" r="65%">
+          <stop offset="0%" stop-color="#ff9933"/><stop offset="52%" stop-color="#d6241f"/><stop offset="100%" stop-color="#5c0810"/>
+        </radialGradient>
+      </defs>
+      <rect width="180" height="180" fill="url(#mw1-bg)"/>
+      <!-- Glowing obsidian crater nest -->
+      <ellipse cx="90" cy="144" rx="74" ry="20" fill="#2e0709" stroke="#ff7a29" stroke-width="3"/>
+      <ellipse cx="90" cy="140" rx="52" ry="11" fill="#ff621f" opacity="0.65"/>
+      <!-- Curled cute glowing Ember Larva dragon hatchling -->
+      <path d="M48 134 C38 112 52 80 86 78 C126 76 142 104 134 128 C124 148 72 150 48 134 Z" fill="url(#mw1-body)" stroke="#290707" stroke-width="4"/>
+      <path d="M58 128 C68 138 106 140 124 122" fill="none" stroke="#ffd266" stroke-width="6" stroke-linecap="round"/>
+      <!-- Cute horned head peeking out -->
+      <circle cx="88" cy="78" r="26" fill="url(#mw1-body)" stroke="#290707" stroke-width="4"/>
+      <path d="M70 58 L60 40 L78 52 Z M106 58 L116 40 L98 52 Z" fill="#ffd966" stroke="#290707" stroke-width="3" stroke-linejoin="round"/>
+      <ellipse cx="78" cy="77" rx="5.5" ry="6.5" fill="#fff080" stroke="#290707" stroke-width="2"/><circle cx="78" cy="77" r="2.5" fill="#290707"/>
+      <ellipse cx="98" cy="77" rx="5.5" ry="6.5" fill="#fff080" stroke="#290707" stroke-width="2"/><circle cx="98" cy="77" r="2.5" fill="#290707"/>
+      <path d="M84 90 Q88 94 92 90" fill="none" stroke="#290707" stroke-width="2.5" stroke-linecap="round"/>
+      <!-- Glowing floating embers -->
+      <circle cx="38" cy="54" r="4" fill="#ffe57a"/><circle cx="144" cy="48" r="3.5" fill="#ffae33"/><circle cx="148" cy="96" r="3" fill="#fff3b8"/>
+    </svg>`,
+
+    magma_wyrm_2: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
+      <defs>
+        <radialGradient id="mw2-bg" cx="50%" cy="46%" r="68%">
+          <stop offset="0%" stop-color="#ffe066"/><stop offset="42%" stop-color="#e3351d"/><stop offset="100%" stop-color="#360409"/>
+        </radialGradient>
+        <linearGradient id="mw2-b" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#ffaa33"/><stop offset="48%" stop-color="#d61c1c"/><stop offset="100%" stop-color="#59060e"/>
+        </linearGradient>
+      </defs>
+      <rect width="180" height="180" fill="url(#mw2-bg)"/>
+      <!-- Erupting magma plumes -->
+      <path d="M10 180 Q40 120 26 60 Q68 118 90 180 Z M170 180 Q140 112 156 54 Q114 114 90 180 Z" fill="#ff661f" opacity="0.45"/>
+      <!-- Sinuous coiled Magma Coil dragon serpent -->
+      <path d="M36 154 C28 112 146 130 144 92 C142 64 96 76 92 48" fill="none" stroke="#290707" stroke-width="34" stroke-linecap="round"/>
+      <path d="M36 154 C28 112 146 130 144 92 C142 64 96 76 92 48" fill="none" stroke="url(#mw2-b)" stroke-width="26" stroke-linecap="round"/>
+      <path d="M40 152 C34 118 136 132 138 94" fill="none" stroke="#ffcf54" stroke-width="6" stroke-linecap="round" stroke-dasharray="10 8"/>
+      <!-- Fierce dorsal flame spikes -->
+      <path d="M64 110 L70 92 L82 108 M112 110 L118 92 L130 106 M124 80 L138 66 L136 86" fill="#ffe166" stroke="#290707" stroke-width="2.5" stroke-linejoin="round"/>
+      <!-- Raised dragon head breathing sparks -->
+      <path d="M58 58 C62 32 96 22 116 38 L138 48 L112 58 L128 66 C108 76 74 78 58 58 Z" fill="url(#mw2-b)" stroke="#290707" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M84 30 L74 10 L96 26 M102 32 L106 10 L112 34" fill="#ffe066" stroke="#290707" stroke-width="2.5" stroke-linejoin="round"/>
+      <polygon points="98,42 108,46 98,50" fill="#fff7b8"/>
+      <!-- Fire breath puff -->
+      <path d="M128 52 Q156 44 168 58 Q154 66 132 62 Z" fill="#fff299" opacity="0.9"/>
+      <circle cx="34" cy="40" r="4" fill="#ffe57a"/><circle cx="150" cy="134" r="4" fill="#ffbe3b"/>
+    </svg>`,
+
+    magma_wyrm_3: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
+      <defs>
+        <radialGradient id="mw3-bg" cx="50%" cy="38%" r="70%">
+          <stop offset="0%" stop-color="#fff8ad"/><stop offset="28%" stop-color="#ff8c1a"/><stop offset="68%" stop-color="#ba0e1a"/><stop offset="100%" stop-color="#290207"/>
+        </radialGradient>
+        <linearGradient id="mw3-b" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#ffcf4d"/><stop offset="45%" stop-color="#e61f1f"/><stop offset="100%" stop-color="#4f050b"/>
+        </linearGradient>
+      </defs>
+      <rect width="180" height="180" fill="url(#mw3-bg)"/>
+      <!-- Blazing solar corona ring -->
+      <circle cx="90" cy="68" r="52" fill="#ffe86b" opacity="0.32"/>
+      <circle cx="90" cy="68" r="44" fill="none" stroke="#fff4a8" stroke-width="4" stroke-dasharray="10 6"/>
+      <!-- Sweeping magma wings -->
+      <path d="M84 92 L12 46 L26 98 L8 122 L66 116 Z" fill="#b8161e" stroke="#290707" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M96 92 L168 46 L154 98 L172 122 L114 116 Z" fill="#b8161e" stroke="#290707" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M26 64 L76 96 M30 98 L72 108 M154 64 L104 96 M150 98 L108 108" stroke="#ffbd33" stroke-width="3.5"/>
+      <!-- Massive coiled body rising from lava -->
+      <path d="M40 166 C48 118 132 138 138 108 C142 84 68 88 88 52" fill="none" stroke="#290707" stroke-width="38" stroke-linecap="round"/>
+      <path d="M40 166 C48 118 132 138 138 108 C142 84 68 88 88 52" fill="none" stroke="url(#mw3-b)" stroke-width="29" stroke-linecap="round"/>
+      <!-- Golden belly plates -->
+      <path d="M48 158 C56 126 122 140 128 112" fill="none" stroke="#ffe166" stroke-width="9" stroke-linecap="round" stroke-dasharray="10 6"/>
+      <!-- Crowned Sovereign head -->
+      <path d="M62 66 L74 28 L90 44 L106 28 L118 66 L104 82 L76 82 Z" fill="url(#mw3-b)" stroke="#290707" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M74 40 L54 16 L78 32 M106 40 L126 16 L102 32 M90 36 L90 10 L96 36" fill="#fff07a" stroke="#290707" stroke-width="2.5" stroke-linejoin="round"/>
+      <polygon points="75,58 86,62 76,66" fill="#fffad6"/><polygon points="105,58 94,62 104,66" fill="#fffad6"/>
+      <!-- Radiant fire jaws -->
+      <path d="M80 72 L90 88 L100 72 Z" fill="#fff599" stroke="#290707" stroke-width="2"/>
+      <circle cx="90" cy="126" r="14" fill="#fff3a8" opacity="0.55"/>
+    </svg>`,
+
+    /* ---------- DINO SCALING LINE: Ankylosaurus (Emerald/Lime/Amber) ---------- */
+    thorn_ankylo_1: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
+      <defs>
+        <radialGradient id="ta1-bg" cx="50%" cy="48%" r="72%">
+          <stop offset="0%" stop-color="#dcff94"/><stop offset="48%" stop-color="#22a848"/><stop offset="100%" stop-color="#062914"/>
+        </radialGradient>
+        <linearGradient id="ta1-sh" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#87ed5a"/><stop offset="100%" stop-color="#147333"/>
+        </linearGradient>
+      </defs>
+      <rect width="180" height="180" fill="url(#ta1-bg)"/>
+      <!-- Mossy ground -->
+      <ellipse cx="90" cy="144" rx="76" ry="18" fill="#0b401f" stroke="#248f44" stroke-width="3"/>
+      <!-- Tiny tail + pebble club -->
+      <path d="M126 124 Q152 122 156 108" fill="none" stroke="#103017" stroke-width="14" stroke-linecap="round"/>
+      <path d="M126 124 Q152 122 156 108" fill="none" stroke="#45d160" stroke-width="8" stroke-linecap="round"/>
+      <circle cx="156" cy="106" r="11" fill="#d9db88" stroke="#103017" stroke-width="3.5"/>
+      <!-- Cute domed Pebble Ankylo body -->
+      <ellipse cx="90" cy="112" rx="46" ry="28" fill="url(#ta1-sh)" stroke="#103017" stroke-width="4.5"/>
+      <!-- Back armor pebbles -->
+      <circle cx="72" cy="96" r="7" fill="#e8eb8a" stroke="#103017" stroke-width="2.5"/>
+      <circle cx="92" cy="90" r="8" fill="#e8eb8a" stroke="#103017" stroke-width="2.5"/>
+      <circle cx="112" cy="98" r="7" fill="#e8eb8a" stroke="#103017" stroke-width="2.5"/>
+      <!-- Stubby legs -->
+      <rect x="60" y="128" width="16" height="18" rx="6" fill="#239e46" stroke="#103017" stroke-width="3.5"/>
+      <rect x="104" y="128" width="16" height="18" rx="6" fill="#239e46" stroke="#103017" stroke-width="3.5"/>
+      <!-- Cute friendly armored head -->
+      <circle cx="48" cy="112" r="20" fill="#47d466" stroke="#103017" stroke-width="4"/>
+      <ellipse cx="42" cy="110" rx="4.5" ry="5.5" fill="#fff8b0" stroke="#103017" stroke-width="2"/><circle cx="41" cy="110" r="2.2" fill="#103017"/>
+      <path d="M35 120 Q42 125 48 121" fill="none" stroke="#103017" stroke-width="2.5" stroke-linecap="round"/>
+      <!-- Sunlit fern leaves -->
+      <path d="M18 148 Q22 108 42 84" fill="none" stroke="#b8f77c" stroke-width="4" stroke-linecap="round" opacity="0.65"/>
+      <circle cx="32" cy="54" r="4" fill="#efff9e"/><circle cx="144" cy="52" r="3.5" fill="#c8ff82"/>
+    </svg>`,
+
+    thorn_ankylo_2: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
+      <defs>
+        <radialGradient id="ta2-bg" cx="50%" cy="46%" r="70%">
+          <stop offset="0%" stop-color="#f0ff9e"/><stop offset="44%" stop-color="#1ca648"/><stop offset="100%" stop-color="#04210f"/>
+        </radialGradient>
+        <linearGradient id="ta2-sh" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#61e35f"/><stop offset="55%" stop-color="#16873b"/><stop offset="100%" stop-color="#083d1c"/>
+        </linearGradient>
+      </defs>
+      <rect width="180" height="180" fill="url(#ta2-bg)"/>
+      <ellipse cx="90" cy="148" rx="78" ry="18" fill="#09381b" stroke="#36bf5d" stroke-width="3"/>
+      <!-- Heavy spiked club tail swinging upward -->
+      <path d="M124 114 Q152 100 154 68" fill="none" stroke="#0d2612" stroke-width="18" stroke-linecap="round"/>
+      <path d="M124 114 Q152 100 154 68" fill="none" stroke="#2cbd55" stroke-width="10" stroke-linecap="round"/>
+      <circle cx="152" cy="64" r="16" fill="#ebe586" stroke="#0d2612" stroke-width="4"/>
+      <polygon points="152,40 158,52 146,52" fill="#fff7b8" stroke="#0d2612" stroke-width="2"/>
+      <polygon points="174,64 162,70 162,58" fill="#fff7b8" stroke="#0d2612" stroke-width="2"/>
+      <!-- Armored Moss Shell body -->
+      <path d="M36 126 C36 74 134 70 134 126 Z" fill="url(#ta2-sh)" stroke="#0d2612" stroke-width="5" stroke-linejoin="round"/>
+      <!-- Bold side spikes & glowing moss ridge -->
+      <polygon points="56,88 64,66 76,84" fill="#ebe586" stroke="#0d2612" stroke-width="3"/>
+      <polygon points="82,82 92,58 104,80" fill="#ebe586" stroke="#0d2612" stroke-width="3"/>
+      <polygon points="108,90 120,68 128,94" fill="#ebe586" stroke="#0d2612" stroke-width="3"/>
+      <!-- Sturdy plated legs -->
+      <rect x="52" y="122" width="20" height="24" rx="6" fill="#1b8f40" stroke="#0d2612" stroke-width="4"/>
+      <rect x="102" y="122" width="20" height="24" rx="6" fill="#1b8f40" stroke="#0d2612" stroke-width="4"/>
+      <!-- Fierce horned head -->
+      <path d="M18 112 L44 96 L58 118 L40 134 L18 124 Z" fill="#32bf5b" stroke="#0d2612" stroke-width="4" stroke-linejoin="round"/>
+      <polygon points="46,98 58,82 54,104" fill="#f2ed96" stroke="#0d2612" stroke-width="2.5"/>
+      <polygon points="32,108 42,112 34,116" fill="#fff7b0"/>
+      <circle cx="32" cy="44" r="4" fill="#efff9e"/><circle cx="136" cy="36" r="3.5" fill="#b8ff82"/>
+    </svg>`,
+
+    thorn_ankylo_3: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
+      <defs>
+        <radialGradient id="ta3-bg" cx="50%" cy="38%" r="72%">
+          <stop offset="0%" stop-color="#ffffb3"/><stop offset="30%" stop-color="#48e66b"/><stop offset="68%" stop-color="#0d7833"/><stop offset="100%" stop-color="#031c0d"/>
+        </radialGradient>
+        <linearGradient id="ta3-sh" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#87f268"/><stop offset="48%" stop-color="#1ca648"/><stop offset="100%" stop-color="#07381a"/>
+        </linearGradient>
+      </defs>
+      <rect width="180" height="180" fill="url(#ta3-bg)"/>
+      <!-- Primeval golden emerald aura -->
+      <circle cx="90" cy="86" r="64" fill="none" stroke="#f0ff99" stroke-width="4" stroke-dasharray="12 7" opacity="0.7"/>
+      <ellipse cx="90" cy="152" rx="80" ry="18" fill="#083619" stroke="#6df07a" stroke-width="3"/>
+      <!-- Colossal spiked wrecking-hammer tail -->
+      <path d="M120 112 Q154 96 154 58" fill="none" stroke="#08240f" stroke-width="22" stroke-linecap="round"/>
+      <path d="M120 112 Q154 96 154 58" fill="none" stroke="#31d15e" stroke-width="12" stroke-linecap="round"/>
+      <circle cx="152" cy="54" r="22" fill="#f5eb78" stroke="#08240f" stroke-width="4.5"/>
+      <polygon points="152,22 160,38 144,38" fill="#fffcd6" stroke="#08240f" stroke-width="2.5"/>
+      <polygon points="178,54 166,62 166,46" fill="#fffcd6" stroke="#08240f" stroke-width="2.5"/>
+      <polygon points="124,42 138,48 134,34" fill="#fffcd6" stroke="#08240f" stroke-width="2.5"/>
+      <!-- Towering Citadel shell dome -->
+      <path d="M26 128 C28 54 136 52 138 128 Z" fill="url(#ta3-sh)" stroke="#08240f" stroke-width="5.5" stroke-linejoin="round"/>
+      <!-- Glowing rune armor plates -->
+      <polygon points="56,112 74,90 92,112 74,122" fill="#187836" stroke="#ecff85" stroke-width="3"/>
+      <polygon points="88,112 106,90 124,112 106,122" fill="#187836" stroke="#ecff85" stroke-width="3"/>
+      <!-- Crown of colossal ivory-gold spikes -->
+      <polygon points="48,80 56,48 72,74" fill="#fff080" stroke="#08240f" stroke-width="3.5"/>
+      <polygon points="74,70 86,32 102,68" fill="#fff7a8" stroke="#08240f" stroke-width="3.5"/>
+      <polygon points="104,76 118,44 130,80" fill="#fff080" stroke="#08240f" stroke-width="3.5"/>
+      <!-- Massive pillar legs -->
+      <rect x="48" y="122" width="24" height="28" rx="6" fill="#1c8f40" stroke="#08240f" stroke-width="4.5"/>
+      <rect x="102" y="122" width="24" height="28" rx="6" fill="#1c8f40" stroke="#08240f" stroke-width="4.5"/>
+      <!-- Armored boss head -->
+      <path d="M12 114 L42 90 L60 118 L38 138 L12 126 Z" fill="#3cd964" stroke="#08240f" stroke-width="4.5" stroke-linejoin="round"/>
+      <polygon points="40,94 56,74 52,102" fill="#fff599" stroke="#08240f" stroke-width="3"/>
+      <polygon points="28,108 40,112 30,117" fill="#fffad6"/>
+    </svg>`
+  };
+
+  /* 10 Crisp Pure-Action Spell Vector Illustrations (Zero creatures!) */
   const SPELL_SVG_ART = {
-    /* DRAGON +3 HP — Forged Ruby Shield surrounded by molten aura */
     magma_scales: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
       <defs>
         <radialGradient id="ms-bg" cx="50%" cy="46%" r="62%">
-          <stop offset="0%" stop-color="#ffdc7a"/>
-          <stop offset="32%" stop-color="#ff5e1f"/>
-          <stop offset="72%" stop-color="#9e0e19"/>
-          <stop offset="100%" stop-color="#3d050a"/>
+          <stop offset="0%" stop-color="#ffdc7a"/><stop offset="32%" stop-color="#ff5e1f"/><stop offset="72%" stop-color="#9e0e19"/><stop offset="100%" stop-color="#3d050a"/>
         </radialGradient>
         <linearGradient id="ms-rim" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#fff4ad"/>
-          <stop offset="48%" stop-color="#ffa929"/>
-          <stop offset="100%" stop-color="#8c3208"/>
+          <stop offset="0%" stop-color="#fff4ad"/><stop offset="48%" stop-color="#ffa929"/><stop offset="100%" stop-color="#8c3208"/>
         </linearGradient>
         <linearGradient id="ms-face" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#ff5b36"/>
-          <stop offset="55%" stop-color="#c91822"/>
-          <stop offset="100%" stop-color="#610710"/>
-        </linearGradient>
-        <linearGradient id="ms-spec" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.5"/>
-          <stop offset="60%" stop-color="#ffffff" stop-opacity="0"/>
+          <stop offset="0%" stop-color="#ff5b36"/><stop offset="55%" stop-color="#c91822"/><stop offset="100%" stop-color="#610710"/>
         </linearGradient>
       </defs>
       <rect width="180" height="180" fill="url(#ms-bg)"/>
-      <!-- Sunburst speed rays -->
-      <g fill="#ffe68c" opacity="0.14">
-        <polygon points="90,90 60,0 82,0"/><polygon points="90,90 118,0 142,0"/>
-        <polygon points="90,90 180,40 180,68"/><polygon points="90,90 180,118 180,146"/>
-        <polygon points="90,90 120,180 96,180"/><polygon points="90,90 58,180 34,180"/>
-        <polygon points="90,90 0,136 0,108"/><polygon points="90,90 0,62 0,34"/>
-      </g>
-      <!-- Arcane concentric rings -->
       <circle cx="90" cy="92" r="66" fill="none" stroke="#ffdf78" stroke-width="2.5" opacity="0.5"/>
-      <circle cx="90" cy="92" r="56" fill="none" stroke="#ff9d42" stroke-width="1.5" stroke-dasharray="6 6" opacity="0.7"/>
-      <!-- Ground cast shadow -->
       <ellipse cx="90" cy="156" rx="40" ry="8" fill="#2e0407" opacity="0.45"/>
-      <!-- Heavy forged kite shield -->
       <path d="M90 22l54 21v46c0 33-21 56-54 68-33-12-54-35-54-68V43l54-21z" fill="url(#ms-rim)" stroke="#2e0808" stroke-width="5" stroke-linejoin="round"/>
       <path d="M90 32l44 17v39c0 27-17 47-44 58-27-11-44-31-44-58V49l44-17z" fill="url(#ms-face)" stroke="#4f0a0e" stroke-width="2"/>
-      <!-- Crisp layered scale chevrons -->
-      <path d="M55 68c11 10 23 10 35 0 12 10 24 10 35 0" fill="none" stroke="#ffb84d" stroke-width="4" stroke-linecap="round"/>
-      <path d="M52 92c13 12 25 12 38 0 13 12 25 12 38 0" fill="none" stroke="#ffcb66" stroke-width="4" stroke-linecap="round"/>
-      <path d="M60 116c10 10 20 10 30 0 10 10 20 10 30 0" fill="none" stroke="#ffdc85" stroke-width="4" stroke-linecap="round"/>
-      <!-- Specular bevel half-gloss -->
-      <path d="M90 32l-44 17v39c0 27 17 47 44 58V32z" fill="url(#ms-spec)"/>
-      <!-- Glowing cross/plus buff emblem -->
+      <path d="M55 68c11 10 23 10 35 0 12 10 24 10 35 0M52 92c13 12 25 12 38 0 13 12 25 12 38 0M60 116c10 10 20 10 30 0 10 10 20 10 30 0" fill="none" stroke="#ffcb66" stroke-width="4" stroke-linecap="round"/>
       <rect x="83" y="54" width="14" height="44" rx="4" fill="#fff6bf" stroke="#38080a" stroke-width="2.5"/>
       <rect x="68" y="69" width="44" height="14" rx="4" fill="#fff6bf" stroke="#38080a" stroke-width="2.5"/>
-      <!-- Floating sparks -->
-      <circle cx="34" cy="40" r="4" fill="#fff4a8"/><circle cx="150" cy="48" r="3.5" fill="#ffd25c"/>
-      <circle cx="146" cy="134" r="4" fill="#ffba42"/><circle cx="32" cy="128" r="3" fill="#ffe699"/>
     </svg>`,
 
-    /* DRAGON +2 ATK — Blazing triple fire-claw / ember sword slash (NO dragon!) */
     crimson_fury: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
       <defs>
         <radialGradient id="cf-bg" cx="50%" cy="50%" r="68%">
-          <stop offset="0%" stop-color="#ffe57a"/>
-          <stop offset="34%" stop-color="#ff4818"/>
-          <stop offset="76%" stop-color="#8c0814"/>
-          <stop offset="100%" stop-color="#2b0308"/>
+          <stop offset="0%" stop-color="#ffe57a"/><stop offset="34%" stop-color="#ff4818"/><stop offset="76%" stop-color="#8c0814"/><stop offset="100%" stop-color="#2b0308"/>
         </radialGradient>
         <linearGradient id="cf-blade" x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0%" stop-color="#ff511c"/>
-          <stop offset="45%" stop-color="#ffd94a"/>
-          <stop offset="100%" stop-color="#ffffff"/>
+          <stop offset="0%" stop-color="#ff511c"/><stop offset="45%" stop-color="#ffd94a"/><stop offset="100%" stop-color="#ffffff"/>
         </linearGradient>
       </defs>
       <rect width="180" height="180" fill="url(#cf-bg)"/>
-      <!-- Diagonal energy vortex -->
       <circle cx="90" cy="90" r="68" fill="none" stroke="#ffbf47" stroke-width="3" stroke-dasharray="14 8" opacity="0.45"/>
-      <!-- Fiery slash shock arcs -->
-      <path d="M18 148 Q78 82 152 24 Q102 106 38 162 Z" fill="#ff7a1a" opacity="0.72"/>
-      <path d="M24 128 Q64 78 118 22 Q86 88 38 142 Z" fill="#ff2e1a" opacity="0.58"/>
-      <path d="M56 164 Q108 114 166 54 Q124 122 72 170 Z" fill="#ff3b1a" opacity="0.62"/>
-      <!-- Triple razor-sharp burning slashes -->
       <path d="M24 148 Q78 80 156 20 Q92 98 34 156 Z" fill="url(#cf-blade)" stroke="#380808" stroke-width="3.5" stroke-linejoin="round"/>
-      <path d="M18 114 Q56 68 112 22 Q68 82 26 122 Z" fill="#ffe57a" stroke="#380808" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M62 162 Q112 118 164 64 Q122 128 72 168 Z" fill="#ffe57a" stroke="#380808" stroke-width="3" stroke-linejoin="round"/>
-      <!-- Crossed blazing sword hilt centerpiece -->
+      <path d="M18 114 Q56 68 112 22 Q68 82 26 122 Z M62 162 Q112 118 164 64 Q122 128 72 168 Z" fill="#ffe57a" stroke="#380808" stroke-width="3" stroke-linejoin="round"/>
       <g transform="translate(90 90) rotate(45)">
         <rect x="-5" y="-52" width="10" height="72" rx="4" fill="#fff7c2" stroke="#2e0707" stroke-width="3"/>
         <path d="M0 -60 L7 -46 L-7 -46 Z" fill="#fff" stroke="#2e0707" stroke-width="2.5"/>
         <rect x="-20" y="16" width="40" height="8" rx="3" fill="#ffbe33" stroke="#2e0707" stroke-width="3"/>
         <rect x="-5" y="24" width="10" height="22" rx="3" fill="#8f2414" stroke="#2e0707" stroke-width="3"/>
-        <circle cx="0" cy="48" r="6" fill="#ffd94a" stroke="#2e0707" stroke-width="3"/>
       </g>
-      <!-- Flying incandescent embers -->
-      <circle cx="42" cy="46" r="4" fill="#fff5b8"/><circle cx="138" cy="138" r="4.5" fill="#ffd25c"/>
-      <circle cx="152" cy="96" r="3" fill="#fff"/><circle cx="30" cy="138" r="3" fill="#ffcf4d"/>
     </svg>`,
 
-    /* DRAGON 4 DMG / -1 ATK — Hurtling magma meteor fireball smashing molten rock */
     volcanic_breath: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
       <defs>
         <radialGradient id="vb-bg" cx="46%" cy="56%" r="68%">
-          <stop offset="0%" stop-color="#fff4ad"/>
-          <stop offset="30%" stop-color="#ff5e1a"/>
-          <stop offset="72%" stop-color="#940a18"/>
-          <stop offset="100%" stop-color="#2b0308"/>
+          <stop offset="0%" stop-color="#fff4ad"/><stop offset="30%" stop-color="#ff5e1a"/><stop offset="72%" stop-color="#940a18"/><stop offset="100%" stop-color="#2b0308"/>
         </radialGradient>
         <radialGradient id="vb-core" cx="42%" cy="42%" r="58%">
-          <stop offset="0%" stop-color="#ffffff"/>
-          <stop offset="35%" stop-color="#ffe566"/>
-          <stop offset="72%" stop-color="#ff4818"/>
-          <stop offset="100%" stop-color="#690812"/>
+          <stop offset="0%" stop-color="#ffffff"/><stop offset="35%" stop-color="#ffe566"/><stop offset="72%" stop-color="#ff4818"/><stop offset="100%" stop-color="#690812"/>
         </radialGradient>
         <linearGradient id="vb-tail" x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0%" stop-color="#ffea80"/>
-          <stop offset="48%" stop-color="#ff5a1a"/>
-          <stop offset="100%" stop-color="#940a18" stop-opacity="0"/>
+          <stop offset="0%" stop-color="#ffea80"/><stop offset="48%" stop-color="#ff5a1a"/><stop offset="100%" stop-color="#940a18" stop-opacity="0"/>
         </linearGradient>
       </defs>
       <rect width="180" height="180" fill="url(#vb-bg)"/>
-      <!-- Impact shockwave rings at bottom-left -->
       <ellipse cx="78" cy="130" rx="68" ry="22" fill="none" stroke="#ffdb73" stroke-width="3.5" opacity="0.55"/>
       <ellipse cx="78" cy="130" rx="46" ry="14" fill="none" stroke="#fff3b8" stroke-width="3" opacity="0.8"/>
-      <!-- Blazing diagonal comet trail from top-right -->
       <path d="M56 78 L152 -8 L192 22 L104 128 Z" fill="url(#vb-tail)"/>
-      <path d="M68 88 L158 10 L178 28 L96 118 Z" fill="#ffd94a" opacity="0.65"/>
-      <!-- Heavy meteor sphere -->
       <circle cx="78" cy="108" r="36" fill="url(#vb-core)" stroke="#2e0707" stroke-width="4.5"/>
-      <!-- Molten crust cracks on meteor -->
-      <path d="M56 96l14 8-4 14 16 10M92 84l-6 18 14 10" fill="none" stroke="#52080a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-      <!-- Shattering obsidian rock chunks -->
+      <path d="M56 96l14 8-4 14 16 10M92 84l-6 18 14 10" fill="none" stroke="#52080a" stroke-width="4" stroke-linecap="round"/>
       <polygon points="24,118 38,108 44,124 28,132" fill="#3d0b0e" stroke="#ffaa42" stroke-width="2"/>
       <polygon points="122,126 140,118 148,134 128,142" fill="#3d0b0e" stroke="#ffaa42" stroke-width="2"/>
-      <polygon points="34,58 48,48 54,62 40,68" fill="#3d0b0e" stroke="#ffd25c" stroke-width="2"/>
-      <polygon points="118,52 132,44 138,56 126,64" fill="#3d0b0e" stroke="#ffe17d" stroke-width="2"/>
-      <circle cx="152" cy="84" r="4" fill="#fff5b8"/><circle cx="24" cy="86" r="3.5" fill="#ffd25c"/>
     </svg>`,
 
-    /* DINO +3 HP — Ornate emerald-wood bastion shield with glowing nature core */
+    phoenix_tonic: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
+      <defs>
+        <radialGradient id="pt-bg" cx="50%" cy="46%" r="68%">
+          <stop offset="0%" stop-color="#fff4ad"/><stop offset="36%" stop-color="#ff5e3a"/><stop offset="76%" stop-color="#a6101d"/><stop offset="100%" stop-color="#38040a"/>
+        </radialGradient>
+        <linearGradient id="pt-liq" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffeb85"/><stop offset="55%" stop-color="#ff5933"/><stop offset="100%" stop-color="#cc1422"/>
+        </linearGradient>
+      </defs>
+      <rect width="180" height="180" fill="url(#pt-bg)"/>
+      <circle cx="90" cy="96" r="64" fill="none" stroke="#ffdf78" stroke-width="3" stroke-dasharray="10 8" opacity="0.58"/>
+      <!-- Glowing healing chalice / ruby heart flask -->
+      <path d="M74 30h32v20c24 12 36 32 36 58 0 30-22 48-52 48s-52-18-52-48c0-26 12-46 36-58V30z" fill="url(#pt-liq)" stroke="#2e0808" stroke-width="5" stroke-linejoin="round"/>
+      <rect x="68" y="20" width="44" height="16" rx="5" fill="#ffd966" stroke="#2e0808" stroke-width="4"/>
+      <path d="M56 106c0-22 10-38 26-46" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity="0.55"/>
+      <!-- Crisp bright heart emblem -->
+      <path d="M90 128c-22-14-30-28-20-40 8-8 16-4 20 4 4-8 12-12 20-4 10 12 2 26-20 40z" fill="#fff7cc" stroke="#4f0a0e" stroke-width="3"/>
+      <circle cx="42" cy="46" r="4" fill="#fff5b8"/><circle cx="144" cy="44" r="3.5" fill="#ffe17d"/>
+    </svg>`,
+
+    heat_wave: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
+      <defs>
+        <radialGradient id="hw-bg" cx="50%" cy="50%" r="68%">
+          <stop offset="0%" stop-color="#ffe87a"/><stop offset="38%" stop-color="#ff6a1a"/><stop offset="76%" stop-color="#9e0e19"/><stop offset="100%" stop-color="#330409"/>
+        </radialGradient>
+      </defs>
+      <rect width="180" height="180" fill="url(#hw-bg)"/>
+      <!-- Concentric pulsing heat rings -->
+      <circle cx="90" cy="86" r="68" fill="none" stroke="#ffe07a" stroke-width="4" opacity="0.45"/>
+      <circle cx="90" cy="86" r="50" fill="none" stroke="#ffcf54" stroke-width="5" opacity="0.72"/>
+      <circle cx="90" cy="86" r="32" fill="none" stroke="#fff4b8" stroke-width="5"/>
+      <!-- Bold downward weaken chevrons -->
+      <path d="M58 64 L90 94 L122 64" fill="none" stroke="#2e0707" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M58 64 L90 94 L122 64" fill="none" stroke="#fff6b8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M58 98 L90 128 L122 98" fill="none" stroke="#2e0707" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M58 98 L90 128 L122 98" fill="none" stroke="#ffaa33" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`,
+
     primeval_bark: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
       <defs>
         <radialGradient id="pb-bg" cx="50%" cy="46%" r="62%">
-          <stop offset="0%" stop-color="#e3ff94"/>
-          <stop offset="32%" stop-color="#35d15f"/>
-          <stop offset="72%" stop-color="#0e7030"/>
-          <stop offset="100%" stop-color="#052412"/>
+          <stop offset="0%" stop-color="#e3ff94"/><stop offset="32%" stop-color="#35d15f"/><stop offset="72%" stop-color="#0e7030"/><stop offset="100%" stop-color="#052412"/>
         </radialGradient>
         <linearGradient id="pb-rim" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#fff8b3"/>
-          <stop offset="48%" stop-color="#b5d649"/>
-          <stop offset="100%" stop-color="#4d6e15"/>
+          <stop offset="0%" stop-color="#fff8b3"/><stop offset="48%" stop-color="#b5d649"/><stop offset="100%" stop-color="#4d6e15"/>
         </linearGradient>
         <linearGradient id="pb-face" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#47d968"/>
-          <stop offset="55%" stop-color="#158f40"/>
-          <stop offset="100%" stop-color="#073b1a"/>
-        </linearGradient>
-        <linearGradient id="pb-spec" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.48"/>
-          <stop offset="60%" stop-color="#ffffff" stop-opacity="0"/>
+          <stop offset="0%" stop-color="#47d968"/><stop offset="55%" stop-color="#158f40"/><stop offset="100%" stop-color="#073b1a"/>
         </linearGradient>
       </defs>
       <rect width="180" height="180" fill="url(#pb-bg)"/>
-      <!-- Sunlit canopy rays -->
-      <g fill="#f0ffad" opacity="0.16">
-        <polygon points="90,90 60,0 82,0"/><polygon points="90,90 118,0 142,0"/>
-        <polygon points="90,90 180,40 180,68"/><polygon points="90,90 180,118 180,146"/>
-        <polygon points="90,90 120,180 96,180"/><polygon points="90,90 58,180 34,180"/>
-        <polygon points="90,90 0,136 0,108"/><polygon points="90,90 0,62 0,34"/>
-      </g>
-      <!-- Nature rune rings -->
       <circle cx="90" cy="92" r="66" fill="none" stroke="#ebff9e" stroke-width="2.5" opacity="0.5"/>
-      <circle cx="90" cy="92" r="56" fill="none" stroke="#a6f274" stroke-width="1.5" stroke-dasharray="6 6" opacity="0.72"/>
       <ellipse cx="90" cy="156" rx="40" ry="8" fill="#05210e" opacity="0.45"/>
-      <!-- Carved wood & jade shield -->
       <path d="M90 22l54 21v46c0 33-21 56-54 68-33-12-54-35-54-68V43l54-21z" fill="url(#pb-rim)" stroke="#13260c" stroke-width="5" stroke-linejoin="round"/>
       <path d="M90 32l44 17v39c0 27-17 47-44 58-27-11-44-31-44-58V49l44-17z" fill="url(#pb-face)" stroke="#083819" stroke-width="2"/>
-      <!-- Root & leaf rim motif -->
       <path d="M90 138c-22-14-34-36-30-66 10 8 18 16 30 34 12-18 20-26 30-34 4 30-8 52-30 66z" fill="#2bd160" stroke="#d8f78f" stroke-width="2.2" opacity="0.7"/>
-      <path d="M90 32l-44 17v39c0 27 17 47 44 58V32z" fill="url(#pb-spec)"/>
-      <!-- Glowing cross/plus buff emblem -->
       <rect x="83" y="54" width="14" height="44" rx="4" fill="#f7ffcf" stroke="#0c3618" stroke-width="2.5"/>
       <rect x="68" y="69" width="44" height="14" rx="4" fill="#f7ffcf" stroke="#0c3618" stroke-width="2.5"/>
-      <circle cx="34" cy="40" r="4" fill="#f0ffad"/><circle cx="150" cy="48" r="3.5" fill="#b8f77c"/>
-      <circle cx="146" cy="134" r="4" fill="#d9ff85"/><circle cx="32" cy="128" r="3" fill="#b8f77c"/>
     </svg>`,
 
-    /* DINO +2 ATK — Fierce triple emerald-amber claw slash + wind streaks (NO dino!) */
     primal_fury: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
       <defs>
         <radialGradient id="pf-bg" cx="50%" cy="50%" r="68%">
-          <stop offset="0%" stop-color="#f5ff99"/>
-          <stop offset="34%" stop-color="#35d15f"/>
-          <stop offset="76%" stop-color="#0d6e2e"/>
-          <stop offset="100%" stop-color="#04210f"/>
+          <stop offset="0%" stop-color="#f5ff99"/><stop offset="34%" stop-color="#35d15f"/><stop offset="76%" stop-color="#0d6e2e"/><stop offset="100%" stop-color="#04210f"/>
         </radialGradient>
         <linearGradient id="pf-slash" x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0%" stop-color="#45eb68"/>
-          <stop offset="50%" stop-color="#f0ff73"/>
-          <stop offset="100%" stop-color="#ffffff"/>
+          <stop offset="0%" stop-color="#45eb68"/><stop offset="50%" stop-color="#f0ff73"/><stop offset="100%" stop-color="#ffffff"/>
         </linearGradient>
       </defs>
       <rect width="180" height="180" fill="url(#pf-bg)"/>
       <circle cx="90" cy="90" r="68" fill="none" stroke="#d8ff78" stroke-width="3" stroke-dasharray="14 8" opacity="0.48"/>
-      <!-- Fierce kinetic backdrop tears -->
-      <path d="M16 142 Q74 74 148 16 Q98 98 34 156 Z" fill="#1ea846" opacity="0.8"/>
-      <path d="M22 104 Q60 60 112 18 Q68 78 30 116 Z" fill="#0d5e28" opacity="0.72"/>
-      <path d="M58 164 Q108 112 164 50 Q124 122 74 170 Z" fill="#0d5e28" opacity="0.72"/>
-      <!-- Triple razor-sharp primal claw gashes -->
       <path d="M22 146 Q78 78 156 18 Q94 96 32 156 Z" fill="url(#pf-slash)" stroke="#093617" stroke-width="3.5" stroke-linejoin="round"/>
-      <path d="M18 110 Q56 64 114 20 Q68 80 26 120 Z" fill="#ecff85" stroke="#093617" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M64 162 Q114 116 164 60 Q124 126 74 168 Z" fill="#ecff85" stroke="#093617" stroke-width="3" stroke-linejoin="round"/>
-      <!-- Flying crisp jungle leaves kicked up by the slash -->
+      <path d="M18 110 Q56 64 114 20 Q68 80 26 120 Z M64 162 Q114 116 164 60 Q124 126 74 168 Z" fill="#ecff85" stroke="#093617" stroke-width="3" stroke-linejoin="round"/>
       <path d="M36 48c8-10 20-8 24 0-10 8-18 8-24 0z" fill="#c8ff6b" stroke="#0b3b1a" stroke-width="2" transform="rotate(-24 48 48)"/>
       <path d="M132 132c8-10 20-8 24 0-10 8-18 8-24 0z" fill="#c8ff6b" stroke="#0b3b1a" stroke-width="2" transform="rotate(32 144 132)"/>
-      <path d="M128 38c6-8 16-6 18 0-8 6-14 6-18 0z" fill="#f7ffad" stroke="#0b3b1a" stroke-width="1.8" transform="rotate(-38 137 38)"/>
-      <circle cx="42" cy="146" r="4" fill="#f7ffad"/><circle cx="146" cy="96" r="3.5" fill="#d9ff73"/>
     </svg>`,
 
-    /* DINO 4 DMG / -1 ATK — Shattering seismic boulder impact crater + shockwaves */
     earthshaker_stomp: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
       <defs>
         <radialGradient id="es-bg" cx="50%" cy="62%" r="68%">
-          <stop offset="0%" stop-color="#f5ffad"/>
-          <stop offset="34%" stop-color="#35d15f"/>
-          <stop offset="72%" stop-color="#0d6e2e"/>
-          <stop offset="100%" stop-color="#04210f"/>
+          <stop offset="0%" stop-color="#f5ffad"/><stop offset="34%" stop-color="#35d15f"/><stop offset="72%" stop-color="#0d6e2e"/><stop offset="100%" stop-color="#04210f"/>
         </radialGradient>
         <linearGradient id="es-rock" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#3c6e3b"/>
-          <stop offset="100%" stop-color="#132e16"/>
+          <stop offset="0%" stop-color="#3c6e3b"/><stop offset="100%" stop-color="#132e16"/>
         </linearGradient>
       </defs>
       <rect width="180" height="180" fill="url(#es-bg)"/>
-      <!-- Vertical shock force columns -->
-      <polygon points="62,0 90,118 42,0" fill="#e8ff99" opacity="0.22"/>
-      <polygon points="118,0 90,118 138,0" fill="#e8ff99" opacity="0.22"/>
-      <!-- Expanding seismic impact rings -->
       <ellipse cx="90" cy="122" rx="76" ry="26" fill="none" stroke="#d8ff78" stroke-width="4" opacity="0.62"/>
       <ellipse cx="90" cy="122" rx="52" ry="17" fill="none" stroke="#f7ffbf" stroke-width="4" opacity="0.9"/>
       <ellipse cx="90" cy="122" rx="30" ry="10" fill="#fff7b8" stroke="#0b3617" stroke-width="3"/>
-      <!-- Jagged radial fissure cracks -->
-      <path d="M90 122l-36-6-16 14-26-4M90 122l38-4 18 16 24-2M90 122l-18 22-8 26M90 122l22 20 14 28" fill="none" stroke="#082610" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M90 122l-36-6-16 14-26-4M90 122l38-4 18 16 24-2" fill="none" stroke="#eaff8c" stroke-width="2" stroke-linecap="round"/>
-      <!-- Heavy falling shock-hammer / boulder silhouette -->
+      <path d="M90 122l-36-6-16 14-26-4M90 122l38-4 18 16 24-2" fill="none" stroke="#082610" stroke-width="5" stroke-linecap="round"/>
       <polygon points="56,36 86,20 122,32 132,68 106,96 70,96 46,68" fill="url(#es-rock)" stroke="#09240f" stroke-width="4" stroke-linejoin="round"/>
       <polygon points="56,36 86,20 122,32 104,56 72,56" fill="#63ab57" opacity="0.7"/>
-      <!-- Flying stone debris -->
       <polygon points="22,88 38,76 44,94 28,100" fill="#254f27" stroke="#c8ff78" stroke-width="2"/>
       <polygon points="138,84 156,74 162,92 144,98" fill="#254f27" stroke="#c8ff78" stroke-width="2"/>
-      <polygon points="28,140 42,134 46,148 32,152" fill="#254f27" stroke="#e3ff94" stroke-width="2"/>
-      <polygon points="136,142 152,134 158,148 140,154" fill="#254f27" stroke="#e3ff94" stroke-width="2"/>
+    </svg>`,
+
+    amber_nectar: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
+      <defs>
+        <radialGradient id="an-bg" cx="50%" cy="46%" r="68%">
+          <stop offset="0%" stop-color="#f7ffad"/><stop offset="36%" stop-color="#3cd964"/><stop offset="76%" stop-color="#0d6e2e"/><stop offset="100%" stop-color="#04210f"/>
+        </radialGradient>
+        <linearGradient id="an-liq" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fff699"/><stop offset="55%" stop-color="#69e663"/><stop offset="100%" stop-color="#148f3e"/>
+        </linearGradient>
+      </defs>
+      <rect width="180" height="180" fill="url(#an-bg)"/>
+      <circle cx="90" cy="96" r="64" fill="none" stroke="#e8ff9e" stroke-width="3" stroke-dasharray="10 8" opacity="0.58"/>
+      <path d="M74 30h32v20c24 12 36 32 36 58 0 30-22 48-52 48s-52-18-52-48c0-26 12-46 36-58V30z" fill="url(#an-liq)" stroke="#0d2612" stroke-width="5" stroke-linejoin="round"/>
+      <rect x="68" y="20" width="44" height="16" rx="5" fill="#e6e07a" stroke="#0d2612" stroke-width="4"/>
+      <path d="M56 106c0-22 10-38 26-46" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity="0.58"/>
+      <path d="M90 128c-22-14-30-28-20-40 8-8 16-4 20 4 4-8 12-12 20-4 10 12 2 26-20 40z" fill="#f7ffcf" stroke="#0b3b1a" stroke-width="3"/>
+      <circle cx="42" cy="46" r="4" fill="#f5ffad"/><circle cx="144" cy="44" r="3.5" fill="#c8ff85"/>
+    </svg>`,
+
+    tangle_vines: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
+      <defs>
+        <radialGradient id="tv-bg" cx="50%" cy="50%" r="68%">
+          <stop offset="0%" stop-color="#e8ff94"/><stop offset="38%" stop-color="#2eb854"/><stop offset="76%" stop-color="#0a5e28"/><stop offset="100%" stop-color="#04210f"/>
+        </radialGradient>
+      </defs>
+      <rect width="180" height="180" fill="url(#tv-bg)"/>
+      <!-- Coiling thorny emerald vines -->
+      <path d="M18 142 C48 118 52 54 114 48 C144 46 154 78 134 108 C110 144 48 124 38 92" fill="none" stroke="#092912" stroke-width="18" stroke-linecap="round"/>
+      <path d="M18 142 C48 118 52 54 114 48 C144 46 154 78 134 108 C110 144 48 124 38 92" fill="none" stroke="#47db67" stroke-width="10" stroke-linecap="round"/>
+      <path d="M24 38 C56 62 126 78 164 136" fill="none" stroke="#092912" stroke-width="15" stroke-linecap="round"/>
+      <path d="M24 38 C56 62 126 78 164 136" fill="none" stroke="#9bf06e" stroke-width="8" stroke-linecap="round"/>
+      <!-- Downward weaken chevron center -->
+      <path d="M62 72 L90 100 L118 72" fill="none" stroke="#092912" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M62 72 L90 100 L118 72" fill="none" stroke="#f5ff9e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="144" cy="48" r="5" fill="#e8ff8c"/><circle cx="38" cy="144" r="4.5" fill="#c8ff78"/>
     </svg>`
   };
 
@@ -348,7 +488,16 @@
   function getSpellEffectIcon(effectType) {
     if (effectType === 'buff_hp') return ICONS.shield;
     if (effectType === 'buff_atk') return ICONS.sword;
+    if (effectType === 'heal_player') return ICONS.heart;
     return ICONS.bolt;
+  }
+
+  function getAbilityIcon(abilityKey) {
+    if (abilityKey === 'scorch') return ICONS.flame;
+    if (abilityKey === 'crush') return ICONS.bolt;
+    if (abilityKey === 'armor') return ICONS.shield;
+    if (abilityKey === 'mend') return ICONS.heart;
+    return ICONS.upArrow; // stoke / grow
   }
 
   function createCardElement(options) {
@@ -392,6 +541,12 @@
       const atkBuffed = unitState && unitState.atk > stage.atk;
       const hpBuffed = unitState && unitState.maxHp > stage.hp;
       const hpDamaged = unitState && unitState.hp < unitState.maxHp;
+      const abilLabel = global.DDData.getUnitAbilityLabel(def.id, level);
+      const abilIcon = getAbilityIcon(def.ability);
+
+      const artContent = stage.art
+        ? `<img class="card-art-img" src="${stage.art}" alt="${stage.name}" draggable="false" />`
+        : (UNIT_SVG_ART[stage.svgArt] || '');
 
       el.innerHTML = `
         <div class="card-outer-bevel">
@@ -402,7 +557,7 @@
               <span class="card-level-pill">LV.${level}</span>
             </div>
             <div class="card-art-window">
-              <img class="card-art-img" src="${stage.art}" alt="${stage.name}" draggable="false" />
+              ${artContent}
               <div class="card-art-sheen"></div>
               <div class="card-origin-chip">${def.origin}</div>
             </div>
@@ -410,7 +565,10 @@
               <span class="card-name-text">${stage.name}</span>
             </div>
             <div class="card-sub-meta">
-              ${unitState ? `<span class="card-hp-ratio">HP ${hp}/${maxHp}</span>` : `<span class="card-type-label">${def.archetype}</span>`}
+              <span class="ability-chip ability-chip--${def.ability}">
+                <span class="ability-icon">${abilIcon}</span>
+                <span>${abilLabel}</span>
+              </span>
             </div>
             <div class="card-stat-badge card-stat-atk ${atkBuffed ? 'is-buffed' : ''}" title="Power">
               <span class="stat-icon">${ICONS.sword}</span>
@@ -427,6 +585,11 @@
     } else {
       const artContent = SPELL_SVG_ART[def.svgArt] || '';
       const effectIcon = getSpellEffectIcon(def.effectType);
+      const targetTxt = def.target === 'ally_unit'
+        ? 'Your Unit'
+        : def.target === 'self_player'
+          ? 'Your Life'
+          : 'Enemy / Rival';
 
       el.innerHTML = `
         <div class="card-outer-bevel card-outer-bevel--spell">
@@ -447,7 +610,7 @@
                 <span class="spell-mini-icon">${effectIcon}</span>
                 <span class="spell-effect-value">${def.shortEffect}</span>
               </div>
-              <span class="spell-effect-target">${def.target === 'ally_unit' ? 'Your Unit' : 'Enemy / Rival'}</span>
+              <span class="spell-effect-target">${targetTxt}</span>
             </div>
           </div>
         </div>

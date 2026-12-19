@@ -44,7 +44,7 @@
                 <div class="hp-bar-fill" id="rivalHpFill"></div>
               </div>
               <div class="hp-heart-badge" id="rivalHpBadge">
-                <span class="hp-heart-num" id="rivalHpNum">30</span>
+                <span class="hp-heart-num" id="rivalHpNum">24</span>
               </div>
             </div>
           </div>
@@ -72,7 +72,7 @@
       <div class="clash-divider" id="clashDivider">
         <div class="divider-rail"></div>
         <div class="turn-banner" id="turnPill">
-          <span class="turn-round" id="roundLabel">R1</span>
+          <span class="turn-round" id="roundLabel">R1/8</span>
           <span class="turn-sep">▸</span>
           <span class="turn-text" id="turnText">YOUR TURN</span>
         </div>
@@ -112,7 +112,7 @@
                 <div class="hp-bar-fill" id="playerHpFill"></div>
               </div>
               <div class="hp-heart-badge" id="playerHpBadge">
-                <span class="hp-heart-num" id="playerHpNum">30</span>
+                <span class="hp-heart-num" id="playerHpNum">24</span>
               </div>
             </div>
           </div>
@@ -148,26 +148,28 @@
             <button class="faction-choice faction-choice--dinos is-picked" type="button" data-faction="dinos" aria-pressed="true">
               <div class="faction-choice-art" style="background-image: url('assets/dinos/trex_3.jpg')"></div>
               <div class="faction-choice-overlay">
-                <span class="fc-badge">GREEN DECK</span>
+                <span class="fc-badge">GREEN</span>
                 <strong class="fc-name">Dinosaurs</strong>
-                <span class="fc-desc">T-Rex • Triceratops</span>
+                <span class="fc-desc">2 Starter Decks</span>
               </div>
             </button>
 
             <button class="faction-choice faction-choice--dragons" type="button" data-faction="dragons" aria-pressed="false">
               <div class="faction-choice-art" style="background-image: url('assets/dragons/euro_3.jpg')"></div>
               <div class="faction-choice-overlay">
-                <span class="fc-badge">RED DECK</span>
+                <span class="fc-badge">RED</span>
                 <strong class="fc-name">Dragons</strong>
-                <span class="fc-desc">European • Chinese</span>
+                <span class="fc-desc">2 Starter Decks</span>
               </div>
             </button>
           </div>
 
+          <div class="deck-picker" id="deckPicker" role="radiogroup" aria-label="Choose starter deck"></div>
+
           <ul class="quick-rules">
-            <li><span class="rule-pip rule-pip--gold">1</span><span><strong>3-Card Hand:</strong> Play 1 card to pass turn. First player alternates every round!</span></li>
-            <li><span class="rule-pip rule-pip--red">2</span><span><strong>Evolve Lv.1 → 3:</strong> Same unit upgrades stats &amp; art <em>(wounds stay)</em>.</span></li>
-            <li><span class="rule-pip rule-pip--green">3</span><span><strong>Resolve Comeback:</strong> Every 8 HP lost gives fresh units <strong>+1/+1</strong>!</span></li>
+            <li><span class="rule-pip rule-pip--gold">1</span><span><strong>8-Round Limit:</strong> Highest HP when Round 8 ends wins!</span></li>
+            <li><span class="rule-pip rule-pip--red">2</span><span><strong>Unit Abilities:</strong> Scorch, Crush, Armor, Mend &amp; Grow/Stoke.</span></li>
+            <li><span class="rule-pip rule-pip--green">3</span><span><strong>Evolve &amp; Resolve:</strong> Wounds stay on evolve; low HP buffs fresh units.</span></li>
           </ul>
 
           <button class="arcade-btn arcade-btn--play" id="btnPlay" type="button">PLAY BATTLE</button>

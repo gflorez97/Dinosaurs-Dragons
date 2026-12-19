@@ -1,4 +1,4 @@
-/* Dinosaurs & Dragons — Combat-Simulating Tactical AI */
+/* Dinosaurs & Dragons — Ability-Aware Combat-Simulating AI */
 (function (global) {
   'use strict';
 
@@ -6,46 +6,64 @@
     return u ? { ...u } : null;
   }
 
+  function applyDamageWithArmor(Data, unit, rawDmg) {
+    if (!unit || rawDmg <= 0) return 0;
+    const def = Data.getCardDef(unit.lineId);
+    const stage = Data.getUnitStage(unit.lineId, unit.level);
+    const armor = def && def.ability === 'armor' ? stage.abilityVal : 0;
+    const dealt = armor > 0 ? Math.max(1, rawDmg - armor) : rawDmg;
+    unit.hp -= dealt;
+    return dealt;
+  }
+
   function simulatePlay(state, cardId) {
     const Data = global.DDData;
     const def = Data.getCardDef(cardId);
     if (!def) return null;
 
-    const aiUnit = cloneUnit(state.ai.unit);
-    const plUnit = cloneUnit(state.player.unit);
+    let aiUnit = cloneUnit(state.ai.unit);
+    let plUnit = cloneUnit(state.player.unit);
     let aiHp = state.ai.hp;
     let plHp = state.player.hp;
     const resolve = Data.getResolveBonus(state.ai);
+    let replacedOld = false;
+    let oldUnit = null;
 
     if (def.type === 'unit') {
       if (aiUnit && aiUnit.lineId === def.id) {
         if (aiUnit.level < 3) {
           const curStage = Data.getUnitStage(def.id, aiUnit.level);
           const nextStage = Data.getUnitStage(def.id, aiUnit.level + 1);
-          const atkDelta = nextStage.atk - curStage.atk;
-          const hpDelta = nextStage.hp - curStage.hp;
           aiUnit.level += 1;
-          aiUnit.atk = Math.max(1, aiUnit.atk + atkDelta);
-          aiUnit.maxHp += hpDelta;
-          aiUnit.hp += hpDelta; // Wounds persist!
+          aiUnit.atk = Math.max(0, aiUnit.atk + (nextStage.atk - curStage.atk));
+          aiUnit.maxHp += (nextStage.hp - curStage.hp);
+          aiUnit.hp += (nextStage.hp - curStage.hp);
         } else {
           aiUnit.atk += Data.OVERCHARGE_ATK;
           aiUnit.maxHp += Data.OVERCHARGE_HP;
           aiUnit.hp += Data.OVERCHARGE_HP;
         }
       } else {
-        // Fresh summon (gains comeback Resolve bonus!)
+        replacedOld = Boolean(aiUnit);
+        oldUnit = aiUnit;
         const s1 = Data.getUnitStage(def.id, 1);
-        const fresh = {
+        aiUnit = {
           lineId: def.id,
           level: 1,
           atk: s1.atk + resolve,
           hp: s1.hp + resolve,
           maxHp: s1.hp + resolve
         };
-        return { aiUnit: fresh, plUnit, aiHp, plHp, replacedOld: Boolean(aiUnit), oldUnit: aiUnit };
       }
-      return { aiUnit, plUnit, aiHp, plHp, replacedOld: false, oldUnit: null };
+
+      // Scorch triggers on play / evolve!
+      if (def.ability === 'scorch' && plUnit) {
+        const st = Data.getUnitStage(def.id, aiUnit.level);
+        applyDamageWithArmor(Data, plUnit, st.abilityVal);
+        if (plUnit.hp <= 0) plUnit = null;
+      }
+
+      return { aiUnit, plUnit, aiHp, plHp, replacedOld, oldUnit };
     }
 
     // Spells
@@ -56,13 +74,13 @@
     } else if (def.effectType === 'buff_atk') {
       if (!aiUnit) return null;
       aiUnit.atk += def.value;
+    } else if (def.effectType === 'heal_player') {
+      aiHp = Math.min(state.ai.maxHp, aiHp + def.value);
     } else if (def.effectType === 'damage_enemy') {
       if (plUnit) {
-        plUnit.hp -= def.value;
-        plUnit.atk = Math.max(1, plUnit.atk - (def.weaken || 0));
-        if (plUnit.hp <= 0) {
-          return { aiUnit, plUnit: null, aiHp, plHp, removedEnemy: true, oldUnit: plUnit };
-        }
+        applyDamageWithArmor(Data, plUnit, def.value);
+        plUnit.atk = Math.max(0, plUnit.atk - (def.weaken || 0));
+        if (plUnit.hp <= 0) plUnit = null;
       } else {
         plHp = Math.max(0, plHp - (def.faceValue || def.value));
       }
@@ -78,60 +96,88 @@
     let aiHp = sim.aiHp;
     let plHp = sim.plHp;
 
-    // Simulate immediate combat clash
+    const roundsLeft = Math.max(1, Data.MAX_ROUNDS - state.round + 1);
+    const isFinalRound = state.round >= Data.MAX_ROUNDS;
+
     if (ai && pl) {
-      const dmgToPlUnit = ai.atk;
-      const dmgToAiUnit = pl.atk;
-      const excessToPl = Math.max(0, dmgToPlUnit - pl.hp);
-      const excessToAi = Math.max(0, dmgToAiUnit - ai.hp);
-      pl.hp -= dmgToPlUnit;
-      ai.hp -= dmgToAiUnit;
+      const aiDef = Data.getCardDef(ai.lineId);
+      const plDef = Data.getCardDef(pl.lineId);
+      const aiSt = Data.getUnitStage(ai.lineId, ai.level);
+      const plSt = Data.getUnitStage(pl.lineId, pl.level);
+
+      const dmgToPlUnit = applyDamageWithArmor(Data, pl, ai.atk);
+      const dmgToAiUnit = applyDamageWithArmor(Data, ai, pl.atk);
+      const excessToPl = Math.max(0, dmgToPlUnit - (pl.hp + dmgToPlUnit));
+      const excessToAi = Math.max(0, dmgToAiUnit - (ai.hp + dmgToAiUnit));
       plHp = Math.max(0, plHp - excessToPl);
       aiHp = Math.max(0, aiHp - excessToAi);
+
+      // Crush bonus damage during unit vs unit clash
+      if (aiDef && aiDef.ability === 'crush') plHp = Math.max(0, plHp - aiSt.abilityVal);
+      if (plDef && plDef.ability === 'crush') aiHp = Math.max(0, aiHp - plSt.abilityVal);
+
+      // End-of-round surviving Mend
+      if (ai.hp > 0 && aiDef && aiDef.ability === 'mend') aiHp = Math.min(state.ai.maxHp, aiHp + aiSt.abilityVal);
+      if (pl.hp > 0 && plDef && plDef.ability === 'mend') plHp = Math.min(state.player.maxHp, plHp + plSt.abilityVal);
     } else if (ai && !pl) {
       plHp = Math.max(0, plHp - ai.atk);
+      const aiDef = Data.getCardDef(ai.lineId);
+      if (aiDef && aiDef.ability === 'mend') {
+        aiHp = Math.min(state.ai.maxHp, aiHp + Data.getUnitStage(ai.lineId, ai.level).abilityVal);
+      }
     } else if (pl && !ai) {
       aiHp = Math.max(0, aiHp - pl.atk);
+      const plDef = Data.getCardDef(pl.lineId);
+      if (plDef && plDef.ability === 'mend') {
+        plHp = Math.min(state.player.maxHp, plHp + Data.getUnitStage(pl.lineId, pl.level).abilityVal);
+      }
     }
 
-    // Check lethal & loss first!
     if (plHp <= 0 && aiHp > 0) return 10000;
     if (aiHp <= 0 && plHp > 0) return -10000;
     if (plHp <= 0 && aiHp <= 0) return -2000;
 
-    // Score resulting board + HP swing
-    let score = 0;
-    const hpDeltaAi = aiHp - state.ai.hp;
-    const hpDeltaPl = state.player.hp - plHp;
-    score += hpDeltaPl * 6.0;
-    score += hpDeltaAi * 7.0; // Value own survival strongly!
+    // On the final round, ONLY final HP difference matters!
+    if (isFinalRound) {
+      return (aiHp - plHp) * 100 + (aiHp > plHp ? 500 : -500);
+    }
 
-    // Extra desperation weight when AI HP is low
-    if (state.ai.hp <= 12) {
-      score += hpDeltaAi * 4.0;
+    let score = (aiHp - state.ai.hp) * 7.2 + (state.player.hp - plHp) * 6.5;
+    if (state.ai.hp <= 14 || roundsLeft <= 2) {
+      score += (aiHp - plHp) * 3.5;
     }
 
     if (ai && ai.hp > 0) {
-      score += ai.atk * 3.8 + ai.hp * 3.4 + ai.level * 5.0;
-      // Reward holding another duplicate in hand to evolve surviving unit next turn!
+      const aiDef = Data.getCardDef(ai.lineId);
+      const aiSt = Data.getUnitStage(ai.lineId, ai.level);
+      let growValue = 0;
+      if (aiDef && (aiDef.ability === 'grow' || aiDef.ability === 'stoke')) {
+        growValue = aiSt.abilityVal * Math.min(3, roundsLeft - 1) * 2.2;
+      }
+      const mendValue = aiDef && aiDef.ability === 'mend' ? aiSt.abilityVal * 4.5 : 0;
+      score += ai.atk * 3.6 + ai.hp * 3.2 + ai.level * 5.0 + growValue + mendValue;
+
       const copies = state.ai.hand.filter((id) => id === ai.lineId).length;
-      if (copies >= 2 && ai.level < 3) score += 9;
+      if (copies >= 2 && ai.level < 3) score += 8;
     } else {
-      score -= 22; // Empty lane is risky
+      score -= 22;
     }
 
     if (pl && pl.hp > 0) {
-      score -= pl.atk * 4.0 + pl.hp * 3.2 + pl.level * 4.5;
+      const plDef = Data.getCardDef(pl.lineId);
+      const plSt = Data.getUnitStage(pl.lineId, pl.level);
+      const plThreat = plDef && (plDef.ability === 'grow' || plDef.ability === 'stoke') ? plSt.abilityVal * 3.5 : 0;
+      score -= (pl.atk * 3.8 + pl.hp * 3.0 + pl.level * 4.5 + plThreat);
     } else {
-      score += 24; // Clearing enemy unit is awesome
+      score += 24;
     }
 
-    // Avoid throwing away a healthy evolved unit unless the fresh Resolve unit is strictly better
     if (sim.replacedOld && sim.oldUnit) {
       score -= sim.oldUnit.level * 4.5;
     }
-
-    // Avoid wasting direct spell early when we still have an empty lane
+    if (def.type === 'spell' && def.effectType === 'heal_player' && state.ai.hp >= state.ai.maxHp - 1) {
+      score -= 40;
+    }
     if (def.type === 'spell' && def.effectType === 'damage_enemy' && !state.player.unit && plHp > 8) {
       score -= 14;
     }

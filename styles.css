@@ -255,8 +255,8 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 2px 12px 4px;
-  min-height: 46px;
+  padding: 2px 12px 12px;
+  min-height: 48px;
 }
 
 .fighter-hud {
@@ -308,7 +308,7 @@ html, body {
 }
 .hud-name {
   font-family: var(--font-arcade);
-  font-size: 0.88rem;
+  font-size: 0.76rem;
   font-weight: 700;
   color: #fff9e6;
   text-shadow: 0 2px 0 var(--ink), 1px 0 0 var(--ink), -1px 0 0 var(--ink), 0 -1px 0 var(--ink);
@@ -1134,7 +1134,7 @@ html, body {
 /* Action Tag Pill above Hand Card */
 .card-action-tag {
   position: absolute;
-  top: -22px;
+  top: -19px;
   left: 50%;
   transform: translateX(-50%);
   padding: 2px 8px;
@@ -1343,7 +1343,7 @@ html, body {
 }
 .faction-choice {
   position: relative;
-  height: 138px;
+  height: 108px;
   border-radius: 14px;
   overflow: hidden;
   padding: 0;
@@ -1528,6 +1528,90 @@ html, body {
   flex-direction: column;
   gap: 12px;
 }
+.deck-picker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.deck-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 2px;
+  padding: 8px 9px;
+  border-radius: 12px;
+  border: 2.5px solid var(--ink);
+  background: #fff9e8;
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 0 3px 0 rgba(38, 18, 8, 0.35);
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+.deck-option--dinos.is-picked {
+  background: linear-gradient(180deg, #e5ffd6, #b8f7a6);
+  box-shadow: 0 0 0 2.5px #22c24f, 0 3px 0 #0b4f21;
+  transform: translateY(-1px);
+}
+.deck-option--dragons.is-picked {
+  background: linear-gradient(180deg, #ffe7d6, #ffc4a6);
+  box-shadow: 0 0 0 2.5px #e62922, 0 3px 0 #6b0d12;
+  transform: translateY(-1px);
+}
+.deck-opt-style {
+  font-family: var(--font-arcade);
+  font-size: 0.55rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1.5px solid var(--ink);
+}
+.deck-opt-style--aggro { background: #ff6e33; color: #fff; }
+.deck-opt-style--defense { background: #228be6; color: #fff; }
+.deck-opt-name { font-family: var(--font-display); font-size: 0.78rem; line-height: 1.1; color: var(--ink); }
+.deck-opt-tag { font-size: 0.58rem; font-weight: 800; color: #593518; line-height: 1.15; }
+
+.ability-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-family: var(--font-arcade);
+  font-size: 0.48rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  border: 1.5px solid var(--ink);
+  white-space: nowrap;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+.ability-icon { display: inline-flex; width: 8px; height: 8px; flex-shrink: 0; }
+.ability-icon svg { width: 100%; height: 100%; }
+.ability-chip--scorch { background: #ff9c33; color: var(--ink); }
+.ability-chip--crush { background: #ff5436; color: #fff; }
+.ability-chip--armor { background: #d0ebff; color: #103c66; }
+.ability-chip--mend { background: #b2f2bb; color: #0a4d1e; }
+.ability-chip--grow, .ability-chip--stoke { background: #ffe866; color: var(--ink); }
+.dd-card--board .ability-chip { font-size: 0.58rem; padding: 1.5px 6px; }
+.dd-card--board .ability-icon { width: 10px; height: 10px; }
+.dd-card--preview .ability-chip { display: none; }
+.evo-abil-note {
+  margin: -4px 2px 6px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: #6b411e;
+}
+.turn-banner.is-final {
+  border-color: #fff3a8;
+  box-shadow: 0 0 0 2px #ff9d14, 0 3px 0 #5c330c;
+}
+.card-spell-effect--heal_player .spell-effect-value,
+.card-spell-effect--heal_player .spell-mini-icon { color: #128035; }
+
 .evo-group-title {
   font-family: var(--font-arcade);
   font-size: 0.74rem;
