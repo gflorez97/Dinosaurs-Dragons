@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Dinosaurs &amp; Dragons</title>
-  <link rel="icon" type="image/png" href="assets/favicon.png?v=11" />
-  <link rel="apple-touch-icon" href="assets/favicon.png?v=11" />
+  <link rel="icon" type="image/png" href="assets/favicon.png?v=12" />
+  <link rel="apple-touch-icon" href="assets/favicon.png?v=12" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=11" />
+  <link rel="stylesheet" href="styles.css?v=12" />
 </head>
 <body>
   <!-- Vivid tabletop wood backdrop for desktop -->
@@ -46,7 +46,7 @@
                 <div class="hp-bar-fill" id="rivalHpFill"></div>
               </div>
               <div class="hp-heart-badge" id="rivalHpBadge">
-                <span class="hp-heart-num" id="rivalHpNum">24</span>
+                <span class="hp-heart-num" id="rivalHpNum">18</span>
               </div>
             </div>
           </div>
@@ -83,7 +83,7 @@
       <div class="clash-divider" id="clashDivider">
         <div class="divider-rail"></div>
         <div class="turn-banner" id="turnPill">
-          <span class="turn-round" id="roundLabel">R1/10</span>
+          <span class="turn-round" id="roundLabel">R1/9</span>
           <span class="turn-sep">▸</span>
           <span class="turn-text" id="turnText">YOUR TURN</span>
         </div>
@@ -123,7 +123,7 @@
                 <div class="hp-bar-fill" id="playerHpFill"></div>
               </div>
               <div class="hp-heart-badge" id="playerHpBadge">
-                <span class="hp-heart-num" id="playerHpNum">24</span>
+                <span class="hp-heart-num" id="playerHpNum">18</span>
               </div>
             </div>
           </div>
@@ -176,15 +176,24 @@
           <div class="deck-picker" id="deckPicker" role="radiogroup" aria-label="Choose deck"></div>
 
           <div class="title-actions">
-            <button class="arcade-btn arcade-btn--play" id="btnPlay" type="button">PLAY VS AI</button>
+            <button class="arcade-btn arcade-btn--play arcade-btn--rich" id="btnPlay" type="button">
+              <span class="btn-rich-icon" id="iconPlayBtn" aria-hidden="true"></span>
+              <span class="btn-rich-copy"><strong>PLAY VS AI</strong><small>Solo Battle • 20-Card Decks</small></span>
+            </button>
             <div class="title-actions-row">
-              <button class="arcade-btn arcade-btn--online" id="btnOnline" type="button">ONLINE PLAY</button>
-              <button class="arcade-btn arcade-btn--collection" id="btnCollection" type="button">COLLECTION</button>
+              <button class="arcade-btn arcade-btn--online arcade-btn--rich is-dinos" id="btnOnline" type="button">
+                <span class="btn-rich-icon" id="iconOnlineBtn" aria-hidden="true"></span>
+                <span class="btn-rich-copy"><strong>ONLINE PLAY</strong><small id="subOnlineBtn">Dinos vs Dragons</small></span>
+              </button>
+              <button class="arcade-btn arcade-btn--collection arcade-btn--rich" id="btnCollection" type="button">
+                <span class="btn-rich-icon" id="iconCollectionBtn" aria-hidden="true"></span>
+                <span class="btn-rich-copy"><strong>COLLECTION</strong><small>Cards &amp; Decks (∞)</small></span>
+              </button>
             </div>
           </div>
 
           <ul class="quick-rules quick-rules--compact">
-            <li><span class="rule-pip rule-pip--gold">1</span><span><strong>10 Rounds:</strong> 20-card decks; higher HP at R10 wins!</span></li>
+            <li><span class="rule-pip rule-pip--gold">1</span><span><strong>9 Rounds • 18 HP:</strong> 20-card decks; higher HP at R9 wins!</span></li>
             <li><span class="rule-pip rule-pip--red">2</span><span><strong>8 Abilities:</strong> Swift, Riptide, Scorch, Crush, Armor, Mend, Stoke &amp; Grow.</span></li>
             <li><span class="rule-pip rule-pip--green">3</span><span><strong>Unlimited Cards:</strong> Build custom decks &amp; duel friends or randoms!</span></li>
           </ul>
@@ -329,13 +338,13 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
-  <script src="js/data.js?v=11"></script>
-  <script src="js/collection.js?v=11"></script>
-  <script src="js/multiplayer.js?v=11"></script>
-  <script src="js/audio.js?v=11"></script>
-  <script src="js/art.js?v=11"></script>
-  <script src="js/collection-ui.js?v=11"></script>
-  <script src="js/ai.js?v=11"></script>
-  <script src="js/game.js?v=11"></script>
+  <script src="js/data.js?v=12"></script>
+  <script src="js/collection.js?v=12"></script>
+  <script src="js/multiplayer.js?v=12"></script>
+  <script src="js/audio.js?v=12"></script>
+  <script src="js/art.js?v=12"></script>
+  <script src="js/collection-ui.js?v=12"></script>
+  <script src="js/ai.js?v=12"></script>
+  <script src="js/game.js?v=12"></script>
 </body>
 </html>

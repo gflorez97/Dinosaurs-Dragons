@@ -1087,16 +1087,16 @@ html, body {
 .card-origin-strip {
   position: relative;
   z-index: 4;
-  margin: 6px 2px 2px;
-  padding: 2px 3px;
+  margin: 5px 2px 1px;
+  padding: 1px 2px;
   border-radius: 4px;
   font-family: var(--font-arcade);
-  font-size: 0.45rem;
+  font-size: 0.41rem;
   font-weight: 700;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   text-align: center;
-  line-height: 1.05;
+  line-height: 1.02;
   white-space: nowrap;
   color: #fff6cf;
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.72);
@@ -1111,10 +1111,10 @@ html, body {
   color: #f4ffc9;
 }
 .dd-card--board .card-origin-strip {
-  margin-top: 7px;
-  font-size: 0.53rem;
-  letter-spacing: 0.04em;
-  padding: 2px 4px;
+  margin-top: 6px;
+  font-size: 0.48rem;
+  letter-spacing: 0.03em;
+  padding: 1.5px 4px;
 }
 .dd-card--preview .card-origin-strip { display: none; }
 
@@ -1144,21 +1144,21 @@ html, body {
   pointer-events: none;
 }
 
-/* Warm Parchment Name Ribbon (Units) */
+/* Warm Parchment Name Ribbon (Units) — hugs bottom of enlarged art tightly */
 .card-name-ribbon {
   position: relative;
   z-index: 5;
-  margin: -8px 0 3px;
-  padding: 2.5px 4px;
-  min-height: 22px;
+  margin: -11px 3px 1px;
+  padding: 1.5px 3px;
+  min-height: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
+  border-radius: 5px;
   text-align: center;
   background: linear-gradient(180deg, #fff8de, #f0cf84);
   border: 2px solid var(--ink);
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  box-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.35);
 }
 .card-name-text {
   display: -webkit-box;
@@ -1166,19 +1166,19 @@ html, body {
   -webkit-box-orient: vertical;
   font-family: var(--font-display);
   font-weight: 900;
-  font-size: 0.58rem;
-  line-height: 1.05;
-  letter-spacing: -0.01em;
+  font-size: 0.52rem;
+  line-height: 1.02;
+  letter-spacing: -0.015em;
   color: var(--ink-deep);
   overflow: hidden;
   text-wrap: balance;
 }
-.dd-card--board .card-name-ribbon { min-height: 26px; padding: 3px 4px; margin-bottom: 3px; }
-.dd-card--board .card-name-text { font-size: 0.72rem; }
-.dd-card--preview .card-name-ribbon { min-height: 18px; padding: 1.5px 2px; }
+.dd-card--board .card-name-ribbon { min-height: 21px; padding: 2px 4px; margin: -12px 4px 2px; }
+.dd-card--board .card-name-text { font-size: 0.66rem; }
+.dd-card--preview .card-name-ribbon { min-height: 17px; padding: 1.5px 2px; margin: -7px 1px 1px; }
 .dd-card--preview .card-name-text { font-size: 0.42rem; line-height: 1.03; }
 
-/* Dedicated full-width Ability Strip with reclaimed room (bigger & clearer, ZERO overlap!) */
+/* Tight Ability Strip nestled cleanly BETWEEN bottom ATK/HP orbs — ZERO wasted lower velvet! */
 .ability-bar-row {
   position: relative;
   z-index: 8;
@@ -1186,17 +1186,18 @@ html, body {
   align-items: center;
   justify-content: center;
   width: 100%;
-  padding: 1px 1px 2px;
-  min-height: 21px;
+  padding: 0 18px;
+  min-height: 15px;
+  margin-bottom: 1px;
 }
-.dd-card--board .ability-bar-row { min-height: 26px; padding: 2px 1px 3px; }
+.dd-card--board .ability-bar-row { min-height: 19px; padding: 0 24px; margin-bottom: 1px; }
 .dd-card--preview .ability-bar-row { display: none; }
 .card-bottom-spacer {
-  height: 10px;
+  height: 1px;
   flex-shrink: 0;
 }
-.dd-card--board .card-bottom-spacer { height: 12px; }
-.dd-card--preview .card-bottom-spacer { height: 14px; }
+.dd-card--board .card-bottom-spacer { height: 2px; }
+.dd-card--preview .card-bottom-spacer { height: 10px; }
 
 /* Distinct Arched Spell Card Overrides */
 .dd-card--spell {
@@ -1263,7 +1264,7 @@ html, body {
   align-items: center;
   justify-content: center;
   gap: 1px;
-  min-height: 36px;
+  min-height: 29px;
   box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.12);
 }
 .spell-effect-row {
@@ -1336,9 +1337,9 @@ html, body {
 /* Vivid Chunky Stat Medallions (ATK & HP) */
 .card-stat-badge {
   position: absolute;
-  bottom: -6px;
-  width: 32px;
-  height: 32px;
+  bottom: -5px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -1347,19 +1348,21 @@ html, body {
   border: 2.5px solid var(--ink);
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.55);
 }
-.dd-card--board .card-stat-badge { width: 35px; height: 35px; bottom: -7px; border-width: 2.5px; }
-.dd-card--preview .card-stat-badge { width: 25px; height: 25px; bottom: -4px; border-width: 2px; }
+.dd-card--board .card-stat-badge { width: 33px; height: 33px; bottom: -6px; border-width: 2.5px; }
+.dd-card--preview .card-stat-badge { width: 24px; height: 24px; bottom: -4px; border-width: 2px; }
 
 .card-stat-atk {
-  left: -6px;
+  left: -5px;
   background: linear-gradient(180deg, #ffe359, #f2820c);
 }
+.dd-card--board .card-stat-atk { left: -6px; }
 .dd-card--preview .card-stat-atk { left: -3px; }
 
 .card-stat-hp {
-  right: -6px;
+  right: -5px;
   background: linear-gradient(180deg, #ff6654, #c91420);
 }
+.dd-card--board .card-stat-hp { right: -6px; }
 .dd-card--dinos .card-stat-hp {
   background: linear-gradient(180deg, #5ff07f, #12913d);
 }
@@ -1880,10 +1883,10 @@ html, body {
 .ability-chip--grow, .ability-chip--stoke { background: #ffe866; color: var(--ink); }
 .ability-chip--swift { background: #63e6be; color: #063d2d; }
 .ability-chip--riptide { background: #ff8787; color: #4a0810; }
-.dd-card--board .ability-chip { font-size: 0.66rem; padding: 2.5px 9px; gap: 3px; }
-.dd-card--board .ability-icon { width: 12px; height: 12px; }
-.dd-card--hand .ability-chip { font-size: 0.53rem; padding: 2px 7px; gap: 2.5px; }
-.dd-card--hand .ability-icon { width: 9.5px; height: 9.5px; }
+.dd-card--board .ability-chip { font-size: 0.55rem; padding: 1.5px 6px; gap: 2.5px; }
+.dd-card--board .ability-icon { width: 10px; height: 10px; }
+.dd-card--hand .ability-chip { font-size: 0.43rem; padding: 1px 4.5px; gap: 2px; }
+.dd-card--hand .ability-icon { width: 8px; height: 8px; }
 .dd-card--preview .ability-chip { display: none; }
 .evo-abil-note {
   margin: -4px 2px 6px;
@@ -1948,13 +1951,19 @@ html, body {
   .hud-top { min-height: 46px; }
   .battle-lane--rival { padding: 10px 12px 12px; }
   .battle-lane--player { padding: 12px 12px 10px; }
-  .lane-slot, .dd-card--board { width: 100px; height: 132px; }
-  .dd-card--board .card-origin-strip { font-size: 0.42rem; letter-spacing: 0.01em; margin-top: 6px; padding: 1px 2px; }
-  .dd-card--board .card-stat-badge { width: 28px; height: 28px; }
-  .dd-card--board .stat-num { font-size: 0.92rem; }
+  .lane-slot, .dd-card--board { width: 104px; height: 134px; }
+  .dd-card--board .card-origin-strip { font-size: 0.39rem; letter-spacing: 0.01em; margin-top: 5px; padding: 1px 2px; }
+  .dd-card--board .card-name-ribbon { min-height: 18px; margin: -9px 2px 1px; padding: 1px 2px; }
+  .dd-card--board .card-name-text { font-size: 0.56rem; }
+  .dd-card--board .ability-bar-row { min-height: 15px; padding: 0 18px; }
+  .dd-card--board .ability-chip { font-size: 0.42rem; padding: 1px 4px; }
+  .dd-card--board .card-stat-badge { width: 27px; height: 27px; }
+  .dd-card--board .stat-num { font-size: 0.9rem; }
   .hand-tray { height: 148px; padding-top: 8px; }
   .dd-card--hand { width: 96px; height: 134px; }
-  .dd-card--hand .card-origin-strip { font-size: 0.37rem; letter-spacing: 0.01em; margin-top: 5px; }
+  .dd-card--hand .card-origin-strip { font-size: 0.36rem; letter-spacing: 0.01em; margin-top: 4px; }
+  .dd-card--hand .ability-bar-row { padding: 0 16px; }
+  .dd-card--hand .ability-chip { font-size: 0.38rem; padding: 1px 3px; }
 }
 
 /* ================= Title Actions & Scrollable Wood Panel ================= */
@@ -1978,22 +1987,87 @@ html, body {
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
+.arcade-btn--rich {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: left;
+  padding: 9px 10px;
+}
+.title-actions-row .arcade-btn--rich { padding: 8px 8px; gap: 6px; }
+.btn-rich-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1.5px 0 rgba(0, 0, 0, 0.35));
+}
+.title-actions-row .btn-rich-icon { width: 18px; height: 18px; }
+.btn-rich-icon svg { width: 100%; height: 100%; }
+.btn-rich-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.08;
+  min-width: 0;
+}
+.btn-rich-copy strong {
+  font-family: var(--font-arcade);
+  font-size: 0.96rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.title-actions-row .btn-rich-copy strong { font-size: 0.7rem; letter-spacing: 0.02em; }
+.btn-rich-copy small {
+  font-family: var(--font-ui);
+  font-size: 0.56rem;
+  font-weight: 800;
+  opacity: 0.9;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.title-actions-row .btn-rich-copy small { font-size: 0.49rem; }
+
+/* ONLINE PLAY dynamically matches selected faction (Green = Dinos, Red = Dragons)! */
 .arcade-btn--online {
   color: #fff;
   background: linear-gradient(180deg, #ff7045 0%, #cf1b24 100%);
-  font-size: 0.78rem;
-  padding: 10px 8px;
+  font-size: 0.76rem;
+  padding: 9px 8px;
   box-shadow: 0 4px 0 #5e090f, inset 0 3px 0 rgba(255, 255, 255, 0.45);
+  text-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.45);
 }
 .arcade-btn--online:active { transform: translateY(3px); box-shadow: 0 1px 0 #5e090f; }
+.arcade-btn--online.is-dinos {
+  background: linear-gradient(180deg, #4be36f 0%, #138a3b 100%);
+  box-shadow: 0 4px 0 #08451e, inset 0 3px 0 rgba(255, 255, 255, 0.48);
+}
+.arcade-btn--online.is-dinos:active { box-shadow: 0 1px 0 #08451e; }
+.arcade-btn--online.is-dragons {
+  background: linear-gradient(180deg, #ff7045 0%, #cf1b24 100%);
+  box-shadow: 0 4px 0 #5e090f, inset 0 3px 0 rgba(255, 255, 255, 0.45);
+}
+.arcade-btn--online.is-dragons:active { box-shadow: 0 1px 0 #5e090f; }
+
+/* COLLECTION is faction-neutral royal sapphire so it never looks tied to Dragons or Dinos */
 .arcade-btn--collection {
   color: #fff;
-  background: linear-gradient(180deg, #42d96b 0%, #148c3e 100%);
-  font-size: 0.78rem;
-  padding: 10px 8px;
-  box-shadow: 0 4px 0 #08451e, inset 0 3px 0 rgba(255, 255, 255, 0.45);
+  background: linear-gradient(180deg, #4ca6ff 0%, #1c6ed6 100%);
+  font-size: 0.76rem;
+  padding: 9px 8px;
+  box-shadow: 0 4px 0 #0c3b75, inset 0 3px 0 rgba(255, 255, 255, 0.48);
+  text-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.45);
 }
-.arcade-btn--collection:active { transform: translateY(3px); box-shadow: 0 1px 0 #08451e; }
+.arcade-btn--collection:active { transform: translateY(3px); box-shadow: 0 1px 0 #0c3b75; }
+.arcade-btn--dino-cta {
+  color: #fff;
+  background: linear-gradient(180deg, #4be36f 0%, #138a3b 100%);
+  box-shadow: 0 4px 0 #08451e, inset 0 3px 0 rgba(255, 255, 255, 0.48);
+}
+.arcade-btn--dino-cta:active { transform: translateY(3px); box-shadow: 0 1px 0 #08451e; }
 .arcade-btn--sm { font-size: 0.76rem; padding: 9px 10px; }
 .arcade-btn--xs { font-size: 0.68rem; padding: 6px 10px; width: auto; }
 .quick-rules--compact { margin-bottom: 0; font-size: 0.66rem; padding: 7px 9px; gap: 5px; }

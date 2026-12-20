@@ -55,6 +55,10 @@
     btnPlay: document.getElementById('btnPlay'),
     btnOnline: document.getElementById('btnOnline'),
     btnCollection: document.getElementById('btnCollection'),
+    iconPlayBtn: document.getElementById('iconPlayBtn'),
+    iconOnlineBtn: document.getElementById('iconOnlineBtn'),
+    iconCollectionBtn: document.getElementById('iconCollectionBtn'),
+    subOnlineBtn: document.getElementById('subOnlineBtn'),
     fcDescDinos: document.getElementById('fcDescDinos'),
     fcDescDragons: document.getElementById('fcDescDragons'),
     multiplayerOverlay: document.getElementById('multiplayerOverlay'),
@@ -182,6 +186,9 @@
     dom.rivalDeckIcon.innerHTML = Art.ICONS.deck;
     dom.playerDeckIcon.innerHTML = Art.ICONS.deck;
     dom.deckBtnIcon.innerHTML = Art.ICONS.deck;
+    dom.iconPlayBtn.innerHTML = Art.ICONS.sword;
+    dom.iconOnlineBtn.innerHTML = Art.ICONS.globe;
+    dom.iconCollectionBtn.innerHTML = Art.ICONS.deck;
     dom.btnHome.innerHTML = Art.ICONS.home;
     dom.btnCloseDeck.innerHTML = Art.ICONS.close;
     dom.btnCloseMp.innerHTML = Art.ICONS.close;
@@ -190,6 +197,7 @@
     dom.mpCodeInput.value = MP.genCode();
     updateMuteIcon();
     updateFactionCounts();
+    setFactionUI(chosenFaction);
     renderDeckPicker();
     ColUI.init(
       {
@@ -243,6 +251,13 @@
       b.classList.toggle('is-picked', a);
       b.setAttribute('aria-pressed', String(a));
     });
+    if (dom.btnOnline) {
+      dom.btnOnline.classList.toggle('is-dinos', fac === 'dinos');
+      dom.btnOnline.classList.toggle('is-dragons', fac === 'dragons');
+    }
+    if (dom.subOnlineBtn) {
+      dom.subOnlineBtn.textContent = fac === 'dinos' ? 'Play as Dinosaurs' : 'Play as Dragons';
+    }
   }
 
   function renderDeckPicker() {
@@ -457,7 +472,7 @@
   function handleRemoteFx(fx) {
     if (!fx) return;
     if (fx.kind === 'callout') showCallout(fx.text, fx.color, true);
-    else if (fx.kind === 'log') logAction(fx.text, fx.color, true);
+    else if (fx.kind === 'log') logAction(flipLogPerspective(fx.text), fx.color, true);
     else if (fx.kind === 'flash') spawnScreenFlash(fx.color, Boolean(fx.strong), true);
     else if (fx.kind === 'ring') spawnShockwave(keyToTarget(fx.target), fx.color, Boolean(fx.epic), true);
     else if (fx.kind === 'rays') spawnGodRays(keyToTarget(fx.target), fx.color, true);
@@ -478,6 +493,44 @@
       else if (fx.name === 'evolve') Audio.SFX.evolve(fx.arg);
       else if (fx.name === 'spellDamage') Audio.SFX.spellDamage(fx.arg);
     }
+  }
+
+  function flipLogPerspective(text) {
+    if (!text) return text;
+    const opp = (mpOpponentProfile && mpOpponentProfile.name) ? mpOpponentProfile.name : 'Rival';
+    const hostSelf = (state && state.ai && state.ai.ownerName) ? state.ai.ownerName : opp;
+    const myName = mpMyName || 'You';
+    let s = String(text);
+    // Use placeholders to swap first/third person cleanly without double-swapping
+    s = s.replace(/\bYou played\b/g, '@@OPP@@ played')
+         .replace(/\bYou cast\b/g, '@@OPP@@ cast')
+         .replace(/\bYou evolved\b/g, '@@OPP@@ evolved')
+         .replace(/\bYou triggered\b/g, '@@OPP@@ triggered')
+         .replace(/\bYou took\b/g, '@@OPP@@ took')
+         .replace(/\bYou dealt\b/g, '@@OPP@@ dealt')
+         .replace(/\bYour unit\b/g, '@@OPP@@ unit')
+         .replace(/\bYour Mend\b/g, '@@OPP@@ Mend')
+         .replace(/\bYour Stoke\b/g, '@@OPP@@ Stoke')
+         .replace(/\bYour Grow\b/g, '@@OPP@@ Grow')
+         .replace(/\bRival dealt\b/g, 'You dealt')
+         .replace(/\bRival played\b/g, 'You played')
+         .replace(/\bRival cast\b/g, 'You cast')
+         .replace(/\bRival evolved\b/g, 'You evolved')
+         .replace(/\bRival triggered\b/g, 'You triggered')
+         .replace(/\bRival took\b/g, 'You took')
+         .replace(/\bRival unit\b/g, 'Your unit')
+         .replace(/\bRival fell\b/g, 'You fell')
+         .replace(/\bRival Mend\b/g, 'Your Mend')
+         .replace(/\bRival Stoke\b/g, 'Your Stoke')
+         .replace(/\bRival Grow\b/g, 'Your Grow')
+         .replace(/\bRival Riptide\b/g, 'Your Riptide')
+         .replace(/\bRival FIRST STRIKE hit you\b/g, 'Your FIRST STRIKE hit rival')
+         .replace(/\bFIRST STRIKE hit rival\b/g, 'Rival FIRST STRIKE hit you')
+         .replace(/\bRival defeated before hitting back!\b/g, 'Your unit fell before hitting back!')
+         .replace(/\bYour unit fell before hitting back!\b/g, 'Rival defeated before hitting back!')
+         .replace(new RegExp(`\\b${myName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'g'), 'You')
+         .replace(/@@OPP@@/g, hostSelf);
+    return s;
   }
 
   function applyFactionTheme(pl, ai) {
@@ -664,7 +717,7 @@
     const aiDeckLen = typeof ai.deckCount === 'number' ? ai.deckCount : ai.deck.length;
     dom.playerHpNum.textContent = Math.max(0, pl.hp);
     dom.playerHpFill.style.width = `${Math.max(0, (pl.hp / pl.maxHp) * 100)}%`;
-    dom.playerHpFill.classList.toggle('is-low', pl.hp <= 8);
+    dom.playerHpFill.classList.toggle('is-low', pl.hp <= 6);
     dom.playerDeckCount.textContent = plDeckLen;
     const plRes = Data.getResolveBonus(pl);
     dom.playerResolveChip.classList.toggle('hidden', plRes <= 0);
@@ -672,7 +725,7 @@
 
     dom.rivalHpNum.textContent = Math.max(0, ai.hp);
     dom.rivalHpFill.style.width = `${Math.max(0, (ai.hp / ai.maxHp) * 100)}%`;
-    dom.rivalHpFill.classList.toggle('is-low', ai.hp <= 8);
+    dom.rivalHpFill.classList.toggle('is-low', ai.hp <= 6);
     dom.rivalDeckCount.textContent = aiDeckLen;
     const aiRes = Data.getResolveBonus(ai);
     dom.rivalResolveChip.classList.toggle('hidden', aiRes <= 0);
@@ -1434,6 +1487,7 @@
       onRoomOpen: (code) => {
         dom.mpRoomCodeDisplay.textContent = code;
         dom.mpWaitCard.classList.remove('hidden');
+        try { dom.mpWaitCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_e) { /* ignore */ }
       },
       onJoinError: (err) => {
         dom.mpWaitCard.classList.add('hidden');
@@ -1527,10 +1581,22 @@
     dom.multiplayerOverlay.addEventListener('click', (e) => { if (e.target === dom.multiplayerOverlay) { MP.leave(); dom.multiplayerOverlay.classList.add('hidden'); } });
     dom.tabMpFriend.addEventListener('click', () => { Audio.unlock(); Audio.SFX.select(); MP.leave(); dom.mpWaitCard.classList.add('hidden'); dom.mpStatusBar.classList.add('hidden'); setMpTab('friend'); });
     dom.tabMpRandom.addEventListener('click', () => { Audio.unlock(); Audio.SFX.select(); MP.leave(); dom.mpWaitCard.classList.add('hidden'); dom.mpStatusBar.classList.add('hidden'); setMpTab('random'); });
+    dom.mpCodeInput.addEventListener('input', () => {
+      const clean = MP.sanitizeCode(dom.mpCodeInput.value);
+      if (dom.mpCodeInput.value !== clean) dom.mpCodeInput.value = clean;
+    });
     dom.btnMpSwitchFaction.addEventListener('click', () => {
       Audio.unlock(); Audio.SFX.select();
+      const wasActive = Boolean(MP.getSession().mode);
+      if (wasActive) {
+        MP.leave();
+        dom.mpWaitCard.classList.add('hidden');
+      }
       setFactionUI(chosenFaction === 'dinos' ? 'dragons' : 'dinos');
       renderDeckPicker(); updateMpProfileSummary();
+      if (wasActive) {
+        setMpStatus(`Switched to ${chosenFaction === 'dinos' ? 'Dinosaurs' : 'Dragons'} — tap CREATE or JOIN again.`, 'info', false, false);
+      }
     });
     dom.btnMpGenCode.addEventListener('click', () => { Audio.unlock(); Audio.SFX.select(); dom.mpCodeInput.value = MP.genCode(); });
     dom.btnMpCreate.addEventListener('click', () => {

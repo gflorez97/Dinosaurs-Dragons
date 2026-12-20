@@ -35,6 +35,11 @@
   let mmLocked = false;
   let activeHandlers = {};
   let subscribedTopics = new Set();
+  let reconnectAttempts = 0;
+  let activeBrokerName = '';
+  let presenceTimer = null;
+  let roomTakenTimer = null;
+  let manualClosing = false;
 
   function genToken(len) {
     let out = '';
@@ -80,6 +85,8 @@
     if (retryTimer) { clearInterval(retryTimer); retryTimer = null; }
     if (offerTimer) { clearInterval(offerTimer); offerTimer = null; }
     if (inviteTimeout) { clearTimeout(inviteTimeout); inviteTimeout = null; }
+    if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
+    if (roomTakenTimer) { clearTimeout(roomTakenTimer); roomTakenTimer = null; }
   }
 
   function safeUnsubscribe(topic) {
@@ -111,9 +118,9 @@
     return `${TOPIC_NS}/room/${code}/${dir}`;
   }
 
-  function connectBroker(onReady) {
+  function connectBroker(onReady, startIdx) {
     if (!global.mqtt || typeof global.mqtt.connect !== 'function') {
-      emitStatus('Online library failed to load. Check internet connection.', 'error');
+      emitStatus('Online library failed to load. Check internet or disable adblock.', 'error');
       return;
     }
     if (client && client.connected) {
@@ -121,10 +128,11 @@
       return;
     }
     disconnectClientOnly();
+    manualClosing = false;
 
     const tryConnect = (idx) => {
       if (idx >= BROKERS.length) {
-        emitStatus('Could not reach online relay servers. Please try again.', 'error');
+        emitStatus('Could not reach online relay servers. Check network and retry.', 'error');
         if (typeof activeHandlers.onError === 'function') {
           activeHandlers.onError('Could not connect to relay servers.');
         }
@@ -132,6 +140,7 @@
       }
       brokerIdx = idx;
       const b = BROKERS[idx];
+      activeBrokerName = b.name;
       emitStatus(`Connecting to ${b.name}…`, 'info');
       let settled = false;
 
@@ -140,7 +149,7 @@
         clean: true,
         connectTimeout: 5500,
         reconnectPeriod: 0,
-        keepalive: 30
+        keepalive: 25
       });
       client = c;
 
@@ -158,6 +167,7 @@
           return;
         }
         settled = true;
+        reconnectAttempts = 0;
         clearTimeout(fallbackTimer);
         subscribedTopics.clear();
         onReady();
@@ -185,21 +195,62 @@
       });
 
       c.on('close', () => {
-        if (sessionMode === 'in_match' && client === c) {
+        if (manualClosing || client !== c || !sessionMode) return;
+        if (sessionMode === 'in_match') {
           emitStatus('Connection to relay dropped.', 'error');
           if (typeof activeHandlers.onDisconnect === 'function') {
             activeHandlers.onDisconnect('Connection to online relay dropped.');
           }
           clearTimers();
           sessionMode = null;
+        } else if (reconnectAttempts < 3) {
+          // Auto-reconnect if public relay drops while waiting in a room or queue
+          reconnectAttempts += 1;
+          emitStatus(`Relay dropped — reconnecting (${reconnectAttempts}/3)…`, 'info');
+          setTimeout(() => {
+            if (!sessionMode || manualClosing) return;
+            resubscribeActiveSession();
+          }, 900);
+        } else {
+          emitStatus('Relay disconnected. Please tap CREATE/JOIN again.', 'error');
+          clearTimers();
+          sessionMode = null;
         }
       });
     };
 
-    tryConnect(brokerIdx);
+    tryConnect(typeof startIdx === 'number' ? startIdx : 0);
+  }
+
+  function resubscribeActiveSession() {
+    if (sessionMode === 'host_wait' && roomCode) {
+      connectBroker(() => {
+        safeSubscribe(roomTopic(roomCode, 'presence'));
+        safeSubscribe(roomTopic(roomCode, 'to_host'), (err) => {
+          if (err) { emitStatus('Failed to reopen room topic.', 'error'); return; }
+          const opp = myProfile.faction === 'dinos' ? 'Dragons' : 'Dinosaurs';
+          emitStatus(`Room ${roomCode} ready [${activeBrokerName}]! Waiting for ${opp}…`, 'ready');
+        });
+      }, 0);
+    } else if (sessionMode === 'guest_join' && roomCode) {
+      connectBroker(() => {
+        safeSubscribe(roomTopic(roomCode, 'to_guest'), () => {
+          publishJson(roomTopic(roomCode, 'to_host'), buildJoinPacket('JOIN'));
+        });
+      }, 0);
+    } else if (sessionMode === 'matchmaking') {
+      connectBroker(() => {
+        safeSubscribe(`${TOPIC_NS}/mm/direct/${myId}`);
+        safeSubscribe(`${TOPIC_NS}/mm/offer/+`, () => {
+          const opp = myProfile.faction === 'dinos' ? 'Dragons' : 'Dinosaurs';
+          emitStatus(`Searching for a random ${opp} player [${activeBrokerName}]…`, 'ready');
+        });
+      }, 0);
+    }
   }
 
   function disconnectClientOnly() {
+    manualClosing = true;
     clearTimers();
     subscribedTopics.clear();
     if (client) {
@@ -294,6 +345,14 @@
 
   function handleIncomingMessage(topic, data) {
     if (data.from === myId || data.playerId === myId) return;
+
+    // 0) Presence ping: reply if another host pings same room code
+    if (sessionMode === 'host_wait' && roomCode && topic === roomTopic(roomCode, 'presence') && data.type === 'HOST_ALIVE') {
+      if (data.from && data.from !== myId) {
+        emitStatus(`Note: another player may also be using code ${roomCode} — try tapping New!`, 'error');
+      }
+      return;
+    }
 
     // 1) Random matchmaking offers
     if (sessionMode === 'matchmaking' && topic.startsWith(`${TOPIC_NS}/mm/offer/`)) {
@@ -484,19 +543,27 @@
     role = 'host';
     roomCode = code;
 
+    // Always start on primary broker (idx 0) so both friends land on the same relay!
     connectBroker(() => {
       const opp = myProfile.faction === 'dinos' ? 'Dragons' : 'Dinosaurs';
+      safeSubscribe(roomTopic(code, 'presence'));
       safeSubscribe(roomTopic(code, 'to_host'), (err) => {
         if (err) {
-          emitStatus('Failed to open room topic.', 'error');
+          emitStatus('Failed to open room. Please try again.', 'error');
           return;
         }
-        emitStatus(`Room ${code} ready! Waiting for a ${opp} player…`, 'ready');
+        publishJson(roomTopic(code, 'presence'), { type: 'HOST_ALIVE', from: myId, faction: myProfile.faction, ts: Date.now() });
+        if (presenceTimer) clearInterval(presenceTimer);
+        presenceTimer = setInterval(() => {
+          if (sessionMode !== 'host_wait' || !roomCode) return;
+          publishJson(roomTopic(roomCode, 'presence'), { type: 'HOST_ALIVE', from: myId, faction: myProfile.faction, ts: Date.now() });
+        }, 4000);
+        emitStatus(`Room ${code} ready [${activeBrokerName}]! Waiting for ${opp}…`, 'ready');
         if (typeof activeHandlers.onRoomOpen === 'function') {
-          activeHandlers.onRoomOpen(code);
+          activeHandlers.onRoomOpen(code, activeBrokerName);
         }
       });
-    });
+    }, 0);
     return code;
   }
 
@@ -515,7 +582,7 @@
 
     connectBroker(() => {
       safeSubscribe(roomTopic(code, 'to_guest'), () => {
-        emitStatus(`Looking for room ${code}…`, 'info');
+        emitStatus(`Looking for room ${code} [${activeBrokerName}]…`, 'info');
         let attempts = 0;
         const sendJoin = () => {
           if (sessionMode !== 'guest_join') return;
@@ -523,7 +590,7 @@
           publishJson(roomTopic(code, 'to_host'), buildJoinPacket('JOIN'));
           if (attempts >= 10) {
             clearTimers();
-            emitStatus(`No room responded for "${code}". Ask your friend to create it first!`, 'error');
+            emitStatus(`No room responded for "${code}" on ${activeBrokerName}. Make sure your friend tapped CREATE ROOM first!`, 'error');
             if (typeof activeHandlers.onJoinError === 'function') {
               activeHandlers.onJoinError({ reason: 'TIMEOUT' });
             }
@@ -533,7 +600,7 @@
         sendJoin();
         retryTimer = setInterval(sendJoin, 1500);
       });
-    });
+    }, 0);
     return true;
   }
 
@@ -549,7 +616,7 @@
       const opp = myProfile.faction === 'dinos' ? 'Dragons' : 'Dinosaurs';
       safeSubscribe(`${TOPIC_NS}/mm/direct/${myId}`);
       safeSubscribe(`${TOPIC_NS}/mm/offer/+`, () => {
-        emitStatus(`Searching for a random ${opp} player…`, 'ready');
+        emitStatus(`Searching for a random ${opp} player [${activeBrokerName}]…`, 'ready');
         const sendOffer = () => {
           if (sessionMode !== 'matchmaking' || mmLocked) return;
           publishJson(`${TOPIC_NS}/mm/offer/${myId}`, Object.assign(buildJoinPacket('OFFER'), { ts: Date.now() }));
@@ -557,7 +624,7 @@
         sendOffer();
         offerTimer = setInterval(sendOffer, 1800);
       });
-    });
+    }, 0);
   }
 
   function sendPacket(payload) {

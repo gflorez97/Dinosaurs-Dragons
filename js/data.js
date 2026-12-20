@@ -2,13 +2,13 @@
 (function (global) {
   'use strict';
 
-  const STARTING_HP = 24;
-  const MAX_ROUNDS = 10; // Deeper 20-card decks get 10 rounds; highest HP at end of R10 wins!
+  const STARTING_HP = 18;
+  const MAX_ROUNDS = 9; // Snappy 9-round clock with uncapped unit HP & tighter 18-HP comeback pacing!
   const HAND_SIZE = 3;
-  const EVO_HEAL = 2;
+  const EVO_HEAL = 1;
   const OVERCHARGE_ATK = 2;
-  const OVERCHARGE_HP = 2;
-  const RESOLVE_STEP_HP = 8;
+  const OVERCHARGE_HP = 1;
+  const RESOLVE_STEP_HP = 5;
   const MAX_RESOLVE_BONUS = 3;
 
   const FACTIONS = {
@@ -86,9 +86,9 @@
       archetype: 'Aggro',
       ability: 'scorch',
       stages: [
-        { level: 1, name: 'Ash Wyrm', atk: 4, hp: 5, abilityVal: 1, art: 'assets/dragons/euro_1.jpg' },
-        { level: 2, name: 'Cinder Drake', atk: 6, hp: 7, abilityVal: 2, art: 'assets/dragons/euro_2.jpg' },
-        { level: 3, name: 'Ignis Sovereign', atk: 9, hp: 9, abilityVal: 3, art: 'assets/dragons/euro_3.jpg' }
+        { level: 1, name: 'Ash Wyrm', atk: 4, hp: 6, abilityVal: 1, art: 'assets/dragons/euro_1.jpg' },
+        { level: 2, name: 'Cinder Drake', atk: 6, hp: 8, abilityVal: 2, art: 'assets/dragons/euro_2.jpg' },
+        { level: 3, name: 'Ignis Sovereign', atk: 9, hp: 10, abilityVal: 3, art: 'assets/dragons/euro_3.jpg' }
       ]
     },
     imperial_lung: {
@@ -126,8 +126,8 @@
       ability: 'riptide',
       stages: [
         { level: 1, name: 'Coral Ryu', atk: 2, hp: 6, abilityVal: 1, art: 'assets/dragons/ryujin_1.jpg' },
-        { level: 2, name: 'Crimson Ryu', atk: 4, hp: 8, abilityVal: 1, art: 'assets/dragons/japanese_2.jpg' },
-        { level: 3, name: 'Emperor Ryujin', atk: 6, hp: 10, abilityVal: 2, art: 'assets/dragons/ryujin_3.jpg' }
+        { level: 2, name: 'Crimson Ryu', atk: 4, hp: 7, abilityVal: 1, art: 'assets/dragons/japanese_2.jpg' },
+        { level: 3, name: 'Emperor Ryujin', atk: 6, hp: 9, abilityVal: 2, art: 'assets/dragons/ryujin_3.jpg' }
       ]
     },
 
@@ -140,9 +140,9 @@
       archetype: 'Aggro',
       ability: 'crush',
       stages: [
-        { level: 1, name: 'Mossy Hatchling', atk: 4, hp: 5, abilityVal: 1, art: 'assets/dinos/trex_1.jpg' },
-        { level: 2, name: 'Emerald Stalker', atk: 6, hp: 7, abilityVal: 2, art: 'assets/dinos/trex_2.jpg' },
-        { level: 3, name: 'Goliath T-Rex', atk: 9, hp: 9, abilityVal: 3, art: 'assets/dinos/trex_3.jpg' }
+        { level: 1, name: 'Mossy Hatchling', atk: 4, hp: 6, abilityVal: 1, art: 'assets/dinos/trex_1.jpg' },
+        { level: 2, name: 'Emerald Stalker', atk: 6, hp: 8, abilityVal: 2, art: 'assets/dinos/trex_2.jpg' },
+        { level: 3, name: 'Goliath T-Rex', atk: 9, hp: 10, abilityVal: 3, art: 'assets/dinos/trex_3.jpg' }
       ]
     },
     horned_bastion: {
@@ -154,8 +154,8 @@
       ability: 'armor',
       stages: [
         { level: 1, name: 'Sprout Trike', atk: 3, hp: 7, abilityVal: 1, art: 'assets/dinos/trike_1.jpg' },
-        { level: 2, name: 'Briar Ceratops', atk: 5, hp: 10, abilityVal: 1, art: 'assets/dinos/trike_2.jpg' },
-        { level: 3, name: 'Titan Triceratops', atk: 7, hp: 12, abilityVal: 2, art: 'assets/dinos/trike_3.jpg' }
+        { level: 2, name: 'Briar Ceratops', atk: 6, hp: 10, abilityVal: 1, art: 'assets/dinos/trike_2.jpg' },
+        { level: 3, name: 'Titan Triceratops', atk: 8, hp: 12, abilityVal: 2, art: 'assets/dinos/trike_3.jpg' }
       ]
     },
     thorn_ankylo: {
@@ -179,9 +179,9 @@
       archetype: 'Speed',
       ability: 'swift',
       stages: [
-        { level: 1, name: 'Fern Raptor', atk: 3, hp: 4, abilityVal: 1, art: 'assets/dinos/raptor_1.jpg' },
-        { level: 2, name: 'Gale Slasher', atk: 5, hp: 5, abilityVal: 1, art: 'assets/dinos/raptor_2.jpg' },
-        { level: 3, name: 'Tempest Alpha', atk: 7, hp: 7, abilityVal: 1, art: 'assets/dinos/raptor_3.jpg' }
+        { level: 1, name: 'Fern Raptor', atk: 3, hp: 3, abilityVal: 1, art: 'assets/dinos/raptor_1.jpg' },
+        { level: 2, name: 'Gale Slasher', atk: 5, hp: 4, abilityVal: 1, art: 'assets/dinos/raptor_2.jpg' },
+        { level: 3, name: 'Tempest Alpha', atk: 7, hp: 6, abilityVal: 1, art: 'assets/dinos/raptor_3.jpg' }
       ]
     }
   };
@@ -226,18 +226,18 @@
     },
     crimson_maelstrom: {
       id: 'crimson_maelstrom', faction: 'dragons', type: 'spell', name: 'Red Maelstrom',
-      effectType: 'tide_strike', value: 2, weaken: 1, lifeValue: 3, faceValue: 2, shortEffect: '2 DMG / -1 • +3',
-      desc: 'Enemy: 2 DMG & -1 ATK; heal your player +3.', target: 'enemy_or_player', svgArt: 'red_maelstrom'
+      effectType: 'tide_strike', value: 2, weaken: 1, lifeValue: 2, faceValue: 2, shortEffect: '2 DMG / -1 • +2',
+      desc: 'Enemy: 2 DMG & -1 ATK; heal your player +2.', target: 'enemy_or_player', svgArt: 'red_maelstrom'
     },
     tidal_surge: {
       id: 'tidal_surge', faction: 'dragons', type: 'spell', name: 'Tidal Surge',
-      effectType: 'cleanse_heal', value: 3, shortEffect: '+3 HP & CLEANSE',
-      desc: 'Give your unit +3 HP & restore lost ATK.', target: 'ally_unit', svgArt: 'tidal_surge'
+      effectType: 'cleanse_heal', value: 2, shortEffect: '+2 HP & CLEANSE',
+      desc: 'Give your unit +2 HP & restore lost ATK.', target: 'ally_unit', svgArt: 'tidal_surge'
     },
     pearl_of_deep: {
       id: 'pearl_of_deep', faction: 'dragons', type: 'spell', name: 'Crimson Pearl',
-      effectType: 'buff_both_or_heal', atkValue: 2, hpValue: 2, lifeValue: 3, shortEffect: '+2/+2 (or +3)',
-      desc: 'Your unit: +2/+2 (if empty, heal player +3).', target: 'self_player', svgArt: 'crimson_pearl'
+      effectType: 'buff_both_or_heal', atkValue: 2, hpValue: 2, lifeValue: 2, shortEffect: '+2/+2 (or +2)',
+      desc: 'Your unit: +2/+2 (if empty, heal player +2).', target: 'self_player', svgArt: 'crimson_pearl'
     },
 
     /* ==================== DINO SPELLS (GREEN) ==================== */
@@ -258,8 +258,8 @@
     },
     savage_charge: {
       id: 'savage_charge', faction: 'dinos', type: 'spell', name: 'Savage Charge',
-      effectType: 'atk_and_face', value: 2, faceValue: 2, shortEffect: '+2 ATK • 2 FACE',
-      desc: 'Give your unit +2 ATK and deal 2 DMG to rival.', target: 'ally_unit', svgArt: 'savage_charge'
+      effectType: 'atk_and_face', value: 2, faceValue: 3, shortEffect: '+2 ATK • 3 FACE',
+      desc: 'Give your unit +2 ATK and deal 3 DMG to rival.', target: 'ally_unit', svgArt: 'savage_charge'
     },
     amber_nectar: {
       id: 'amber_nectar', faction: 'dinos', type: 'spell', name: 'Amber Nectar',
@@ -283,8 +283,8 @@
     },
     razor_wind: {
       id: 'razor_wind', faction: 'dinos', type: 'spell', name: 'Razor Wind',
-      effectType: 'dmg_and_buff', value: 2, atkValue: 1, faceValue: 2, shortEffect: '2 DMG • +1 ATK',
-      desc: 'Deal 2 DMG to enemy (or 2 rival) & +1 ATK to yours.', target: 'enemy_or_player', svgArt: 'razor_wind'
+      effectType: 'dmg_and_buff', value: 2, atkValue: 1, faceValue: 1, shortEffect: '2 DMG • +1 ATK',
+      desc: 'Deal 2 DMG to enemy (or 1 rival) & +1 ATK to yours.', target: 'enemy_or_player', svgArt: 'razor_wind'
     },
     tailwind: {
       id: 'tailwind', faction: 'dinos', type: 'spell', name: 'Tailwind',

@@ -177,7 +177,7 @@
     topRow.className = 'col-decks-top';
     const newDinoBtn = document.createElement('button');
     newDinoBtn.type = 'button';
-    newDinoBtn.className = 'arcade-btn arcade-btn--collection arcade-btn--sm';
+    newDinoBtn.className = 'arcade-btn arcade-btn--dino-cta arcade-btn--sm';
     newDinoBtn.textContent = '+ NEW DINO DECK';
     newDinoBtn.addEventListener('click', () => startNewDeck('dinos'));
     const newDrgBtn = document.createElement('button');
