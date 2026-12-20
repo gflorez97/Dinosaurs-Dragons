@@ -12,38 +12,8 @@
     upArrow: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3l8 9h-5v9H9v-9H4l8-9z"/></svg>`,
     wave: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 14c2.4-2.8 4.8-2.8 7.2 0s4.8 2.8 7.2 0 4-2.8 5.6-1.4v3.2c-1.6-1.4-3.2-1.4-5.6 1.4s-4.8 2.8-7.2 0-4.8-2.8-7.2 0V14zm0-6c2.4-2.8 4.8-2.8 7.2 0s4.8 2.8 7.2 0 4-2.8 5.6-1.4v3.2c-1.6-1.4-3.2-1.4-5.6 1.4s-4.8 2.8-7.2 0-4.8-2.8-7.2 0V8z"/></svg>`,
     wind: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-2.8-4M3 13h15a2.5 2.5 0 1 1-2.3 3.4M3 18h8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>`,
-    dragonCrest: `<svg viewBox="0 0 64 64" aria-hidden="true">
-      <defs>
-        <linearGradient id="dd-drg-sh" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#ff8c3a"/><stop offset="48%" stop-color="#e01e26"/><stop offset="100%" stop-color="#7a0812"/>
-        </linearGradient>
-        <linearGradient id="dd-drg-fl" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#fff3a8"/><stop offset="55%" stop-color="#ffc13b"/><stop offset="100%" stop-color="#ff5e1a"/>
-        </linearGradient>
-      </defs>
-      <path d="M32 4l22 8v18c0 14-8.8 24.4-22 30-13.2-5.6-22-16-22-30V12l22-8z" fill="url(#dd-drg-sh)" stroke="#2b1008" stroke-width="3.5" stroke-linejoin="round"/>
-      <path d="M32 10l16 5.8v13.8c0 10.6-6.3 18.6-16 23-9.7-4.4-16-12.4-16-23V15.8L32 10z" fill="none" stroke="#ffd973" stroke-width="2" opacity="0.85"/>
-      <path d="M32 16c2 5 6.8 8 6.8 14.5 0 4.6-2.9 8.2-6.8 10.5-3.9-2.3-6.8-5.9-6.8-10.5 0-6.5 4.8-9.5 6.8-14.5z" fill="url(#dd-drg-fl)" stroke="#3d0b08" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M21 25l-5-4c0 6.5 2.5 11.2 6.8 13.8M43 25l5-4c0 6.5-2.5 11.2-6.8 13.8" fill="none" stroke="#fff0a6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>`,
-    dinoCrest: `<svg viewBox="0 0 64 64" aria-hidden="true">
-      <defs>
-        <linearGradient id="dd-din-sh" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#87f25c"/><stop offset="48%" stop-color="#1ca846"/><stop offset="100%" stop-color="#094a22"/>
-        </linearGradient>
-        <linearGradient id="dd-din-em" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#fff8b8"/><stop offset="65%" stop-color="#e8eb68"/><stop offset="100%" stop-color="#8ed64d"/>
-        </linearGradient>
-      </defs>
-      <path d="M32 4l22 8v18c0 14-8.8 24.4-22 30-13.2-5.6-22-16-22-30V12l22-8z" fill="url(#dd-din-sh)" stroke="#1a260c" stroke-width="3.5" stroke-linejoin="round"/>
-      <path d="M32 10l16 5.8v13.8c0 10.6-6.3 18.6-16 23-9.7-4.4-16-12.4-16-23V15.8L32 10z" fill="none" stroke="#f0f088" stroke-width="2" opacity="0.85"/>
-      <g fill="url(#dd-din-em)" stroke="#09381a" stroke-width="2" stroke-linejoin="round">
-        <path d="M23 29l-2.5-10.5c3.5 1.8 6.4 5.2 7.2 9.4L23 29z"/>
-        <path d="M32 26.5l0-12.5c3.6 3.5 4.4 8.2 3.2 12.6L32 26.5z"/>
-        <path d="M41 29l2.5-10.5c-3.5 1.8-6.4 5.2-7.2 9.4L41 29z"/>
-        <path d="M32 30.5c6.2 0 10.2 3.6 10.2 8.2 0 4.6-4.4 8.8-10.2 10.8-5.8-2-10.2-6.2-10.2-10.8 0-4.6 4-8.2 10.2-8.2z"/>
-      </g>
-    </svg>`,
+    dragonCrest: `<img class="crest-img" src="assets/crest_dragons.png?v=13" alt="Dragons crest" draggable="false" />`,
+    dinoCrest: `<img class="crest-img" src="assets/crest_dinos.png?v=13" alt="Dinosaurs crest" draggable="false" />`,
     deck: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="13" height="16" rx="2" fill="currentColor"/><path d="M18 7v10.5a3 3 0 0 1-3 3H7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`,
     soundOn: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9.5v5h3.8L11.5 19V5L6.8 9.5H3z"/><path d="M15.2 8.6a5 5 0 0 1 0 6.8M18.3 5.7a9 9 0 0 1 0 12.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`,
     soundOff: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9.5v5h3.8L11.5 19V5L6.8 9.5H3z"/><path d="M15.5 9l5.5 6M21 9l-5.5 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>`,

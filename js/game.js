@@ -1,4 +1,4 @@
-/* Dinosaurs & Dragons — Core Loop, 6 Deep 20-Card Decks, Swift/Riptide & 10-Round Limit */
+/* Dinosaurs & Dragons — Core Loop, 6 Deep 20-Card Decks, Swift/Riptide & 9-Round Limit */
 (function (global) {
   'use strict';
 
@@ -153,7 +153,13 @@
     battleLog.forEach((entry) => {
       const row = document.createElement('div');
       row.className = `log-entry log-entry--${entry.color}`;
-      row.innerHTML = `<span class="log-round-pill">R${entry.round}</span><span>${entry.text}</span>`;
+      const pill = document.createElement('span');
+      pill.className = 'log-round-pill';
+      pill.textContent = `R${entry.round}`;
+      const txt = document.createElement('span');
+      txt.textContent = entry.text;
+      row.appendChild(pill);
+      row.appendChild(txt);
       list.appendChild(row);
     });
     dom.logModalBody.innerHTML = '';
@@ -376,6 +382,7 @@
     dom.btnRematch.textContent = 'REMATCH'; dom.btnRematch.disabled = false;
     renderAll();
     resetBattleLog(`Online duel vs ${opp.name} (${opp.deckName})!`, 'gold');
+    if (swapFirst) MP.sendPacket({ type: 'REMATCH_START', firstPlayer: hostFirst ? 'rival' : 'you' });
     sendGuestStateNow();
     showCallout(hostFirst ? `R1/${Data.MAX_ROUNDS} • YOU FIRST` : `R1/${Data.MAX_ROUNDS} • ${opp.name.toUpperCase()} FIRST`, hostFirst ? (me.faction === 'dinos' ? 'green' : 'red') : (opp.faction === 'dinos' ? 'green' : 'red'));
     Audio.SFX.draw();
@@ -986,7 +993,7 @@
     else if (state.rivalStats) state.rivalStats.dmgDealt += dealt;
     emitGuestFx({ kind: 'sfx', name: 'spellDamage', arg: 'dragons' });
     await wait(360);
-    if (state[oppSide].unit.hp <= 0) await destroyUnit(oppSide);
+    if (state[oppSide].unit && state[oppSide].unit.hp <= 0) await destroyUnit(oppSide);
   }
 
   async function resolveCardPlay(side, cardId) {
@@ -1075,36 +1082,37 @@
       spawnFloatNumber(side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge, gained > 0 ? `+${gained} LIFE` : 'FULL HP', 'heal', 8);
     } else if (ef === 'buff_hp' && actor.unit) {
       actor.unit.hp += def.value;
-      Audio.SFX.spellBuff(); spawnSparks(actorSlot, ['#a8ffbd', '#3be073', '#fff'], 16);
+      Audio.SFX.spellBuff(); emitGuestFx({ kind: 'sfx', name: 'spellBuff' }); spawnSparks(actorSlot, ['#a8ffbd', '#3be073', '#fff'], 16);
       spawnFloatNumber(actorSlot, `+${def.value} HP`, 'heal', -14);
     } else if (ef === 'buff_atk' && actor.unit) {
       actor.unit.atk += def.value;
-      Audio.SFX.spellBuff(); spawnSparks(actorSlot, ['#ffe673', '#ff9933', '#fff'], 16);
+      Audio.SFX.spellBuff(); emitGuestFx({ kind: 'sfx', name: 'spellBuff' }); spawnSparks(actorSlot, ['#ffe673', '#ff9933', '#fff'], 16);
       spawnFloatNumber(actorSlot, `+${def.value} ATK`, 'buff', -14);
     } else if (ef === 'atk_and_face' && actor.unit) {
       actor.unit.atk += def.value;
-      Audio.SFX.spellDamage(actor.faction);
+      Audio.SFX.spellDamage(actor.faction); emitGuestFx({ kind: 'sfx', name: 'spellDamage', arg: actor.faction });
       spawnFloatNumber(actorSlot, `+${def.value} ATK`, 'buff', -14);
       applyPlayerDamage(oppSide, def.faceValue, 'spell');
       if (side === 'player') state.stats.dmgDealt += def.faceValue;
+      else if (state.rivalStats) state.rivalStats.dmgDealt += def.faceValue;
     } else if (ef === 'grant_swift' && actor.unit) {
       actor.unit.atk += def.value; actor.unit.tempSwift = true;
-      Audio.SFX.spellBuff(); spawnSparks(actorSlot, ['#ffffb3', '#49e075', '#fff'], 18);
+      Audio.SFX.spellBuff(); emitGuestFx({ kind: 'sfx', name: 'spellBuff' }); spawnSparks(actorSlot, ['#ffffb3', '#49e075', '#fff'], 18);
       spawnFloatNumber(actorSlot, `+${def.value} • SWIFT!`, 'buff', -16);
     } else if (ef === 'shield_heal' && actor.unit) {
       actor.unit.hp += def.value;
       const g = Math.min(actor.maxHp - actor.hp, def.lifeValue); actor.hp += g;
-      Audio.SFX.spellBuff(); spawnSparks(actorSlot, ['#a8ffbd', '#ffe57a', '#fff'], 16);
+      Audio.SFX.spellBuff(); emitGuestFx({ kind: 'sfx', name: 'spellBuff' }); spawnSparks(actorSlot, ['#a8ffbd', '#ffe57a', '#fff'], 16);
       spawnFloatNumber(actorSlot, `+${def.value} HP`, 'heal', -14);
       if (g > 0) spawnFloatNumber(side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge, `+${g} LIFE`, 'heal', 8);
     } else if (ef === 'cleanse_heal' && actor.unit) {
       actor.unit.hp += def.value;
       const restored = actor.unit.atkDebuff || 0;
       if (restored > 0) { actor.unit.atk += restored; actor.unit.atkDebuff = 0; }
-      Audio.SFX.spellBuff(); spawnSparks(actorSlot, ['#fff5b0', '#ff6e45', '#fff'], 18);
+      Audio.SFX.spellBuff(); emitGuestFx({ kind: 'sfx', name: 'spellBuff' }); spawnSparks(actorSlot, ['#fff5b0', '#ff6e45', '#fff'], 18);
       spawnFloatNumber(actorSlot, restored > 0 ? `+${def.value} HP / +${restored} ATK` : `+${def.value} HP`, 'heal', -14);
     } else if (ef === 'buff_both_or_heal') {
-      Audio.SFX.spellBuff();
+      Audio.SFX.spellBuff(); emitGuestFx({ kind: 'sfx', name: 'spellBuff' });
       if (actor.unit) {
         actor.unit.atk += def.atkValue; actor.unit.hp += def.hpValue;
         spawnSparks(actorSlot, ['#ffe673', ...colors], 16);
@@ -1302,6 +1310,7 @@
       plUnit.tempSwift = false; await wait(440);
     } else if (aiUnit && !plUnit && aiUnit.atk > 0) {
       pulseAnim(dom.rivalSlot, 'anim-lunge-down', 420); await wait(180);
+      if (state.rivalStats) state.rivalStats.dmgDealt += aiUnit.atk;
       showCallout('DIRECT HIT!', 'red'); applyPlayerDamage('player', aiUnit.atk, 'direct'); renderHud();
       aiUnit.tempSwift = false; await wait(440);
     }
@@ -1362,7 +1371,7 @@
     dom.endTitle.textContent = isWin ? 'VICTORY!' : isDraw ? 'DRAW!' : 'DEFEAT';
     dom.endSubtitle.textContent = subtitle;
     dom.endStats.innerHTML = `<div class="stat-tile"><strong>${state ? state.round : 0}/${Data.MAX_ROUNDS}</strong><span>Rounds</span></div><div class="stat-tile"><strong>${st.evolutions}</strong><span>Evolutions</span></div><div class="stat-tile"><strong>${st.dmgDealt}</strong><span>Dmg Dealt</span></div>`;
-    dom.btnRematch.textContent = isOnline() ? 'REMATCH' : 'REMATCH';
+    dom.btnRematch.textContent = (isOnline() && remoteRematchReady) ? 'ACCEPT REMATCH!' : 'REMATCH';
     dom.btnRematch.disabled = false;
     setTimeout(() => { dom.endOverlay.classList.remove('hidden'); if (isWin) Audio.SFX.victory(); else Audio.SFX.defeat(); }, 350);
   }
@@ -1504,7 +1513,10 @@
       onPacket: (pkt) => handleOnlinePacket(pkt),
       onDisconnect: (reason) => {
         matchMode = 'ai';
-        showEndScreen('win', `${reason} Returned to lobby options.`);
+        localRematchReady = false; remoteRematchReady = false;
+        showEndScreen('win', `${reason} Match ended.`);
+        dom.btnRematch.textContent = 'PLAY VS AI';
+        dom.btnRematch.disabled = false;
       }
     };
   }
@@ -1512,8 +1524,21 @@
     if (!pkt || !pkt.type) return;
     if (pkt.type === 'ACTION' && isHost()) {
       runRemoteGuestAction(pkt.action, pkt.handIdx);
+    } else if (pkt.type === 'REMATCH_START' && isGuest()) {
+      localRematchReady = false; remoteRematchReady = false;
+      dom.endOverlay.classList.add('hidden');
+      dom.btnRematch.textContent = 'REMATCH'; dom.btnRematch.disabled = false;
+      const oppName = mpOpponentProfile ? mpOpponentProfile.name : 'Rival';
+      resetBattleLog(`Rematch started vs ${oppName}!`, 'gold');
+      showCallout(pkt.firstPlayer === 'you' ? 'REMATCH • YOU FIRST!' : `REMATCH • ${oppName.toUpperCase()} FIRST`, chosenFaction === 'dinos' ? 'green' : 'red');
+      Audio.SFX.draw();
     } else if (pkt.type === 'STATE' && isGuest() && pkt.view) {
       const firstInit = !state;
+      if (pkt.seq === 1 && !dom.endOverlay.classList.contains('hidden')) {
+        localRematchReady = false; remoteRematchReady = false;
+        dom.endOverlay.classList.add('hidden');
+        dom.btnRematch.textContent = 'REMATCH'; dom.btnRematch.disabled = false;
+      }
       state = pkt.view;
       if (firstInit) applyFactionTheme(state.player, state.ai);
       renderAll();

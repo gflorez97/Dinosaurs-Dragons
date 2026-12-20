@@ -284,9 +284,11 @@ html, body {
 .avatar-ring.theme-dinos {
   background: linear-gradient(180deg, #f2f074, #28cf58 60%, #0e7030);
 }
-.avatar-ring svg {
-  width: 32px;
-  height: 32px;
+.avatar-ring svg, .avatar-ring .crest-img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  display: block;
   filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.45));
 }
 .avatar-ring.is-hit {
@@ -442,7 +444,7 @@ html, body {
   display: grid;
   place-items: center;
 }
-.card-back-crest svg { width: 12px; height: 12px; }
+.card-back-crest svg, .card-back-crest .crest-img { width: 13px; height: 13px; object-fit: contain; display: block; }
 
 /* Tactile Brass Utility Icon Buttons */
 .top-actions {
@@ -536,8 +538,8 @@ html, body {
   gap: 6px;
   box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.28);
 }
-.slot-crest { width: 52px; height: 52px; opacity: 0.62; }
-.slot-crest svg { width: 100%; height: 100%; }
+.slot-crest { width: 56px; height: 56px; opacity: 0.85; }
+.slot-crest svg, .slot-crest .crest-img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .slot-label {
   font-family: var(--font-arcade);
   font-size: 0.78rem;
@@ -1757,8 +1759,8 @@ html, body {
 }
 
 /* End Screen */
-.end-crest { width: 66px; height: 66px; margin: 0 auto 4px; }
-.end-crest svg { width: 100%; height: 100%; }
+.end-crest { width: 72px; height: 72px; margin: 0 auto 4px; }
+.end-crest svg, .end-crest .crest-img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .end-title {
   margin: 0;
   font-family: var(--font-display);
