@@ -1083,7 +1083,42 @@ html, body {
 }
 .dd-card--board .card-level-pill { font-size: 0.64rem; }
 
-/* Card Art Window (shared + unit rectangle) */
+/* Slim full-width species strip sitting cleanly ABOVE the artwork (ZERO art obstruction, ZERO truncation!) */
+.card-origin-strip {
+  position: relative;
+  z-index: 4;
+  margin: 6px 2px 2px;
+  padding: 1.5px 3px;
+  border-radius: 4px;
+  font-family: var(--font-arcade);
+  font-size: 0.42rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  text-align: center;
+  line-height: 1.05;
+  white-space: nowrap;
+  color: #fff6cf;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.72);
+  border: 1px solid rgba(255, 224, 140, 0.35);
+}
+.dd-card--dragons .card-origin-strip {
+  background: rgba(54, 6, 10, 0.66);
+  color: #ffeab3;
+}
+.dd-card--dinos .card-origin-strip {
+  background: rgba(5, 38, 16, 0.66);
+  color: #f4ffc9;
+}
+.dd-card--board .card-origin-strip {
+  margin-top: 7px;
+  font-size: 0.49rem;
+  letter-spacing: 0.04em;
+  padding: 1.5px 4px;
+}
+.dd-card--preview .card-origin-strip { display: none; }
+
+/* Card Art Window (shared + unit rectangle — 100% unobstructed artwork!) */
 .card-art-window {
   position: relative;
   flex: 1 1 auto;
@@ -1091,14 +1126,15 @@ html, body {
   border-radius: 6px;
   overflow: hidden;
   border: 2px solid var(--ink);
-  margin-top: 8px;
+  margin-top: 1px;
   background: #2b1a10;
 }
+.dd-card--preview .card-art-window { margin-top: 7px; }
 .card-art-img, .card-svg-art {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 25%;
+  object-position: center 22%;
   display: block;
 }
 .card-art-sheen {
@@ -1107,44 +1143,6 @@ html, body {
   background: linear-gradient(125deg, rgba(255, 255, 255, 0.16) 0%, transparent 32%);
   pointer-events: none;
 }
-
-.card-origin-chip {
-  position: absolute;
-  top: 7px;
-  left: 4px;
-  max-width: calc(100% - 36px);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--font-arcade);
-  font-size: 0.42rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-  padding: 1px 4px;
-  border-radius: 5px;
-  background: var(--parchment-light);
-  border: 1.5px solid var(--ink);
-  color: var(--ink);
-}
-.card-hp-chip {
-  position: absolute;
-  top: 7px;
-  right: 4px;
-  font-family: var(--font-arcade);
-  font-size: 0.5rem;
-  font-weight: 700;
-  padding: 1px 4px;
-  border-radius: 5px;
-  background: #241208;
-  border: 1.5px solid #ffd454;
-  color: #fff8e6;
-}
-.card-hp-chip.is-dmg { background: #a8141c; border-color: #ff9c8a; }
-.card-hp-chip.is-buff { background: #0f7a34; border-color: #b8ff9e; }
-.dd-card--board .card-origin-chip { font-size: 0.46rem; max-width: calc(100% - 42px); }
-.dd-card--preview .card-origin-chip,
-.dd-card--preview .card-hp-chip { display: none; }
 
 /* Warm Parchment Name Ribbon (Units) */
 .card-name-ribbon {
@@ -1193,11 +1191,42 @@ html, body {
 .dd-card--board .ability-bar-row { min-height: 22px; padding-top: 3px; }
 .dd-card--preview .ability-bar-row { display: none; }
 .card-bottom-spacer {
-  height: 18px;
+  height: 17px;
   flex-shrink: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 1px;
 }
-.dd-card--board .card-bottom-spacer { height: 22px; }
+.dd-card--board .card-bottom-spacer { height: 21px; }
 .dd-card--preview .card-bottom-spacer { height: 14px; }
+
+/* Clear Max HP indicator nestled cleanly between bottom ATK & HP orbs (played units only) */
+.card-maxhp-pill {
+  font-family: var(--font-arcade);
+  font-size: 0.48rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: rgba(34, 15, 6, 0.88);
+  border: 1.5px solid rgba(255, 220, 120, 0.72);
+  color: #fff7d6;
+  white-space: nowrap;
+  z-index: 9;
+}
+.card-maxhp-pill.is-dmg {
+  background: #9e141c;
+  border-color: #ffaba0;
+  color: #fff;
+}
+.card-maxhp-pill.is-buff {
+  background: #0d7a32;
+  border-color: #b8ff9e;
+  color: #fff;
+}
+.dd-card--preview .card-maxhp-pill { display: none; }
 
 /* Distinct Arched Spell Card Overrides */
 .dd-card--spell {
@@ -1255,7 +1284,7 @@ html, body {
 }
 .card-spell-effect-box {
   margin-top: 1px;
-  padding: 3px 4px;
+  padding: 2px 2px;
   border-radius: 8px;
   background: #fff8e3;
   border: 2px solid var(--ink);
@@ -1305,16 +1334,16 @@ html, body {
 }
 .card-spell-effect--buff_hp .spell-effect-value,
 .card-spell-effect--shield_heal .spell-effect-value,
-.card-spell-effect--cleanse_heal .spell-effect-value { color: #0e7d36; font-size: 0.45rem; }
+.card-spell-effect--cleanse_heal .spell-effect-value { color: #0e7d36; font-size: 0.48rem; }
 .card-spell-effect--buff_hp .spell-effect-value { font-size: 0.68rem; }
 .card-spell-effect--buff_atk .spell-effect-value { color: #c45e00; font-size: 0.68rem; }
-.card-spell-effect--atk_and_face .spell-effect-value { color: #b84b00; font-size: 0.44rem; }
+.card-spell-effect--atk_and_face .spell-effect-value { color: #b84b00; font-size: 0.47rem; }
 .card-spell-effect--damage_enemy .spell-effect-value,
 .card-spell-effect--burn_both .spell-effect-value,
-.card-spell-effect--dmg_and_buff .spell-effect-value { color: #b8141c; font-size: 0.44rem; }
-.card-spell-effect--tide_strike .spell-effect-value { color: #a81224; font-size: 0.43rem; }
-.card-spell-effect--grant_swift .spell-effect-value { color: #086e50; font-size: 0.45rem; }
-.card-spell-effect--buff_both_or_heal .spell-effect-value { color: #8c4d00; font-size: 0.46rem; }
+.card-spell-effect--dmg_and_buff .spell-effect-value { color: #b8141c; font-size: 0.47rem; }
+.card-spell-effect--tide_strike .spell-effect-value { color: #a81224; font-size: 0.46rem; }
+.card-spell-effect--grant_swift .spell-effect-value { color: #086e50; font-size: 0.48rem; }
+.card-spell-effect--buff_both_or_heal .spell-effect-value { color: #8c4d00; font-size: 0.49rem; }
 .spell-effect-target {
   font-size: 0.45rem;
   font-weight: 900;
@@ -1949,10 +1978,13 @@ html, body {
   .battle-lane--rival { padding: 10px 12px 12px; }
   .battle-lane--player { padding: 12px 12px 10px; }
   .lane-slot, .dd-card--board { width: 100px; height: 132px; }
+  .dd-card--board .card-origin-strip { font-size: 0.4rem; letter-spacing: 0.01em; margin-top: 6px; padding: 1px 2px; }
+  .dd-card--board .card-maxhp-pill { font-size: 0.4rem; padding: 1px 3px; }
   .dd-card--board .card-stat-badge { width: 28px; height: 28px; }
   .dd-card--board .stat-num { font-size: 0.92rem; }
   .hand-tray { height: 148px; padding-top: 8px; }
   .dd-card--hand { width: 96px; height: 134px; }
+  .dd-card--hand .card-origin-strip { font-size: 0.37rem; letter-spacing: 0.01em; margin-top: 5px; }
 }
 
 /* ================= Title Actions & Scrollable Wood Panel ================= */

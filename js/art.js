@@ -434,11 +434,10 @@
               ${renderEvoPips(level)}
               <span class="card-level-pill">LV.${level}</span>
             </div>
+            <div class="card-origin-strip">${def.origin}</div>
             <div class="card-art-window">
               <img class="card-art-img" src="${stage.art}" alt="${stage.name}" draggable="false" />
               <div class="card-art-sheen"></div>
-              <div class="card-origin-chip">${def.origin}</div>
-              ${unitState ? `<div class="card-hp-chip ${hpDamaged ? 'is-dmg' : hpBuffed ? 'is-buff' : ''}">${hp}/${maxHp}</div>` : ''}
             </div>
             <div class="card-name-ribbon">
               <span class="card-name-text">${stage.name}</span>
@@ -449,7 +448,9 @@
                 <span>${abilLabel}</span>
               </span>
             </div>
-            <div class="card-bottom-spacer"></div>
+            <div class="card-bottom-spacer">
+              ${unitState ? `<span class="card-maxhp-pill ${hpDamaged ? 'is-dmg' : hpBuffed ? 'is-buff' : ''}" title="Health: ${hp} of ${maxHp} Max HP">MAX ${maxHp}</span>` : ''}
+            </div>
           </div>
         </div>
         ${getEvoFrameDecorSVG(faction, level)}
