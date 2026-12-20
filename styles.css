@@ -272,9 +272,10 @@ html, body {
   height: 44px;
   flex-shrink: 0;
   border-radius: 50%;
-  padding: 3px;
-  display: grid;
-  place-items: center;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border: 3px solid var(--ink);
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.42), inset 0 2px 0 rgba(255, 255, 255, 0.55);
 }
@@ -285,11 +286,12 @@ html, body {
   background: linear-gradient(180deg, #f2f074, #28cf58 60%, #0e7030);
 }
 .avatar-ring svg, .avatar-ring .crest-img {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
+  margin-top: 1px;
   object-fit: contain;
   display: block;
-  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.45));
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.42));
 }
 .avatar-ring.is-hit {
   animation: avatarHit 0.42s ease;
@@ -351,7 +353,7 @@ html, body {
   color: var(--ink);
   box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
 }
-.chip-icon { display: inline-flex; width: 11px; height: 11px; color: #7a441f; }
+.chip-icon { display: inline-flex; align-items: center; justify-content: center; width: 11px; height: 11px; color: #7a441f; flex-shrink: 0; }
 .chip-icon svg { width: 100%; height: 100%; }
 
 .hp-bar-wrap {
@@ -399,8 +401,9 @@ html, body {
   border-radius: 50%;
   background: linear-gradient(180deg, #ff6b54, #c91822);
   border: 2.5px solid var(--ink);
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.5);
   flex-shrink: 0;
 }
@@ -413,7 +416,8 @@ html, body {
   font-weight: 700;
   color: #fff;
   line-height: 1;
-  text-shadow: 0 2px 0 var(--ink), 1px 0 0 var(--ink), -1px 0 0 var(--ink);
+  transform: translateY(-0.5px);
+  text-shadow: 0 1.5px 0 var(--ink), 1px 0 0 var(--ink), -1px 0 0 var(--ink), 0 -1px 0 var(--ink);
 }
 
 .rival-hand-strip {
@@ -423,8 +427,8 @@ html, body {
   flex-shrink: 0;
 }
 .dd-card-back {
-  width: 17px;
-  height: 24px;
+  width: 18px;
+  height: 25px;
   border-radius: 4px;
   margin-left: -7px;
   padding: 1.5px;
@@ -439,12 +443,22 @@ html, body {
 .card-back-inner {
   width: 100%;
   height: 100%;
-  border-radius: 3px;
-  border: 1.5px solid rgba(255, 240, 160, 0.75);
-  display: grid;
-  place-items: center;
+  border-radius: 2.5px;
+  border: 1px solid rgba(255, 240, 160, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
 }
-.card-back-crest svg, .card-back-crest .crest-img { width: 13px; height: 13px; object-fit: contain; display: block; }
+.card-back-crest {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px;
+}
+.card-back-crest svg, .card-back-crest .crest-img { width: 100%; height: 100%; object-fit: contain; display: block; }
 
 /* Tactile Brass Utility Icon Buttons */
 .top-actions {
@@ -460,10 +474,11 @@ html, body {
   border: 2.5px solid var(--ink);
   background: linear-gradient(180deg, #ffe066, #f09f22);
   color: var(--ink);
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
-  padding: 6px;
+  padding: 5.5px;
   box-shadow: 0 3px 0 #7a3c06, inset 0 2px 0 rgba(255, 255, 255, 0.65);
   transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
@@ -720,7 +735,7 @@ html, body {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: clamp(6px, 2.2vw, 12px);
+  gap: clamp(7px, 2.4vw, 13px);
   width: 100%;
   height: 100%;
   padding-bottom: 4px;
@@ -734,9 +749,9 @@ html, body {
   cursor: pointer;
   touch-action: none;
 }
-.hand-slot:nth-child(1) { transform: rotate(-3deg) translateY(3px); }
+.hand-slot:nth-child(1) { transform: rotate(-2deg) translateY(3px); }
 .hand-slot:nth-child(2) { transform: rotate(0deg) translateY(-3px); z-index: 2; }
-.hand-slot:nth-child(3) { transform: rotate(3deg) translateY(3px); }
+.hand-slot:nth-child(3) { transform: rotate(2deg) translateY(3px); }
 
 .hand-slot:hover:not(.is-locked):not(.is-disabled) {
   transform: translateY(-10px) scale(1.05) rotate(0deg);
@@ -1336,12 +1351,12 @@ html, body {
 .dd-card--preview .card-spell-effect-box { min-height: 26px; padding: 2px; }
 .dd-card--preview .spell-effect-target { font-size: 0.39rem; }
 
-/* Vivid Chunky Stat Medallions (ATK & HP) */
+/* Vivid Chunky Stat Medallions (ATK & HP) — crisp outer-rim icon cleanly ABOVE number! */
 .card-stat-badge {
   position: absolute;
-  bottom: -5px;
-  width: 28px;
-  height: 28px;
+  bottom: -6px;
+  width: 29px;
+  height: 29px;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -1350,18 +1365,18 @@ html, body {
   border: 2.5px solid var(--ink);
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.55);
 }
-.dd-card--board .card-stat-badge { width: 33px; height: 33px; bottom: -6px; border-width: 2.5px; }
+.dd-card--board .card-stat-badge { width: 35px; height: 35px; bottom: -7px; border-width: 2.5px; }
 .dd-card--preview .card-stat-badge { width: 24px; height: 24px; bottom: -4px; border-width: 2px; }
 
 .card-stat-atk {
-  left: -5px;
+  left: -4px;
   background: linear-gradient(180deg, #ffe359, #f2820c);
 }
 .dd-card--board .card-stat-atk { left: -6px; }
 .dd-card--preview .card-stat-atk { left: -3px; }
 
 .card-stat-hp {
-  right: -5px;
+  right: -4px;
   background: linear-gradient(180deg, #ff6654, #c91420);
 }
 .dd-card--board .card-stat-hp { right: -6px; }
@@ -1376,28 +1391,37 @@ html, body {
 
 .stat-icon {
   position: absolute;
-  width: 11px;
-  height: 11px;
-  top: -6px;
+  width: 10px;
+  height: 10px;
+  top: -8px;
   left: 50%;
   transform: translateX(-50%);
   color: #fff;
-  filter: drop-shadow(0 1.5px 0 var(--ink));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  filter:
+    drop-shadow(0 1px 0 var(--ink))
+    drop-shadow(1px 0 0 var(--ink))
+    drop-shadow(-1px 0 0 var(--ink))
+    drop-shadow(0 -1px 0 var(--ink));
 }
-.dd-card--board .stat-icon { width: 13px; height: 13px; top: -7px; }
+.dd-card--board .stat-icon { width: 12px; height: 12px; top: -10px; }
 .dd-card--preview .stat-icon { display: none; }
-.stat-icon svg { width: 100%; height: 100%; }
+.stat-icon svg { width: 100%; height: 100%; display: block; }
 
 .stat-num {
   font-family: var(--font-arcade);
-  font-size: 1rem;
+  font-size: 0.9rem;
   font-weight: 700;
   color: #fff;
   line-height: 1;
-  text-shadow: 0 2px 0 var(--ink), 1px 0 0 var(--ink), -1px 0 0 var(--ink), 0 -1px 0 var(--ink);
+  transform: translateY(0.5px);
+  text-shadow: 0 1.5px 0 var(--ink), 1px 0 0 var(--ink), -1px 0 0 var(--ink), 0 -1px 0 var(--ink);
 }
-.dd-card--board .stat-num { font-size: 1.28rem; }
-.dd-card--preview .stat-num { font-size: 0.72rem; }
+.dd-card--board .stat-num { font-size: 1.12rem; }
+.dd-card--preview .stat-num { font-size: 0.72rem; transform: none; }
 
 /* Action Tag Pill above Hand Card */
 .card-action-tag {
@@ -1711,8 +1735,10 @@ html, body {
   flex-shrink: 0;
   border-radius: 50%;
   border: 2px solid var(--ink);
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
   font-family: var(--font-arcade);
   font-size: 0.68rem;
   font-weight: 700;
@@ -1876,7 +1902,7 @@ html, body {
   white-space: nowrap;
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
 }
-.ability-icon { display: inline-flex; width: 8px; height: 8px; flex-shrink: 0; }
+.ability-icon { display: inline-flex; align-items: center; justify-content: center; width: 8px; height: 8px; flex-shrink: 0; }
 .ability-icon svg { width: 100%; height: 100%; }
 .ability-chip--scorch { background: #ff9c33; color: var(--ink); }
 .ability-chip--crush { background: #ff5436; color: #fff; }
@@ -1960,7 +1986,10 @@ html, body {
   .dd-card--board .ability-bar-row { min-height: 15px; padding: 0 18px; }
   .dd-card--board .ability-chip { font-size: 0.42rem; padding: 1px 4px; }
   .dd-card--board .card-stat-badge { width: 27px; height: 27px; }
-  .dd-card--board .stat-num { font-size: 0.9rem; }
+  .dd-card--board .stat-num { font-size: 0.86rem; }
+  .dd-card--board .stat-icon { width: 9px; height: 9px; top: -8px; }
+  .dd-card--hand .stat-num { font-size: 0.8rem; }
+  .dd-card--hand .stat-icon { width: 8.5px; height: 8.5px; top: -7px; }
   .hand-tray { height: 148px; padding-top: 8px; }
   .dd-card--hand { width: 96px; height: 134px; }
   .dd-card--hand .card-origin-strip { font-size: 0.36rem; letter-spacing: 0.01em; margin-top: 4px; }
@@ -2494,9 +2523,11 @@ html, body {
   font-size: 0.95rem;
   font-weight: 700;
   line-height: 1;
+  padding: 0 0 1.5px;
   cursor: pointer;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   box-shadow: 0 2px 0 rgba(38, 18, 8, 0.35);
 }
 .qty-btn--add {
