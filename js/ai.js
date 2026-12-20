@@ -37,11 +37,11 @@
           aiUnit.level += 1;
           aiUnit.atk = Math.max(0, aiUnit.atk + (nextStage.atk - curStage.atk));
           aiUnit.maxHp += (nextStage.hp - curStage.hp);
-          aiUnit.hp += (nextStage.hp - curStage.hp);
+          aiUnit.hp = Math.min(aiUnit.maxHp, aiUnit.hp + (nextStage.hp - curStage.hp) + Data.EVO_HEAL);
         } else {
           aiUnit.atk += Data.OVERCHARGE_ATK;
           aiUnit.maxHp += Data.OVERCHARGE_HP;
-          aiUnit.hp += Data.OVERCHARGE_HP;
+          aiUnit.hp = Math.min(aiUnit.maxHp, aiUnit.hp + Data.OVERCHARGE_HP + Data.EVO_HEAL);
         }
       } else {
         replacedOld = Boolean(aiUnit);

@@ -42,9 +42,12 @@
     centerCallout: document.getElementById('centerCallout'),
 
     btnDeck: document.getElementById('btnDeck'),
+    deckBtnIcon: document.getElementById('deckBtnIcon'),
     btnMute: document.getElementById('btnMute'),
     btnHome: document.getElementById('btnHome'),
     btnCloseDeck: document.getElementById('btnCloseDeck'),
+    tabDeck: document.getElementById('tabDeck'),
+    tabRules: document.getElementById('tabRules'),
 
     titleOverlay: document.getElementById('titleOverlay'),
     titleDinoCrest: document.getElementById('titleDinoCrest'),
@@ -64,6 +67,7 @@
     deckModalTitle: document.getElementById('deckModalTitle'),
     deckModalSub: document.getElementById('deckModalSub'),
     deckModalBody: document.getElementById('deckModalBody'),
+    rulesModalBody: document.getElementById('rulesModalBody'),
 
     dragGhostLayer: document.getElementById('dragGhostLayer')
   };
@@ -95,7 +99,7 @@
     dom.titleDragonCrest.innerHTML = Art.ICONS.dragonCrest;
     dom.rivalDeckIcon.innerHTML = Art.ICONS.deck;
     dom.playerDeckIcon.innerHTML = Art.ICONS.deck;
-    dom.btnDeck.innerHTML = Art.ICONS.deck;
+    dom.deckBtnIcon.innerHTML = Art.ICONS.deck;
     dom.btnHome.innerHTML = Art.ICONS.home;
     dom.btnCloseDeck.innerHTML = Art.ICONS.close;
     updateMuteIcon();
@@ -275,7 +279,7 @@
         const dHp = nextStage.hp - curStage.hp;
         return {
           previewLevel: fighter.unit.level + 1,
-          tagText: `Evolve +${dAtk}/+${dHp}`,
+          tagText: `Evolve +${dAtk}/+${dHp + Data.EVO_HEAL}`,
           tagKind: 'evolve',
           playable: true
         };
@@ -833,14 +837,14 @@
           actor.unit.level += 1;
           actor.unit.atk = Math.max(0, actor.unit.atk + dAtk);
           actor.unit.maxHp += dHp;
-          actor.unit.hp += dHp;
+          actor.unit.hp = Math.min(actor.unit.maxHp, actor.unit.hp + dHp + Data.EVO_HEAL);
           if (side === 'player') state.stats.evolutions += 1;
 
           renderLane(side === 'player' ? 'player' : 'rival');
           Audio.SFX.evolve(actor.unit.level);
           pulseAnim(actorSlot, 'anim-evolve', 740);
           spawnSparks(actorSlot, ['#fff4b0', '#ffc93b', ...factionColors], 20);
-          spawnFloatNumber(actorSlot, `+${dAtk}/+${dHp}`, 'buff', -24);
+          spawnFloatNumber(actorSlot, `+${dAtk}/+${dHp} • +${Data.EVO_HEAL} HP`, 'buff', -24);
           showCallout(`EVOLVE: ${nextStage.name}!`, actor.faction === 'dragons' ? 'red' : 'green');
           actor.discard.push(cardId);
           renderHud();
@@ -849,10 +853,10 @@
           return;
         }
 
-        // Level 3 Apex Surge
+        // Level 3 Apex Surge (+2/+2 + evo heal!)
         actor.unit.atk += Data.OVERCHARGE_ATK;
         actor.unit.maxHp += Data.OVERCHARGE_HP;
-        actor.unit.hp += Data.OVERCHARGE_HP;
+        actor.unit.hp = Math.min(actor.unit.maxHp, actor.unit.hp + Data.OVERCHARGE_HP + Data.EVO_HEAL);
         renderLane(side === 'player' ? 'player' : 'rival');
         Audio.SFX.evolve(3);
         pulseAnim(actorSlot, 'anim-evolve', 640);
@@ -1127,6 +1131,43 @@
   }
 
   /* ==================== Deck & Evolution Codex Modal ==================== */
+  function setModalTab(tab) {
+    const isDeck = tab === 'deck';
+    dom.tabDeck.classList.toggle('is-active', isDeck);
+    dom.tabRules.classList.toggle('is-active', !isDeck);
+    dom.tabDeck.setAttribute('aria-selected', String(isDeck));
+    dom.tabRules.setAttribute('aria-selected', String(!isDeck));
+    dom.deckModalBody.classList.toggle('hidden', !isDeck);
+    dom.rulesModalBody.classList.toggle('hidden', isDeck);
+  }
+
+  function renderRulesTab() {
+    dom.rulesModalBody.innerHTML = `
+      <div class="rules-card">
+        <h4>Turn Order &amp; 8-Round Clock</h4>
+        <p>Play <strong>1 of 3 cards</strong> to end your turn; first player alternates each round. After both play, units clash simultaneously. If no one hits 0 HP by the end of <strong>Round ${Data.MAX_ROUNDS}</strong>, the higher HP player wins!</p>
+      </div>
+      <div class="rules-card">
+        <h4>Evolution (Lv.1 → Lv.2 → Lv.3)</h4>
+        <p>Play the same unit type to evolve it into a stronger stage with epic new art &amp; frames. Evolving grants the stat jump <strong>plus +${Data.EVO_HEAL} bonus HP heal</strong> (remaining wounds stay). Lv.3 duplicates trigger <strong>Apex +${Data.OVERCHARGE_ATK}/+${Data.OVERCHARGE_HP}</strong>.</p>
+      </div>
+      <div class="rules-card">
+        <h4>Combat, Excess &amp; Resolve</h4>
+        <p>Extra damage beyond an opposing unit's HP hurts the rival player. Every <strong>${Data.RESOLVE_STEP_HP} HP lost</strong> gives freshly summoned units <strong>+1/+1 Resolve</strong> (max +${Data.MAX_RESOLVE_BONUS}/+${Data.MAX_RESOLVE_BONUS}).</p>
+      </div>
+      <div class="rules-card">
+        <h4>Unit Abilities</h4>
+        <div class="abil-glossary">
+          <div class="abil-gloss-row"><span class="ability-chip ability-chip--scorch"><span class="ability-icon">${Art.ICONS.flame}</span>Scorch</span><span>On play/evolve, deals damage to the enemy unit.</span></div>
+          <div class="abil-gloss-row"><span class="ability-chip ability-chip--crush"><span class="ability-icon">${Art.ICONS.bolt}</span>Crush</span><span>Clashing into a unit deals bonus damage to rival HP.</span></div>
+          <div class="abil-gloss-row"><span class="ability-chip ability-chip--armor"><span class="ability-icon">${Art.ICONS.shield}</span>Armor</span><span>Reduces hit damage from combat &amp; spells (min 1).</span></div>
+          <div class="abil-gloss-row"><span class="ability-chip ability-chip--mend"><span class="ability-icon">${Art.ICONS.heart}</span>Mend</span><span>Heals your player HP after surviving each round.</span></div>
+          <div class="abil-gloss-row"><span class="ability-chip ability-chip--stoke"><span class="ability-icon">${Art.ICONS.upArrow}</span>Stoke / Grow</span><span>Starts low ATK, gains Attack every round in play.</span></div>
+        </div>
+      </div>
+    `;
+  }
+
   function openDeckModal() {
     const deckId = state ? state.player.deckId : chosenDeckId;
     const deck = Data.getDeck(deckId);
@@ -1134,16 +1175,25 @@
     const lines = Data.getDeckUniqueUnits(deckId);
     const spells = Data.getDeckUniqueSpells(deckId);
 
-    dom.deckModalTitle.textContent = `${deck.name} (${deck.style})`;
-    dom.deckModalSub.textContent = `${meta.name} • ${deck.cards.length} cards • ${deck.tagline}`;
-    dom.deckModalBody.innerHTML = '';
+    dom.deckModalTitle.textContent = deck.name;
+    dom.deckModalSub.textContent = `${meta.name} • ${deck.style} • ${deck.tagline}`;
+    dom.deckModalBody.innerHTML = `
+      <div class="deck-summary-pills">
+        <span class="sum-pill">${deck.cards.length} Cards</span>
+        <span class="sum-pill">8 Units (4× each)</span>
+        <span class="sum-pill">6 Spells (2× each)</span>
+        <span class="sum-pill">${Data.MAX_ROUNDS} Rounds Max</span>
+      </div>
+    `;
 
     lines.forEach((line) => {
       const section = document.createElement('div');
-      const abilText = Data.getUnitAbilityDesc(line.id, 1);
+      const v1 = line.stages[0].abilityVal;
+      const v2 = line.stages[1].abilityVal;
+      const v3 = line.stages[2].abilityVal;
       section.innerHTML = `
-        <h4 class="evo-group-title"><span>${line.origin} • ${line.archetype}</span><span>×4</span></h4>
-        <p class="evo-abil-note">${abilText}</p>
+        <h4 class="evo-group-title"><span>${line.origin} • ${line.archetype}</span><span>×4 in deck</span></h4>
+        <p class="evo-abil-note">${Data.ABILITIES[line.ability].desc(`${v1}/${v2}/${v3}`)}</p>
       `;
       const row = document.createElement('div');
       row.className = 'evo-row';
@@ -1176,6 +1226,8 @@
     spellSection.appendChild(spellRow);
     dom.deckModalBody.appendChild(spellSection);
 
+    renderRulesTab();
+    setModalTab('deck');
     dom.deckOverlay.classList.remove('hidden');
   }
 
@@ -1209,6 +1261,8 @@
       if (!Audio.isMuted()) Audio.SFX.select();
     });
     dom.btnDeck.addEventListener('click', openDeckModal);
+    dom.tabDeck.addEventListener('click', () => setModalTab('deck'));
+    dom.tabRules.addEventListener('click', () => setModalTab('rules'));
     dom.btnCloseDeck.addEventListener('click', () => dom.deckOverlay.classList.add('hidden'));
     dom.deckOverlay.addEventListener('click', (e) => {
       if (e.target === dom.deckOverlay) dom.deckOverlay.classList.add('hidden');

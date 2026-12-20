@@ -421,12 +421,12 @@ html, body {
   flex-shrink: 0;
 }
 .dd-card-back {
-  width: 21px;
-  height: 30px;
-  border-radius: 5px;
+  width: 17px;
+  height: 24px;
+  border-radius: 4px;
   margin-left: -7px;
-  padding: 2px;
-  border: 2px solid var(--ink);
+  padding: 1.5px;
+  border: 1.5px solid var(--ink);
   box-shadow: 0 2px 0 rgba(0, 0, 0, 0.42);
 }
 .dd-card-back:first-child { margin-left: 0; transform: rotate(-9deg); }
@@ -469,6 +469,28 @@ html, body {
 .icon-btn:active {
   transform: translateY(2px);
   box-shadow: 0 1px 0 #7a3c06, inset 0 2px 0 rgba(255, 255, 255, 0.55);
+}
+.icon-btn--deck {
+  width: auto;
+  padding: 0 7px;
+  gap: 3px;
+  display: inline-flex;
+  align-items: center;
+  background: linear-gradient(180deg, #ffe875, #f59f18);
+}
+.deck-btn-icon {
+  display: inline-flex;
+  width: 13px;
+  height: 13px;
+}
+.deck-btn-icon svg { width: 100%; height: 100%; }
+.deck-btn-label {
+  font-family: var(--font-arcade);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  line-height: 1;
 }
 .icon-btn--close {
   background: linear-gradient(180deg, #ff6b4a, #cc2222);
@@ -743,8 +765,8 @@ html, body {
   height: clamp(176px, 23.6dvh, 222px);
 }
 .dd-card--preview {
-  width: clamp(78px, 22.8vw, 92px);
-  height: clamp(114px, 32vw, 132px);
+  width: clamp(74px, 21.4vw, 86px);
+  height: clamp(110px, 31vw, 126px);
 }
 
 .card-outer-bevel {
@@ -759,30 +781,221 @@ html, body {
     inset 0 2px 0 rgba(255, 255, 255, 0.52);
 }
 
-/* Vivid Dragon Red Frame Progression */
+/* ================= EPIC LV.2 & LV.3 FRAME PROGRESSION ================= */
+/* Level 2: Forged double-bevel + winged side ridges + sweeping metallic glint */
+.dd-card--unit.dd-card--lv2 .card-outer-bevel {
+  padding: 5px;
+  border-width: 3px;
+  border-color: #261208;
+  position: relative;
+}
+.dd-card--dragons.dd-card--lv2 .card-outer-bevel {
+  background: linear-gradient(145deg, #fff099 0%, #ff7024 32%, #d91620 68%, #ffd24d 100%);
+  box-shadow: 0 6px 0 #4d0d08, 0 0 18px rgba(255, 196, 56, 0.78), inset 0 2px 0 rgba(255, 255, 255, 0.78);
+}
+.dd-card--dinos.dd-card--lv2 .card-outer-bevel {
+  background: linear-gradient(145deg, #ffff9e 0%, #4be86b 32%, #0e7d36 68%, #e8e04d 100%);
+  box-shadow: 0 6px 0 #073818, 0 0 18px rgba(176, 245, 92, 0.75), inset 0 2px 0 rgba(255, 255, 255, 0.78);
+}
+.dd-card--unit.dd-card--lv2 .card-top-crown {
+  background: linear-gradient(180deg, #fff7c2, #ffc847);
+  padding: 2px 9px;
+}
+
+/* Level 3: Full Legendary Sovereign Frame — Crown + Wings + Corner Gems + Molten Halo */
+.dd-card--unit.dd-card--lv3 .card-outer-bevel {
+  padding: 5.5px;
+  border-width: 3px;
+  border-color: #361905;
+}
+.dd-card--dragons.dd-card--lv3 .card-outer-bevel {
+  background: linear-gradient(125deg, #fff9c4 0%, #ffaa1f 22%, #ff3d1f 48%, #ffe866 72%, #b8101c 92%, #fff5a8 100%);
+  background-size: 220% 220%;
+  box-shadow: 0 7px 0 #470a08, 0 0 26px rgba(255, 200, 46, 0.96), 0 0 10px rgba(255, 78, 34, 0.85), inset 0 2px 0 rgba(255, 255, 255, 0.92);
+  animation: legendBorderFlow 3.2s ease-in-out infinite alternate;
+}
+.dd-card--dinos.dd-card--lv3 .card-outer-bevel {
+  background: linear-gradient(125deg, #ffffcc 0%, #f0e34d 22%, #24cf55 48%, #f5ff99 72%, #0c6e2c 92%, #faffb8 100%);
+  background-size: 220% 220%;
+  box-shadow: 0 7px 0 #052e12, 0 0 26px rgba(242, 240, 88, 0.95), 0 0 10px rgba(56, 224, 102, 0.85), inset 0 2px 0 rgba(255, 255, 255, 0.92);
+  animation: legendBorderFlow 3.2s ease-in-out infinite alternate;
+}
+@keyframes legendBorderFlow {
+  0% { background-position: 0% 20%; }
+  100% { background-position: 100% 80%; }
+}
+.dd-card--unit.dd-card--lv3 .card-name-ribbon {
+  background: linear-gradient(180deg, #fffce0, #ffd44d);
+  box-shadow: 0 2px 0 #593008, 0 0 8px rgba(255, 220, 84, 0.65);
+}
+.dd-card--unit.dd-card--lv3 .card-stat-badge {
+  box-shadow: 0 3px 0 var(--ink), 0 0 0 2px #ffe466, inset 0 2px 0 rgba(255, 255, 255, 0.72);
+}
+
+/* Sculpted side wings & legendary crown + gems */
+.evo-wing {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-52%);
+  width: 11px;
+  height: 38px;
+  z-index: 4;
+  pointer-events: none;
+}
+.evo-wing--l { left: -8px; }
+.evo-wing--r { right: -8px; transform: translateY(-52%) scaleX(-1); }
+.evo-wing--lg { width: 15px; height: 52px; }
+.evo-wing--lg.evo-wing--l { left: -11px; }
+.evo-wing--lg.evo-wing--r { right: -11px; }
+.dd-card--dragons .evo-wing { color: #ffba33; filter: drop-shadow(0 2px 0 rgba(56, 8, 8, 0.55)); }
+.dd-card--dinos .evo-wing { color: #e8e658; filter: drop-shadow(0 2px 0 rgba(8, 48, 22, 0.55)); }
+
+.evo-legend-crown {
+  position: absolute;
+  top: -19px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 72%;
+  height: 20px;
+  z-index: 7;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.45));
+}
+.dd-card--board .evo-legend-crown { top: -22px; width: 74%; height: 24px; }
+.dd-card--hand .evo-legend-crown { top: -15px; height: 17px; }
+.dd-card--preview .evo-legend-crown { top: -12px; width: 68%; height: 13px; }
+.dd-card--preview .evo-wing { width: 7px; height: 26px; }
+.dd-card--preview .evo-wing--l { left: -5px; }
+.dd-card--preview .evo-wing--r { right: -5px; }
+.dd-card--preview .evo-wing--lg { width: 9px; height: 34px; }
+.dd-card--preview .evo-wing--lg.evo-wing--l { left: -6px; }
+.dd-card--preview .evo-wing--lg.evo-wing--r { right: -6px; }
+
+.evo-gem {
+  position: absolute;
+  top: -4px;
+  width: 11px;
+  height: 11px;
+  transform: rotate(45deg);
+  border: 2px solid #261208;
+  z-index: 10;
+  pointer-events: none;
+}
+.evo-gem--tl { left: -4px; }
+.evo-gem--tr { right: -4px; }
+.dd-card--dragons .evo-gem { background: linear-gradient(135deg, #fff6b8, #ff4526); box-shadow: 0 0 8px #ffae33; }
+.dd-card--dinos .evo-gem { background: linear-gradient(135deg, #ffffcc, #31e062); box-shadow: 0 0 8px #e8f056; }
+.dd-card--preview .evo-gem { width: 7px; height: 7px; top: -2px; }
+.dd-card--preview .evo-gem--tl { left: -2px; }
+.dd-card--preview .evo-gem--tr { right: -2px; }
+
+/* Animated sheen glint inside art window on Lv.2 & Lv.3 */
+.dd-card--unit.dd-card--lv2 .card-art-sheen::after,
+.dd-card--unit.dd-card--lv3 .card-art-sheen::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  left: -80%;
+  width: 45%;
+  height: 140%;
+  transform: rotate(22deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 252, 210, 0.45), transparent);
+  animation: cardSheenSweep 3.4s ease-in-out infinite;
+}
+.dd-card--unit.dd-card--lv3 .card-art-sheen::after {
+  animation-duration: 2.3s;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 230, 0.6), transparent);
+}
+@keyframes cardSheenSweep {
+  0% { left: -80%; }
+  45%, 100% { left: 150%; }
+}
+
+/* ================= Modal Tabs & How-To-Play Guide ================= */
+.modal-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+.modal-tab {
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 2.5px solid var(--ink);
+  background: #e6cb91;
+  color: #593314;
+  font-family: var(--font-arcade);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+}
+.modal-tab.is-active {
+  background: linear-gradient(180deg, #ffe875, #f59f18);
+  color: var(--ink);
+  box-shadow: 0 2px 0 #7a3606;
+}
+.deck-summary-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.sum-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fff9e8;
+  border: 1.5px solid #a87b3e;
+  font-family: var(--font-arcade);
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: #4f2a10;
+}
+.rules-card {
+  background: #fff9e8;
+  border: 2px solid #b58c4b;
+  border-radius: 12px;
+  padding: 9px 10px;
+  display: grid;
+  gap: 4px;
+}
+.rules-card h4 {
+  margin: 0;
+  font-family: var(--font-arcade);
+  font-size: 0.76rem;
+  color: #7a3606;
+}
+.rules-card p {
+  margin: 0;
+  font-size: 0.68rem;
+  line-height: 1.3;
+  color: #3d210f;
+}
+.abil-glossary {
+  display: grid;
+  gap: 6px;
+}
+.abil-gloss-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.66rem;
+  line-height: 1.2;
+  color: #3d210f;
+}
+.abil-gloss-row .ability-chip {
+  flex-shrink: 0;
+  font-size: 0.56rem;
+  padding: 2px 7px;
+}
+.abil-gloss-row .ability-icon { width: 10px; height: 10px; }
+
+/* Vivid Dragon Red & Dino Green Base Frame (Lv.1) */
 .dd-card--dragons .card-outer-bevel {
   background: linear-gradient(160deg, #ff7a33 0%, #e01f26 42%, #9e0e18 100%);
 }
-.dd-card--dragons.dd-card--lv2 .card-outer-bevel {
-  background: linear-gradient(145deg, #ffe066 0%, #ff5a1f 35%, #d91620 75%, #ffc936 100%);
-  box-shadow: 0 5px 0 #5c1a08, 0 0 12px rgba(255, 198, 54, 0.65), inset 0 2px 0 rgba(255, 255, 255, 0.65);
-}
-.dd-card--dragons.dd-card--lv3 .card-outer-bevel {
-  background: linear-gradient(135deg, #fff48f 0%, #ff6a1f 28%, #ffe14d 54%, #cc1420 82%, #ffdd57 100%);
-  box-shadow: 0 6px 0 #521406, 0 0 18px rgba(255, 220, 64, 0.9), inset 0 2px 0 rgba(255, 255, 255, 0.8);
-}
-
-/* Vivid Dinosaur Green Frame Progression */
 .dd-card--dinos .card-outer-bevel {
   background: linear-gradient(160deg, #7ef051 0%, #1ea846 42%, #0c692c 100%);
-}
-.dd-card--dinos.dd-card--lv2 .card-outer-bevel {
-  background: linear-gradient(145deg, #f5f062 0%, #34db5e 35%, #118c3b 75%, #e8e04d 100%);
-  box-shadow: 0 5px 0 #073818, 0 0 12px rgba(224, 240, 82, 0.6), inset 0 2px 0 rgba(255, 255, 255, 0.65);
-}
-.dd-card--dinos.dd-card--lv3 .card-outer-bevel {
-  background: linear-gradient(135deg, #fff799 0%, #34e063 28%, #f5ea56 54%, #0f7835 82%, #f0ff73 100%);
-  box-shadow: 0 6px 0 #063014, 0 0 18px rgba(242, 240, 88, 0.88), inset 0 2px 0 rgba(255, 255, 255, 0.8);
 }
 
 .dd-card.is-disabled { filter: grayscale(0.45) brightness(0.8); }
@@ -1523,7 +1736,8 @@ html, body {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 10px 2px 6px;
+  scrollbar-width: thin;
+  padding: 10px 6px 14px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1625,10 +1839,10 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 2px;
-  padding: 0 4px;
+  gap: 4px;
+  padding: 4px 6px 2px;
 }
-.evo-arrow { color: #c45e00; font-weight: 900; font-size: 0.78rem; flex-shrink: 0; }
+.evo-arrow { color: #c45e00; font-weight: 900; font-size: 0.72rem; flex-shrink: 0; margin: 0 2px; }
 .spell-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

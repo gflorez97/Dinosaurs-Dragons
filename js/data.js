@@ -2,12 +2,13 @@
 (function (global) {
   'use strict';
 
-  const STARTING_HP = 24;
+  const STARTING_HP = 22;
   const MAX_ROUNDS = 8; // Defensive decks win by having higher HP when Round 8 ends!
   const HAND_SIZE = 3;
-  const OVERCHARGE_ATK = 1;
+  const EVO_HEAL = 2;
+  const OVERCHARGE_ATK = 2;
   const OVERCHARGE_HP = 2;
-  const RESOLVE_STEP_HP = 9; // Every 9 missing HP grants +1/+1 to freshly summoned units (max +3/+3)
+  const RESOLVE_STEP_HP = 8; // Every 8 missing HP grants +1/+1 to freshly summoned units (max +3/+3)
   const MAX_RESOLVE_BONUS = 3;
 
   const FACTIONS = {
@@ -78,7 +79,7 @@
       stages: [
         { level: 1, name: 'Ash Wyrm', atk: 4, hp: 5, abilityVal: 1, art: 'assets/dragons/euro_1.jpg' },
         { level: 2, name: 'Cinder Drake', atk: 6, hp: 7, abilityVal: 2, art: 'assets/dragons/euro_2.jpg' },
-        { level: 3, name: 'Ignis Sovereign', atk: 8, hp: 9, abilityVal: 2, art: 'assets/dragons/euro_3.jpg' }
+        { level: 3, name: 'Ignis Sovereign', atk: 9, hp: 9, abilityVal: 3, art: 'assets/dragons/euro_3.jpg' }
       ]
     },
     imperial_lung: {
@@ -102,9 +103,9 @@
       archetype: 'Scaling',
       ability: 'stoke',
       stages: [
-        { level: 1, name: 'Ember Larva', atk: 0, hp: 7, abilityVal: 2, art: null, svgArt: 'magma_wyrm_1' },
-        { level: 2, name: 'Magma Coil', atk: 1, hp: 9, abilityVal: 2, art: null, svgArt: 'magma_wyrm_2' },
-        { level: 3, name: 'Solar Leviathan', atk: 3, hp: 11, abilityVal: 3, art: null, svgArt: 'magma_wyrm_3' }
+        { level: 1, name: 'Ember Larva', atk: 0, hp: 6, abilityVal: 2, art: 'assets/dragons/lava_1.jpg' },
+        { level: 2, name: 'Magma Coil', atk: 2, hp: 8, abilityVal: 3, art: 'assets/dragons/lava_2.jpg' },
+        { level: 3, name: 'Solar Leviathan', atk: 4, hp: 10, abilityVal: 3, art: 'assets/dragons/lava_3.jpg' }
       ]
     },
 
@@ -117,9 +118,9 @@
       archetype: 'Aggro',
       ability: 'crush',
       stages: [
-        { level: 1, name: 'Mossy Hatchling', atk: 4, hp: 5, abilityVal: 1, art: 'assets/dinos/trex_1.jpg' },
+        { level: 1, name: 'Mossy Hatchling', atk: 4, hp: 5, abilityVal: 2, art: 'assets/dinos/trex_1.jpg' },
         { level: 2, name: 'Emerald Stalker', atk: 6, hp: 7, abilityVal: 2, art: 'assets/dinos/trex_2.jpg' },
-        { level: 3, name: 'Goliath T-Rex', atk: 8, hp: 9, abilityVal: 2, art: 'assets/dinos/trex_3.jpg' }
+        { level: 3, name: 'Goliath T-Rex', atk: 9, hp: 9, abilityVal: 3, art: 'assets/dinos/trex_3.jpg' }
       ]
     },
     horned_bastion: {
@@ -143,9 +144,9 @@
       archetype: 'Scaling',
       ability: 'grow',
       stages: [
-        { level: 1, name: 'Pebble Ankylo', atk: 0, hp: 7, abilityVal: 2, art: null, svgArt: 'thorn_ankylo_1' },
-        { level: 2, name: 'Moss Shell', atk: 1, hp: 9, abilityVal: 2, art: null, svgArt: 'thorn_ankylo_2' },
-        { level: 3, name: 'Citadel Ankylo', atk: 3, hp: 11, abilityVal: 3, art: null, svgArt: 'thorn_ankylo_3' }
+        { level: 1, name: 'Pebble Ankylo', atk: 0, hp: 6, abilityVal: 2, art: 'assets/dinos/ankylo_1.jpg' },
+        { level: 2, name: 'Moss Shell', atk: 2, hp: 8, abilityVal: 3, art: 'assets/dinos/ankylo_2.jpg' },
+        { level: 3, name: 'Citadel Ankylo', atk: 4, hp: 10, abilityVal: 3, art: 'assets/dinos/ankylo_3.jpg' }
       ]
     }
   };
@@ -171,9 +172,9 @@
       type: 'spell',
       name: 'Crimson Fury',
       effectType: 'buff_atk',
-      value: 2,
-      shortEffect: '+2 ATK',
-      desc: 'Give your active unit +2 Power.',
+      value: 3,
+      shortEffect: '+3 ATK',
+      desc: 'Give your active unit +3 Power.',
       target: 'ally_unit',
       svgArt: 'crimson_fury'
     },
@@ -197,9 +198,9 @@
       type: 'spell',
       name: 'Phoenix Tonic',
       effectType: 'heal_player',
-      value: 4,
-      shortEffect: '+4 LIFE',
-      desc: 'Restore +4 HP to your player (works anytime).',
+      value: 3,
+      shortEffect: '+3 LIFE',
+      desc: 'Restore +3 HP to your player (works anytime).',
       target: 'self_player',
       svgArt: 'phoenix_tonic'
     },
@@ -237,9 +238,9 @@
       type: 'spell',
       name: 'Primal Fury',
       effectType: 'buff_atk',
-      value: 2,
-      shortEffect: '+2 ATK',
-      desc: 'Give your active unit +2 Power.',
+      value: 3,
+      shortEffect: '+3 ATK',
+      desc: 'Give your active unit +3 Power.',
       target: 'ally_unit',
       svgArt: 'primal_fury'
     },
@@ -424,6 +425,7 @@
     STARTING_HP,
     MAX_ROUNDS,
     HAND_SIZE,
+    EVO_HEAL,
     OVERCHARGE_ATK,
     OVERCHARGE_HP,
     RESOLVE_STEP_HP,

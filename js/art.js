@@ -485,6 +485,45 @@
     return html;
   }
 
+  function getEvoFrameDecorSVG(faction, level) {
+    if (level <= 1) return '';
+    if (level === 2) {
+      return `
+        <svg class="evo-wing evo-wing--l" viewBox="0 0 18 56" aria-hidden="true">
+          <path d="M18 4L6 16l5 6L3 28l8 6-5 6 12 12V4z" fill="currentColor" stroke="#261208" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+        <svg class="evo-wing evo-wing--r" viewBox="0 0 18 56" aria-hidden="true">
+          <path d="M18 4L6 16l5 6L3 28l8 6-5 6 12 12V4z" fill="currentColor" stroke="#261208" stroke-width="2" stroke-linejoin="round"/>
+        </svg>`;
+    }
+    const crownPath = faction === 'dragons'
+      ? `<path d="M8 22L2 5l16 9L30 2l10 12L50 2l10 12 16-9-6 17H8z" fill="url(#evo-cr-${faction})" stroke="#261208" stroke-width="2.5" stroke-linejoin="round"/>`
+      : `<path d="M10 22L4 8l14 6L28 3l12 11L50 1l10 13 12-11 10 11 14-6-6 14H10z" fill="url(#evo-cr-${faction})" stroke="#261208" stroke-width="2.5" stroke-linejoin="round"/>`;
+    return `
+      <svg class="evo-legend-crown" viewBox="0 0 100 24" aria-hidden="true">
+        <defs>
+          <linearGradient id="evo-cr-dragons" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fff8ad"/><stop offset="50%" stop-color="#ffc129"/><stop offset="100%" stop-color="#d94e14"/>
+          </linearGradient>
+          <linearGradient id="evo-cr-dinos" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffffc2"/><stop offset="50%" stop-color="#e8e04d"/><stop offset="100%" stop-color="#28b84e"/>
+          </linearGradient>
+        </defs>
+        ${crownPath}
+        <polygon points="50,7 54,12 50,17 46,12" fill="${faction === 'dragons' ? '#ff3b29' : '#3ee06e'}" stroke="#261208" stroke-width="1.5"/>
+      </svg>
+      <svg class="evo-wing evo-wing--l evo-wing--lg" viewBox="0 0 22 72" aria-hidden="true">
+        <path d="M22 4L4 14l7 9L2 36l9 13-7 9 18 10V4z" fill="currentColor" stroke="#261208" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M18 18l-8 5 5 6-6 7 6 7-5 6 8 5" fill="none" stroke="#fff7bf" stroke-width="1.6"/>
+      </svg>
+      <svg class="evo-wing evo-wing--r evo-wing--lg" viewBox="0 0 22 72" aria-hidden="true">
+        <path d="M22 4L4 14l7 9L2 36l9 13-7 9 18 10V4z" fill="currentColor" stroke="#261208" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M18 18l-8 5 5 6-6 7 6 7-5 6 8 5" fill="none" stroke="#fff7bf" stroke-width="1.6"/>
+      </svg>
+      <span class="evo-gem evo-gem--tl"></span>
+      <span class="evo-gem evo-gem--tr"></span>`;
+  }
+
   function getSpellEffectIcon(effectType) {
     if (effectType === 'buff_hp') return ICONS.shield;
     if (effectType === 'buff_atk') return ICONS.sword;
@@ -549,6 +588,7 @@
         : (UNIT_SVG_ART[stage.svgArt] || '');
 
       el.innerHTML = `
+        ${getEvoFrameDecorSVG(faction, level)}
         <div class="card-outer-bevel">
           <div class="card-inner-frame">
             ${getCornerFiligreeSVG(faction)}
