@@ -453,26 +453,23 @@
     </svg>`
   };
 
-  function getCornerFiligreeSVG(faction) {
+  function getCornerFiligreeSVG(faction, level) {
+    if (level >= 2) return ''; // Lv.2 & Lv.3 use full-card sculpted Baroque SVG frames!
     if (faction === 'dragons') {
       return `
         <svg class="card-filigree card-filigree--tl" viewBox="0 0 40 40" aria-hidden="true">
           <path d="M2 34V14C2 7.4 7.4 2 14 2h20l-4 5H15c-4.4 0-8 3.6-8 8v15l-5 4z" fill="currentColor"/>
-          <path d="M8 15c0-4 3-7 7-7l2 3-4 2-2 4-3-2z" fill="#fff2cf" opacity="0.65"/>
         </svg>
         <svg class="card-filigree card-filigree--tr" viewBox="0 0 40 40" aria-hidden="true">
           <path d="M2 34V14C2 7.4 7.4 2 14 2h20l-4 5H15c-4.4 0-8 3.6-8 8v15l-5 4z" fill="currentColor"/>
-          <path d="M8 15c0-4 3-7 7-7l2 3-4 2-2 4-3-2z" fill="#fff2cf" opacity="0.65"/>
         </svg>`;
     }
     return `
       <svg class="card-filigree card-filigree--tl" viewBox="0 0 40 40" aria-hidden="true">
         <path d="M2 34V15C2 7.8 7.8 2 15 2h19c-4 5-10 6-15 6-5 0-8 3-9 8-1 5-3 12-8 18z" fill="currentColor"/>
-        <path d="M8 14c1-3.5 4-6 8-6l-2 4c-2 0-4 1.5-4.5 3.5L8 14z" fill="#f7ffcf" opacity="0.65"/>
       </svg>
       <svg class="card-filigree card-filigree--tr" viewBox="0 0 40 40" aria-hidden="true">
         <path d="M2 34V15C2 7.8 7.8 2 15 2h19c-4 5-10 6-15 6-5 0-8 3-9 8-1 5-3 12-8 18z" fill="currentColor"/>
-        <path d="M8 14c1-3.5 4-6 8-6l-2 4c-2 0-4 1.5-4.5 3.5L8 14z" fill="#f7ffcf" opacity="0.65"/>
       </svg>`;
   }
 
@@ -485,43 +482,109 @@
     return html;
   }
 
+  /* Full-Card Sculpted Baroque SVG Frames for Level 2 & Level 3 */
   function getEvoFrameDecorSVG(faction, level) {
     if (level <= 1) return '';
+
+    const isDrg = faction === 'dragons';
+    const g1 = isDrg ? '#fff2b0' : '#ffffc4';
+    const g2 = isDrg ? '#e8a838' : '#d6d44b';
+    const g3 = isDrg ? '#9e4612' : '#5e7818';
+    const gemLight = isDrg ? '#ffaa7a' : '#b8ff9e';
+    const gemDeep = isDrg ? '#b50e1c' : '#0f7a34';
+
     if (level === 2) {
+      // Lv.2: Gilded Baroque Frame — scrolled acanthus corners, arched top clasp, side volutes
       return `
-        <svg class="evo-wing evo-wing--l" viewBox="0 0 18 56" aria-hidden="true">
-          <path d="M18 4L6 16l5 6L3 28l8 6-5 6 12 12V4z" fill="currentColor" stroke="#261208" stroke-width="2" stroke-linejoin="round"/>
-        </svg>
-        <svg class="evo-wing evo-wing--r" viewBox="0 0 18 56" aria-hidden="true">
-          <path d="M18 4L6 16l5 6L3 28l8 6-5 6 12 12V4z" fill="currentColor" stroke="#261208" stroke-width="2" stroke-linejoin="round"/>
+        <svg class="baroque-frame baroque-frame--lv2" viewBox="-12 -14 164 218" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="brq2-${faction}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${g1}"/>
+              <stop offset="42%" stop-color="${g2}"/>
+              <stop offset="76%" stop-color="${g3}"/>
+              <stop offset="100%" stop-color="${g1}"/>
+            </linearGradient>
+          </defs>
+          <!-- Sculpted double outer molding -->
+          <rect x="0" y="0" width="140" height="190" rx="14" fill="none" stroke="#240e06" stroke-width="11"/>
+          <rect x="0" y="0" width="140" height="190" rx="14" fill="none" stroke="url(#brq2-${faction})" stroke-width="7"/>
+          <rect x="3" y="3" width="134" height="184" rx="11" fill="none" stroke="#fff7c4" stroke-width="1.2" opacity="0.72"/>
+          <!-- Scrolled baroque acanthus corners (TL, TR, BL, BR) -->
+          <g fill="url(#brq2-${faction})" stroke="#240e06" stroke-width="2" stroke-linejoin="round">
+            <path d="M-7 22 C-9 4 -4 -8 24 -6 C16 -1 12 4 12 10 C4 10 -1 14 -7 22 Z"/>
+            <path d="M147 22 C149 4 144 -8 116 -6 C124 -1 128 4 128 10 C136 10 141 14 147 22 Z"/>
+            <path d="M-7 168 C-9 186 -4 198 24 196 C16 191 12 186 12 180 C4 180 -1 176 -7 168 Z"/>
+            <path d="M147 168 C149 186 144 198 116 196 C124 191 128 186 128 180 C136 180 141 176 147 168 Z"/>
+            <!-- Mid-side curled baroque clasps -->
+            <path d="M-2 72 C-12 78 -12 90 -4 95 C-12 100 -12 112 -2 118 L4 110 L4 80 Z"/>
+            <path d="M142 72 C152 78 152 90 144 95 C152 100 152 112 142 118 L136 110 L136 80 Z"/>
+            <!-- Top pediment clasp -->
+            <path d="M40 0 C50 -10 60 -12 70 -14 C80 -12 90 -10 100 0 L92 4 L48 4 Z"/>
+          </g>
+          <!-- Center tiny gems on side clasps -->
+          <circle cx="-3" cy="95" r="3" fill="${gemDeep}" stroke="${g1}" stroke-width="1"/>
+          <circle cx="143" cy="95" r="3" fill="${gemDeep}" stroke="${g1}" stroke-width="1"/>
         </svg>`;
     }
-    const crownPath = faction === 'dragons'
-      ? `<path d="M8 22L2 5l16 9L30 2l10 12L50 2l10 12 16-9-6 17H8z" fill="url(#evo-cr-${faction})" stroke="#261208" stroke-width="2.5" stroke-linejoin="round"/>`
-      : `<path d="M10 22L4 8l14 6L28 3l12 11L50 1l10 13 12-11 10 11 14-6-6 14H10z" fill="url(#evo-cr-${faction})" stroke="#261208" stroke-width="2.5" stroke-linejoin="round"/>`;
+
+    // Lv.3: GRAND IMPERIAL BAROQUE MASTERPIECE — cathedral crest, huge acanthus scrolls, pearl beading, corner rosettes & bottom apron!
     return `
-      <svg class="evo-legend-crown" viewBox="0 0 100 24" aria-hidden="true">
+      <svg class="baroque-frame baroque-frame--lv3" viewBox="-18 -24 176 238" preserveAspectRatio="none" aria-hidden="true">
         <defs>
-          <linearGradient id="evo-cr-dragons" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#fff8ad"/><stop offset="50%" stop-color="#ffc129"/><stop offset="100%" stop-color="#d94e14"/>
+          <linearGradient id="brq3-${faction}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fffce0"/>
+            <stop offset="22%" stop-color="#ffd447"/>
+            <stop offset="48%" stop-color="${g3}"/>
+            <stop offset="72%" stop-color="#ffe873"/>
+            <stop offset="100%" stop-color="#fff5b8"/>
           </linearGradient>
-          <linearGradient id="evo-cr-dinos" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#ffffc2"/><stop offset="50%" stop-color="#e8e04d"/><stop offset="100%" stop-color="#28b84e"/>
-          </linearGradient>
+          <radialGradient id="brqgem-${faction}" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="35%" stop-color="${gemLight}"/>
+            <stop offset="100%" stop-color="${gemDeep}"/>
+          </radialGradient>
         </defs>
-        ${crownPath}
-        <polygon points="50,7 54,12 50,17 46,12" fill="${faction === 'dragons' ? '#ff3b29' : '#3ee06e'}" stroke="#261208" stroke-width="1.5"/>
-      </svg>
-      <svg class="evo-wing evo-wing--l evo-wing--lg" viewBox="0 0 22 72" aria-hidden="true">
-        <path d="M22 4L4 14l7 9L2 36l9 13-7 9 18 10V4z" fill="currentColor" stroke="#261208" stroke-width="2.2" stroke-linejoin="round"/>
-        <path d="M18 18l-8 5 5 6-6 7 6 7-5 6 8 5" fill="none" stroke="#fff7bf" stroke-width="1.6"/>
-      </svg>
-      <svg class="evo-wing evo-wing--r evo-wing--lg" viewBox="0 0 22 72" aria-hidden="true">
-        <path d="M22 4L4 14l7 9L2 36l9 13-7 9 18 10V4z" fill="currentColor" stroke="#261208" stroke-width="2.2" stroke-linejoin="round"/>
-        <path d="M18 18l-8 5 5 6-6 7 6 7-5 6 8 5" fill="none" stroke="#fff7bf" stroke-width="1.6"/>
-      </svg>
-      <span class="evo-gem evo-gem--tl"></span>
-      <span class="evo-gem evo-gem--tr"></span>`;
+        <!-- Thick sculpted gold double border -->
+        <rect x="-1" y="-1" width="142" height="192" rx="15" fill="none" stroke="#240e04" stroke-width="14"/>
+        <rect x="-1" y="-1" width="142" height="192" rx="15" fill="none" stroke="url(#brq3-${faction})" stroke-width="9"/>
+        <rect x="4" y="4" width="132" height="182" rx="10" fill="none" stroke="#2e1306" stroke-width="1.5"/>
+        <!-- Pearl beading along frame rails -->
+        <g fill="#fff8c4" stroke="#4f2808" stroke-width="0.6">
+          <circle cx="-1" cy="38" r="2"/><circle cx="-1" cy="54" r="2"/><circle cx="-1" cy="136" r="2"/><circle cx="-1" cy="152" r="2"/>
+          <circle cx="141" cy="38" r="2"/><circle cx="141" cy="54" r="2"/><circle cx="141" cy="136" r="2"/><circle cx="141" cy="152" r="2"/>
+          <circle cx="42" cy="-1" r="2"/><circle cx="98" cy="-1" r="2"/>
+          <circle cx="42" cy="191" r="2"/><circle cx="98" cy="191" r="2"/>
+        </g>
+        <!-- Grand baroque corner acanthus cartouches -->
+        <g fill="url(#brq3-${faction})" stroke="#240e04" stroke-width="2.2" stroke-linejoin="round">
+          <!-- Top-Left grand scroll -->
+          <path d="M-12 34 C-16 14 -12 -6 4 -12 C18 -17 30 -10 38 -2 C24 -2 18 2 14 8 C22 8 24 16 16 18 C10 18 8 10 4 12 C2 20 -2 28 -12 34 Z"/>
+          <!-- Top-Right grand scroll -->
+          <path d="M152 34 C156 14 152 -6 136 -12 C122 -17 110 -10 102 -2 C116 -2 122 2 126 8 C118 8 116 16 124 18 C130 18 132 10 136 12 C138 20 142 28 152 34 Z"/>
+          <!-- Bottom-Left grand scroll -->
+          <path d="M-12 156 C-16 176 -12 196 4 202 C18 207 30 200 38 192 C24 192 18 188 14 182 C22 182 24 174 16 172 C10 172 8 180 4 178 C2 170 -2 162 -12 156 Z"/>
+          <!-- Bottom-Right grand scroll -->
+          <path d="M152 156 C156 176 152 196 136 202 C122 207 110 200 102 192 C116 192 122 188 126 182 C118 182 116 174 124 172 C130 172 132 180 136 178 C138 170 142 162 152 156 Z"/>
+          <!-- Elaborate double-curled side filigree wings -->
+          <path d="M-2 60 C-17 64 -18 84 -6 95 C-18 106 -17 126 -2 130 L5 118 C-4 114 -4 102 3 95 C-4 88 -4 76 5 72 Z"/>
+          <path d="M142 60 C157 64 158 84 146 95 C158 106 157 126 142 130 L135 118 C144 114 144 102 137 95 C144 88 144 76 135 72 Z"/>
+          <!-- Bottom royal scroll apron -->
+          <path d="M36 190 C50 206 60 208 70 212 C80 208 90 206 104 190 L94 186 L46 186 Z"/>
+          <!-- Monumental top cathedral baroque crest -->
+          <path d="M22 -1 C34 -16 46 -18 56 -12 C60 -20 66 -23 70 -24 C74 -23 80 -20 84 -12 C94 -18 106 -16 118 -1 L104 6 L36 6 Z"/>
+        </g>
+        <!-- Glowing jeweled cabochons at corners, crest, side clasps, & bottom apron -->
+        <circle cx="-1" cy="-1" r="6" fill="url(#brqgem-${faction})" stroke="#240e04" stroke-width="2"/>
+        <circle cx="141" cy="-1" r="6" fill="url(#brqgem-${faction})" stroke="#240e04" stroke-width="2"/>
+        <circle cx="70" cy="-12" r="6.5" fill="url(#brqgem-${faction})" stroke="#240e04" stroke-width="2"/>
+        <circle cx="-6" cy="95" r="4.5" fill="url(#brqgem-${faction})" stroke="#240e04" stroke-width="1.8"/>
+        <circle cx="146" cy="95" r="4.5" fill="url(#brqgem-${faction})" stroke="#240e04" stroke-width="1.8"/>
+        <circle cx="70" cy="198" r="4.5" fill="url(#brqgem-${faction})" stroke="#240e04" stroke-width="1.8"/>
+        <!-- Highlight glints on jewels -->
+        <circle cx="68" cy="-14" r="1.8" fill="#ffffff"/>
+        <circle cx="-3" cy="-3" r="1.5" fill="#ffffff"/>
+        <circle cx="139" cy="-3" r="1.5" fill="#ffffff"/>
+      </svg>`;
   }
 
   function getSpellEffectIcon(effectType) {
@@ -588,10 +651,9 @@
         : (UNIT_SVG_ART[stage.svgArt] || '');
 
       el.innerHTML = `
-        ${getEvoFrameDecorSVG(faction, level)}
         <div class="card-outer-bevel">
           <div class="card-inner-frame">
-            ${getCornerFiligreeSVG(faction)}
+            ${getCornerFiligreeSVG(faction, level)}
             <div class="card-top-crown">
               ${renderEvoPips(level)}
               <span class="card-level-pill">LV.${level}</span>
@@ -600,25 +662,28 @@
               ${artContent}
               <div class="card-art-sheen"></div>
               <div class="card-origin-chip">${def.origin}</div>
+              ${unitState ? `<div class="card-hp-chip ${hpDamaged ? 'is-dmg' : hpBuffed ? 'is-buff' : ''}">${hp}/${maxHp}</div>` : ''}
             </div>
             <div class="card-name-ribbon">
               <span class="card-name-text">${stage.name}</span>
             </div>
-            <div class="card-sub-meta">
+            <div class="ability-bar-row">
               <span class="ability-chip ability-chip--${def.ability}">
                 <span class="ability-icon">${abilIcon}</span>
                 <span>${abilLabel}</span>
               </span>
             </div>
-            <div class="card-stat-badge card-stat-atk ${atkBuffed ? 'is-buffed' : ''}" title="Power">
-              <span class="stat-icon">${ICONS.sword}</span>
-              <span class="stat-num">${atk}</span>
-            </div>
-            <div class="card-stat-badge card-stat-hp ${hpDamaged ? 'is-damaged' : hpBuffed ? 'is-buffed' : ''}" title="Health">
-              <span class="stat-icon">${ICONS.heart}</span>
-              <span class="stat-num">${hp}</span>
-            </div>
+            <div class="card-bottom-spacer"></div>
           </div>
+        </div>
+        ${getEvoFrameDecorSVG(faction, level)}
+        <div class="card-stat-badge card-stat-atk ${atkBuffed ? 'is-buffed' : ''}" title="Power">
+          <span class="stat-icon">${ICONS.sword}</span>
+          <span class="stat-num">${atk}</span>
+        </div>
+        <div class="card-stat-badge card-stat-hp ${hpDamaged ? 'is-damaged' : hpBuffed ? 'is-buffed' : ''}" title="Health">
+          <span class="stat-icon">${ICONS.heart}</span>
+          <span class="stat-num">${hp}</span>
         </div>
         ${tagText ? `<div class="card-action-tag card-action-tag--${tagKind || 'info'}">${tagText}</div>` : ''}
       `;

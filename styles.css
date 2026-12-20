@@ -512,8 +512,8 @@ html, body {
 
 .lane-slot {
   position: relative;
-  width: clamp(134px, 38vw, 168px);
-  height: clamp(176px, 23.6dvh, 222px);
+  width: clamp(136px, 39vw, 172px);
+  height: clamp(188px, 25.4dvh, 232px);
   display: grid;
   place-items: center;
   border-radius: 18px;
@@ -702,7 +702,7 @@ html, body {
 /* ================= 3-Card Hand Tray ================= */
 .hand-tray {
   padding: 2px 6px 4px;
-  height: clamp(160px, 23dvh, 198px);
+  height: clamp(168px, 23.8dvh, 206px);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -758,15 +758,15 @@ html, body {
 }
 .dd-card--hand {
   width: clamp(106px, 29.5vw, 126px);
-  height: clamp(148px, 20.5dvh, 178px);
+  height: clamp(156px, 21.8dvh, 186px);
 }
 .dd-card--board {
-  width: clamp(134px, 38vw, 168px);
-  height: clamp(176px, 23.6dvh, 222px);
+  width: clamp(136px, 39vw, 172px);
+  height: clamp(188px, 25.4dvh, 232px);
 }
 .dd-card--preview {
-  width: clamp(74px, 21.4vw, 86px);
-  height: clamp(110px, 31vw, 126px);
+  width: clamp(72px, 20.6vw, 84px);
+  height: clamp(114px, 31.5vw, 130px);
 }
 
 .card-outer-bevel {
@@ -781,44 +781,104 @@ html, body {
     inset 0 2px 0 rgba(255, 255, 255, 0.52);
 }
 
-/* ================= EPIC LV.2 & LV.3 FRAME PROGRESSION ================= */
-/* Level 2: Forged double-bevel + winged side ridges + sweeping metallic glint */
-.dd-card--unit.dd-card--lv2 .card-outer-bevel {
-  padding: 5px;
-  border-width: 3px;
-  border-color: #261208;
-  position: relative;
+/* ================= FULL-CARD SCULPTED BAROQUE SVG FRAMES ================= */
+.baroque-frame {
+  position: absolute;
+  pointer-events: none;
+  z-index: 6;
+  overflow: visible;
 }
-.dd-card--dragons.dd-card--lv2 .card-outer-bevel {
-  background: linear-gradient(145deg, #fff099 0%, #ff7024 32%, #d91620 68%, #ffd24d 100%);
-  box-shadow: 0 6px 0 #4d0d08, 0 0 18px rgba(255, 196, 56, 0.78), inset 0 2px 0 rgba(255, 255, 255, 0.78);
+/* Exact math matching viewBox="-12 -14 164 218" around 0..140 x 0..190 */
+.baroque-frame--lv2 {
+  left: -8.57%;
+  top: -7.37%;
+  width: 117.14%;
+  height: 114.74%;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45));
 }
-.dd-card--dinos.dd-card--lv2 .card-outer-bevel {
-  background: linear-gradient(145deg, #ffff9e 0%, #4be86b 32%, #0e7d36 68%, #e8e04d 100%);
-  box-shadow: 0 6px 0 #073818, 0 0 18px rgba(176, 245, 92, 0.75), inset 0 2px 0 rgba(255, 255, 255, 0.78);
-}
-.dd-card--unit.dd-card--lv2 .card-top-crown {
-  background: linear-gradient(180deg, #fff7c2, #ffc847);
-  padding: 2px 9px;
+/* Exact math matching viewBox="-18 -24 176 238" around 0..140 x 0..190 */
+.baroque-frame--lv3 {
+  left: -12.86%;
+  top: -12.63%;
+  width: 125.71%;
+  height: 125.26%;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.58)) drop-shadow(0 0 10px rgba(255, 208, 64, 0.65));
 }
 
-/* Level 3: Full Legendary Sovereign Frame — Crown + Wings + Corner Gems + Molten Halo */
+/* Level 1: Matte clean bronze-framed common card */
+.dd-card--unit.dd-card--lv1 .card-outer-bevel {
+  padding: 4px;
+  border: 2.5px solid #2b1509;
+  box-shadow: 0 4px 0 rgba(24, 10, 4, 0.5);
+}
+
+/* Level 2: Gilded Baroque velvet card */
+.dd-card--unit.dd-card--lv2 .card-outer-bevel {
+  padding: 5px;
+  border-color: #261206;
+}
+.dd-card--dragons.dd-card--lv2 .card-outer-bevel {
+  background: linear-gradient(145deg, #ffe68a 0%, #c97128 38%, #8c1620 75%, #f5b949 100%);
+  box-shadow: 0 6px 0 #4d0d08, 0 0 18px rgba(255, 196, 56, 0.62);
+}
+.dd-card--dinos.dd-card--lv2 .card-outer-bevel {
+  background: linear-gradient(145deg, #f7f59c 0%, #b5ad36 38%, #0f6b30 75%, #dedb4e 100%);
+  box-shadow: 0 6px 0 #073818, 0 0 18px rgba(188, 240, 82, 0.62);
+}
+.dd-card--dragons.dd-card--lv2 .card-inner-frame {
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 214, 110, 0.08) 0 6px, transparent 6px 12px),
+    linear-gradient(180deg, #99131c 0%, #5e0810 100%);
+  box-shadow: inset 0 0 0 2px #f2be5c;
+}
+.dd-card--dinos.dd-card--lv2 .card-inner-frame {
+  background:
+    repeating-linear-gradient(45deg, rgba(235, 248, 130, 0.08) 0 6px, transparent 6px 12px),
+    linear-gradient(180deg, #167a3a 0%, #093d1d 100%);
+  box-shadow: inset 0 0 0 2px #d8d968;
+}
+.dd-card--unit.dd-card--lv2 .card-top-crown {
+  background: linear-gradient(180deg, #fff8c7, #f5bd42);
+  padding: 2px 9px;
+}
+.dd-card--unit.dd-card--lv2 .card-art-window {
+  border-color: #f2be5c;
+}
+
+/* Level 3: GRAND IMPERIAL BAROQUE — Gold brocade velvet, heavy foil sheen & royal aura! */
 .dd-card--unit.dd-card--lv3 .card-outer-bevel {
   padding: 5.5px;
-  border-width: 3px;
   border-color: #361905;
 }
 .dd-card--dragons.dd-card--lv3 .card-outer-bevel {
-  background: linear-gradient(125deg, #fff9c4 0%, #ffaa1f 22%, #ff3d1f 48%, #ffe866 72%, #b8101c 92%, #fff5a8 100%);
+  background: linear-gradient(125deg, #fff9c4 0%, #ffbe29 24%, #cc1822 48%, #ffe96b 72%, #9e0e18 92%, #fff5a8 100%);
   background-size: 220% 220%;
-  box-shadow: 0 7px 0 #470a08, 0 0 26px rgba(255, 200, 46, 0.96), 0 0 10px rgba(255, 78, 34, 0.85), inset 0 2px 0 rgba(255, 255, 255, 0.92);
-  animation: legendBorderFlow 3.2s ease-in-out infinite alternate;
+  box-shadow: 0 7px 0 #3d0906, 0 0 28px rgba(255, 206, 56, 0.96), 0 0 12px rgba(255, 86, 36, 0.85);
+  animation: legendBorderFlow 3s ease-in-out infinite alternate;
 }
 .dd-card--dinos.dd-card--lv3 .card-outer-bevel {
-  background: linear-gradient(125deg, #ffffcc 0%, #f0e34d 22%, #24cf55 48%, #f5ff99 72%, #0c6e2c 92%, #faffb8 100%);
+  background: linear-gradient(125deg, #ffffcc 0%, #f0e34d 24%, #1fa647 48%, #f7ff9e 72%, #0b5926 92%, #faffb8 100%);
   background-size: 220% 220%;
-  box-shadow: 0 7px 0 #052e12, 0 0 26px rgba(242, 240, 88, 0.95), 0 0 10px rgba(56, 224, 102, 0.85), inset 0 2px 0 rgba(255, 255, 255, 0.92);
-  animation: legendBorderFlow 3.2s ease-in-out infinite alternate;
+  box-shadow: 0 7px 0 #052e12, 0 0 28px rgba(242, 240, 88, 0.95), 0 0 12px rgba(56, 224, 102, 0.85);
+  animation: legendBorderFlow 3s ease-in-out infinite alternate;
+}
+.dd-card--dragons.dd-card--lv3 .card-inner-frame {
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 224, 110, 0.16) 0 4px, transparent 4px 10px),
+    repeating-linear-gradient(-45deg, rgba(255, 224, 110, 0.12) 0 4px, transparent 4px 10px),
+    linear-gradient(180deg, #b81822 0%, #6b0810 100%);
+  box-shadow: inset 0 0 0 2.5px #ffe578;
+}
+.dd-card--dinos.dd-card--lv3 .card-inner-frame {
+  background:
+    repeating-linear-gradient(45deg, rgba(245, 245, 130, 0.16) 0 4px, transparent 4px 10px),
+    repeating-linear-gradient(-45deg, rgba(245, 245, 130, 0.12) 0 4px, transparent 4px 10px),
+    linear-gradient(180deg, #1ea846 0%, #0a421f 100%);
+  box-shadow: inset 0 0 0 2.5px #f5ed78;
+}
+.dd-card--unit.dd-card--lv3 .card-art-window {
+  border: 2.5px solid #ffe466;
+  box-shadow: inset 0 0 0 1.5px #361905;
 }
 @keyframes legendBorderFlow {
   0% { background-position: 0% 20%; }
@@ -829,67 +889,8 @@ html, body {
   box-shadow: 0 2px 0 #593008, 0 0 8px rgba(255, 220, 84, 0.65);
 }
 .dd-card--unit.dd-card--lv3 .card-stat-badge {
-  box-shadow: 0 3px 0 var(--ink), 0 0 0 2px #ffe466, inset 0 2px 0 rgba(255, 255, 255, 0.72);
+  box-shadow: 0 3px 0 var(--ink), 0 0 0 2.5px #ffe466, inset 0 2px 0 rgba(255, 255, 255, 0.72);
 }
-
-/* Sculpted side wings & legendary crown + gems */
-.evo-wing {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-52%);
-  width: 11px;
-  height: 38px;
-  z-index: 4;
-  pointer-events: none;
-}
-.evo-wing--l { left: -8px; }
-.evo-wing--r { right: -8px; transform: translateY(-52%) scaleX(-1); }
-.evo-wing--lg { width: 15px; height: 52px; }
-.evo-wing--lg.evo-wing--l { left: -11px; }
-.evo-wing--lg.evo-wing--r { right: -11px; }
-.dd-card--dragons .evo-wing { color: #ffba33; filter: drop-shadow(0 2px 0 rgba(56, 8, 8, 0.55)); }
-.dd-card--dinos .evo-wing { color: #e8e658; filter: drop-shadow(0 2px 0 rgba(8, 48, 22, 0.55)); }
-
-.evo-legend-crown {
-  position: absolute;
-  top: -19px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 72%;
-  height: 20px;
-  z-index: 7;
-  pointer-events: none;
-  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.45));
-}
-.dd-card--board .evo-legend-crown { top: -22px; width: 74%; height: 24px; }
-.dd-card--hand .evo-legend-crown { top: -15px; height: 17px; }
-.dd-card--preview .evo-legend-crown { top: -12px; width: 68%; height: 13px; }
-.dd-card--preview .evo-wing { width: 7px; height: 26px; }
-.dd-card--preview .evo-wing--l { left: -5px; }
-.dd-card--preview .evo-wing--r { right: -5px; }
-.dd-card--preview .evo-wing--lg { width: 9px; height: 34px; }
-.dd-card--preview .evo-wing--lg.evo-wing--l { left: -6px; }
-.dd-card--preview .evo-wing--lg.evo-wing--r { right: -6px; }
-
-.evo-gem {
-  position: absolute;
-  top: -4px;
-  width: 11px;
-  height: 11px;
-  transform: rotate(45deg);
-  border: 2px solid #261208;
-  z-index: 10;
-  pointer-events: none;
-}
-.evo-gem--tl { left: -4px; }
-.evo-gem--tr { right: -4px; }
-.dd-card--dragons .evo-gem { background: linear-gradient(135deg, #fff6b8, #ff4526); box-shadow: 0 0 8px #ffae33; }
-.dd-card--dinos .evo-gem { background: linear-gradient(135deg, #ffffcc, #31e062); box-shadow: 0 0 8px #e8f056; }
-.dd-card--preview .evo-gem { width: 7px; height: 7px; top: -2px; }
-.dd-card--preview .evo-gem--tl { left: -2px; }
-.dd-card--preview .evo-gem--tr { right: -2px; }
-
-/* Animated sheen glint inside art window on Lv.2 & Lv.3 */
 .dd-card--unit.dd-card--lv2 .card-art-sheen::after,
 .dd-card--unit.dd-card--lv3 .card-art-sheen::after {
   content: '';
@@ -903,8 +904,8 @@ html, body {
   animation: cardSheenSweep 3.4s ease-in-out infinite;
 }
 .dd-card--unit.dd-card--lv3 .card-art-sheen::after {
-  animation-duration: 2.3s;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 230, 0.6), transparent);
+  animation-duration: 2.2s;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 230, 0.62), transparent);
 }
 @keyframes cardSheenSweep {
   0% { left: -80%; }
@@ -1045,7 +1046,7 @@ html, body {
   top: -8px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 8;
+  z-index: 12;
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -1104,21 +1105,37 @@ html, body {
 
 .card-origin-chip {
   position: absolute;
-  bottom: 3px;
-  right: 3px;
+  top: 4px;
+  left: 4px;
   font-family: var(--font-arcade);
-  font-size: 0.5rem;
+  font-size: 0.46rem;
   font-weight: 700;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
-  padding: 1px 5px;
-  border-radius: 6px;
+  padding: 1px 4px;
+  border-radius: 5px;
   background: var(--parchment-light);
   border: 1.5px solid var(--ink);
   color: var(--ink);
 }
-.dd-card--board .card-origin-chip { font-size: 0.58rem; }
-.dd-card--preview .card-origin-chip { display: none; }
+.card-hp-chip {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  font-family: var(--font-arcade);
+  font-size: 0.56rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: #241208;
+  border: 1.5px solid #ffd454;
+  color: #fff8e6;
+}
+.card-hp-chip.is-dmg { background: #a8141c; border-color: #ff9c8a; }
+.card-hp-chip.is-buff { background: #0f7a34; border-color: #b8ff9e; }
+.dd-card--board .card-origin-chip { font-size: 0.54rem; }
+.dd-card--preview .card-origin-chip,
+.dd-card--preview .card-hp-chip { display: none; }
 
 /* Warm Parchment Name Ribbon (Units) */
 .card-name-ribbon {
@@ -1153,28 +1170,25 @@ html, body {
 .dd-card--preview .card-name-ribbon { min-height: 18px; padding: 1.5px 2px; }
 .dd-card--preview .card-name-text { font-size: 0.42rem; line-height: 1.03; }
 
-/* Unit sub-meta */
-.card-sub-meta {
-  height: 22px;
+/* Dedicated full-width Ability Strip cleanly ABOVE bottom ATK/HP medallions (ZERO overlap!) */
+.ability-bar-row {
+  position: relative;
+  z-index: 8;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0 24px;
+  width: 100%;
+  padding: 2px 1px 0;
+  min-height: 17px;
 }
-.dd-card--board .card-sub-meta { height: 26px; padding: 0 32px; }
-.dd-card--preview .card-sub-meta { height: 14px; padding: 0 18px; }
-.card-type-label, .card-hp-ratio {
-  font-family: var(--font-arcade);
-  font-size: 0.52rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: #fff5d6;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
-  white-space: nowrap;
+.dd-card--board .ability-bar-row { min-height: 22px; padding-top: 3px; }
+.dd-card--preview .ability-bar-row { display: none; }
+.card-bottom-spacer {
+  height: 18px;
+  flex-shrink: 0;
 }
-.dd-card--board .card-hp-ratio { font-size: 0.66rem; }
-.dd-card--preview .card-type-label { display: none; }
+.dd-card--board .card-bottom-spacer { height: 22px; }
+.dd-card--preview .card-bottom-spacer { height: 14px; }
 
 /* Distinct Arched Spell Card Overrides */
 .dd-card--spell {
@@ -1293,7 +1307,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 9;
+  z-index: 14;
   border: 2.5px solid var(--ink);
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.55);
 }
@@ -1810,8 +1824,9 @@ html, body {
 .ability-chip--armor { background: #d0ebff; color: #103c66; }
 .ability-chip--mend { background: #b2f2bb; color: #0a4d1e; }
 .ability-chip--grow, .ability-chip--stoke { background: #ffe866; color: var(--ink); }
-.dd-card--board .ability-chip { font-size: 0.58rem; padding: 1.5px 6px; }
-.dd-card--board .ability-icon { width: 10px; height: 10px; }
+.dd-card--board .ability-chip { font-size: 0.62rem; padding: 2px 8px; }
+.dd-card--board .ability-icon { width: 11px; height: 11px; }
+.dd-card--hand .ability-chip { font-size: 0.5rem; padding: 1.5px 6px; }
 .dd-card--preview .ability-chip { display: none; }
 .evo-abil-note {
   margin: -4px 2px 6px;
@@ -1839,10 +1854,10 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
-  padding: 4px 6px 2px;
+  gap: 8px;
+  padding: 14px 12px 10px;
 }
-.evo-arrow { color: #c45e00; font-weight: 900; font-size: 0.72rem; flex-shrink: 0; margin: 0 2px; }
+.evo-arrow { color: #c45e00; font-weight: 900; font-size: 0.76rem; flex-shrink: 0; }
 .spell-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1861,7 +1876,7 @@ html, body {
 
 @media (max-height: 700px) {
   .hud-top { min-height: 50px; }
-  .lane-slot, .dd-card--board { width: 124px; height: 162px; }
-  .hand-tray { height: 152px; }
-  .dd-card--hand { width: 100px; height: 140px; }
+  .lane-slot, .dd-card--board { width: 128px; height: 174px; }
+  .hand-tray { height: 162px; }
+  .dd-card--hand { width: 102px; height: 148px; }
 }
