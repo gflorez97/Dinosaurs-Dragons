@@ -417,10 +417,9 @@
       const stage = global.DDData.getUnitStage(def.id, level);
       const atk = unitState ? unitState.atk : stage.atk;
       const hp = unitState ? unitState.hp : stage.hp;
-      const maxHp = unitState ? unitState.maxHp : stage.hp;
       const atkBuffed = unitState && unitState.atk > stage.atk;
-      const hpBuffed = unitState && unitState.maxHp > stage.hp;
-      const hpDamaged = unitState && unitState.hp < unitState.maxHp;
+      const hpBuffed = unitState && unitState.hp > stage.hp;
+      const hpDamaged = unitState && unitState.hp < stage.hp;
       const hasTempSwift = unitState && unitState.tempSwift;
       const abilLabel = hasTempSwift ? 'Swift!' : global.DDData.getUnitAbilityLabel(def.id, level);
       const abilKey = hasTempSwift ? 'swift' : def.ability;
@@ -448,9 +447,7 @@
                 <span>${abilLabel}</span>
               </span>
             </div>
-            <div class="card-bottom-spacer">
-              ${unitState ? `<span class="card-maxhp-pill ${hpDamaged ? 'is-dmg' : hpBuffed ? 'is-buff' : ''}" title="Health: ${hp} of ${maxHp} Max HP">MAX ${maxHp}</span>` : ''}
-            </div>
+            <div class="card-bottom-spacer"></div>
           </div>
         </div>
         ${getEvoFrameDecorSVG(faction, level)}

@@ -71,7 +71,7 @@
     riptide: {
       key: 'riptide',
       label: (v) => `Riptide ${v}`,
-      desc: (v) => `On clash vs unit: weakens enemy -${v} ATK & heals self +${v} HP.`
+      desc: (v) => `On clash vs unit: weakens enemy -${v} ATK & gains +${v} HP (no cap).`
     }
   };
 

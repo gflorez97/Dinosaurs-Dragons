@@ -953,8 +953,7 @@
           const nxt = Data.getUnitStage(def.id, actor.unit.level + 1);
           actor.unit.level += 1;
           actor.unit.atk = Math.max(0, actor.unit.atk + (nxt.atk - cur.atk));
-          actor.unit.maxHp += (nxt.hp - cur.hp);
-          actor.unit.hp = Math.min(actor.unit.maxHp, actor.unit.hp + (nxt.hp - cur.hp) + Data.EVO_HEAL);
+          actor.unit.hp += (nxt.hp - cur.hp) + Data.EVO_HEAL;
           if (side === 'player') state.stats.evolutions += 1;
           else if (state.rivalStats) state.rivalStats.evolutions += 1;
           const isLv3 = actor.unit.level >= 3;
@@ -981,8 +980,8 @@
           await triggerScorchIfPresent(side, def.id, actor.unit.level);
           return;
         }
-        actor.unit.atk += Data.OVERCHARGE_ATK; actor.unit.maxHp += Data.OVERCHARGE_HP;
-        actor.unit.hp = Math.min(actor.unit.maxHp, actor.unit.hp + Data.OVERCHARGE_HP + Data.EVO_HEAL);
+        actor.unit.atk += Data.OVERCHARGE_ATK;
+        actor.unit.hp += Data.OVERCHARGE_HP + Data.EVO_HEAL;
         renderLane(side === 'player' ? 'player' : 'rival'); scheduleGuestSync();
         Audio.SFX.evolve(3); emitGuestFx({ kind: 'sfx', name: 'evolve', arg: 3 });
         pulseAnim(actorSlot, 'anim-evolve-epic', 960);
@@ -1000,7 +999,7 @@
       }
       if (actor.unit) actor.discard.push(actor.unit.lineId);
       const s1 = Data.getUnitStage(def.id, 1); const resolve = Data.getResolveBonus(actor);
-      actor.unit = { lineId: def.id, level: 1, atk: s1.atk + resolve, hp: s1.hp + resolve, maxHp: s1.hp + resolve, atkDebuff: 0, tempSwift: false };
+      actor.unit = { lineId: def.id, level: 1, atk: s1.atk + resolve, hp: s1.hp + resolve, atkDebuff: 0, tempSwift: false };
       renderLane(side === 'player' ? 'player' : 'rival');
       Audio.SFX.summon(actor.faction); emitGuestFx({ kind: 'sfx', name: 'summon', arg: actor.faction }); pulseAnim(actorSlot, 'anim-enter', 400);
       spawnSparks(actorSlot, resolve > 0 ? ['#fff5b0', '#ffcf3d', ...colors] : colors, resolve > 0 ? 18 : 12);
@@ -1022,7 +1021,7 @@
       Audio.SFX.spellBuff(); emitGuestFx({ kind: 'sfx', name: 'spellBuff' }); spawnSparks(getAvatarEl(side === 'player' ? 'player' : 'rival'), ['#a8ffbd', '#ffe57a', '#fff'], 14);
       spawnFloatNumber(side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge, gained > 0 ? `+${gained} LIFE` : 'FULL HP', 'heal', 8);
     } else if (ef === 'buff_hp' && actor.unit) {
-      actor.unit.maxHp += def.value; actor.unit.hp += def.value;
+      actor.unit.hp += def.value;
       Audio.SFX.spellBuff(); spawnSparks(actorSlot, ['#a8ffbd', '#3be073', '#fff'], 16);
       spawnFloatNumber(actorSlot, `+${def.value} HP`, 'heal', -14);
     } else if (ef === 'buff_atk' && actor.unit) {
@@ -1040,13 +1039,13 @@
       Audio.SFX.spellBuff(); spawnSparks(actorSlot, ['#ffffb3', '#49e075', '#fff'], 18);
       spawnFloatNumber(actorSlot, `+${def.value} • SWIFT!`, 'buff', -16);
     } else if (ef === 'shield_heal' && actor.unit) {
-      actor.unit.maxHp += def.value; actor.unit.hp += def.value;
+      actor.unit.hp += def.value;
       const g = Math.min(actor.maxHp - actor.hp, def.lifeValue); actor.hp += g;
       Audio.SFX.spellBuff(); spawnSparks(actorSlot, ['#a8ffbd', '#ffe57a', '#fff'], 16);
       spawnFloatNumber(actorSlot, `+${def.value} HP`, 'heal', -14);
       if (g > 0) spawnFloatNumber(side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge, `+${g} LIFE`, 'heal', 8);
     } else if (ef === 'cleanse_heal' && actor.unit) {
-      actor.unit.maxHp += def.value; actor.unit.hp += def.value;
+      actor.unit.hp += def.value;
       const restored = actor.unit.atkDebuff || 0;
       if (restored > 0) { actor.unit.atk += restored; actor.unit.atkDebuff = 0; }
       Audio.SFX.spellBuff(); spawnSparks(actorSlot, ['#fff5b0', '#ff6e45', '#fff'], 18);
@@ -1054,7 +1053,7 @@
     } else if (ef === 'buff_both_or_heal') {
       Audio.SFX.spellBuff();
       if (actor.unit) {
-        actor.unit.atk += def.atkValue; actor.unit.maxHp += def.hpValue; actor.unit.hp += def.hpValue;
+        actor.unit.atk += def.atkValue; actor.unit.hp += def.hpValue;
         spawnSparks(actorSlot, ['#ffe673', ...colors], 16);
         spawnFloatNumber(actorSlot, `+${def.atkValue}/+${def.hpValue}`, 'buff', -14);
       } else {
@@ -1133,21 +1132,21 @@
       if (plDef.ability === 'riptide') {
         const drop = Math.min(aiUnit.atk, plSt.abilityVal);
         aiUnit.atk -= drop; aiUnit.atkDebuff = (aiUnit.atkDebuff || 0) + drop;
-        plUnit.hp = Math.min(plUnit.maxHp, plUnit.hp + plSt.abilityVal);
+        plUnit.hp += plSt.abilityVal;
         Audio.SFX.riptide(); emitGuestFx({ kind: 'sfx', name: 'riptide' });
         spawnShockwave(dom.rivalSlot, '#ff6e54', false);
         spawnFloatNumber(dom.rivalSlot, `RIPTIDE -${drop} ATK`, 'note', -28);
-        logAction(`Riptide weakened rival -${drop} ATK & healed self +${plSt.abilityVal} HP`, 'red');
+        logAction(`Riptide weakened rival -${drop} ATK & gave self +${plSt.abilityVal} HP`, 'red');
         tideFired = true;
       }
       if (aiDef.ability === 'riptide') {
         const drop = Math.min(plUnit.atk, aiSt.abilityVal);
         plUnit.atk -= drop; plUnit.atkDebuff = (plUnit.atkDebuff || 0) + drop;
-        aiUnit.hp = Math.min(aiUnit.maxHp, aiUnit.hp + aiSt.abilityVal);
+        aiUnit.hp += aiSt.abilityVal;
         Audio.SFX.riptide(); emitGuestFx({ kind: 'sfx', name: 'riptide' });
         spawnShockwave(dom.playerSlot, '#ff6e54', false);
         spawnFloatNumber(dom.playerSlot, `RIPTIDE -${drop} ATK`, 'note', -28);
-        logAction(`Rival Riptide weakened you -${drop} ATK & healed +${aiSt.abilityVal} HP`, 'red');
+        logAction(`Rival Riptide weakened you -${drop} ATK & gained +${aiSt.abilityVal} HP`, 'red');
         tideFired = true;
       }
       if (tideFired) { renderLane('player'); renderLane('rival'); await wait(340); }
@@ -1336,13 +1335,13 @@
       </div>
       <div class="rules-card">
         <h4>Evolution &amp; Resolve</h4>
-        <p>Duplicate units evolve with sharper Gothic-Baroque frames + <strong>+${Data.EVO_HEAL} HP heal</strong> (remaining wounds stay). Lv.3 duplicates trigger <strong>Apex +${Data.OVERCHARGE_ATK}/+${Data.OVERCHARGE_HP}</strong>. Every <strong>${Data.RESOLVE_STEP_HP} HP lost</strong> gives fresh units <strong>+1/+1 Resolve</strong>.</p>
+        <p>Duplicate units evolve with sharper Gothic-Baroque frames + <strong>+${Data.EVO_HEAL} bonus HP</strong> (units have no Max HP cap!). Lv.3 duplicates trigger <strong>Apex +${Data.OVERCHARGE_ATK}/+${Data.OVERCHARGE_HP}</strong>. Every <strong>${Data.RESOLVE_STEP_HP} player HP lost</strong> gives fresh units <strong>+1/+1 Resolve</strong>.</p>
       </div>
       <div class="rules-card">
         <h4>Unit Abilities</h4>
         <div class="abil-glossary">
           <div class="abil-gloss-row"><span class="ability-chip ability-chip--swift"><span class="ability-icon">${Art.ICONS.wind}</span>Swift</span><span>Strikes FIRST in combat; kills before rival hits back.</span></div>
-          <div class="abil-gloss-row"><span class="ability-chip ability-chip--riptide"><span class="ability-icon">${Art.ICONS.wave}</span>Riptide</span><span>On clash vs unit: weakens enemy ATK &amp; heals self HP.</span></div>
+          <div class="abil-gloss-row"><span class="ability-chip ability-chip--riptide"><span class="ability-icon">${Art.ICONS.wave}</span>Riptide</span><span>On clash vs unit: weakens enemy ATK &amp; adds HP to self (no cap).</span></div>
           <div class="abil-gloss-row"><span class="ability-chip ability-chip--scorch"><span class="ability-icon">${Art.ICONS.flame}</span>Scorch</span><span>On play/evolve, deals damage to enemy unit.</span></div>
           <div class="abil-gloss-row"><span class="ability-chip ability-chip--crush"><span class="ability-icon">${Art.ICONS.bolt}</span>Crush</span><span>Clashing into a unit deals bonus damage to rival HP.</span></div>
           <div class="abil-gloss-row"><span class="ability-chip ability-chip--armor"><span class="ability-icon">${Art.ICONS.shield}</span>Armor</span><span>Reduces hit damage from combat &amp; spells (min 1).</span></div>

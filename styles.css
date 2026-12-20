@@ -1088,10 +1088,10 @@ html, body {
   position: relative;
   z-index: 4;
   margin: 6px 2px 2px;
-  padding: 1.5px 3px;
+  padding: 2px 3px;
   border-radius: 4px;
   font-family: var(--font-arcade);
-  font-size: 0.42rem;
+  font-size: 0.45rem;
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -1112,9 +1112,9 @@ html, body {
 }
 .dd-card--board .card-origin-strip {
   margin-top: 7px;
-  font-size: 0.49rem;
+  font-size: 0.53rem;
   letter-spacing: 0.04em;
-  padding: 1.5px 4px;
+  padding: 2px 4px;
 }
 .dd-card--preview .card-origin-strip { display: none; }
 
@@ -1148,9 +1148,9 @@ html, body {
 .card-name-ribbon {
   position: relative;
   z-index: 5;
-  margin: -8px 0 2px;
-  padding: 2px 3px;
-  min-height: 20px;
+  margin: -8px 0 3px;
+  padding: 2.5px 4px;
+  min-height: 22px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1166,18 +1166,19 @@ html, body {
   -webkit-box-orient: vertical;
   font-family: var(--font-display);
   font-weight: 900;
-  font-size: 0.54rem;
-  line-height: 1.04;
+  font-size: 0.58rem;
+  line-height: 1.05;
   letter-spacing: -0.01em;
   color: var(--ink-deep);
   overflow: hidden;
   text-wrap: balance;
 }
-.dd-card--board .card-name-text { font-size: 0.66rem; }
+.dd-card--board .card-name-ribbon { min-height: 26px; padding: 3px 4px; margin-bottom: 3px; }
+.dd-card--board .card-name-text { font-size: 0.72rem; }
 .dd-card--preview .card-name-ribbon { min-height: 18px; padding: 1.5px 2px; }
 .dd-card--preview .card-name-text { font-size: 0.42rem; line-height: 1.03; }
 
-/* Dedicated full-width Ability Strip cleanly ABOVE bottom ATK/HP medallions (ZERO overlap!) */
+/* Dedicated full-width Ability Strip with reclaimed room (bigger & clearer, ZERO overlap!) */
 .ability-bar-row {
   position: relative;
   z-index: 8;
@@ -1185,48 +1186,17 @@ html, body {
   align-items: center;
   justify-content: center;
   width: 100%;
-  padding: 2px 1px 0;
-  min-height: 17px;
+  padding: 1px 1px 2px;
+  min-height: 21px;
 }
-.dd-card--board .ability-bar-row { min-height: 22px; padding-top: 3px; }
+.dd-card--board .ability-bar-row { min-height: 26px; padding: 2px 1px 3px; }
 .dd-card--preview .ability-bar-row { display: none; }
 .card-bottom-spacer {
-  height: 17px;
+  height: 10px;
   flex-shrink: 0;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding-bottom: 1px;
 }
-.dd-card--board .card-bottom-spacer { height: 21px; }
+.dd-card--board .card-bottom-spacer { height: 12px; }
 .dd-card--preview .card-bottom-spacer { height: 14px; }
-
-/* Clear Max HP indicator nestled cleanly between bottom ATK & HP orbs (played units only) */
-.card-maxhp-pill {
-  font-family: var(--font-arcade);
-  font-size: 0.48rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  line-height: 1;
-  padding: 2px 5px;
-  border-radius: 999px;
-  background: rgba(34, 15, 6, 0.88);
-  border: 1.5px solid rgba(255, 220, 120, 0.72);
-  color: #fff7d6;
-  white-space: nowrap;
-  z-index: 9;
-}
-.card-maxhp-pill.is-dmg {
-  background: #9e141c;
-  border-color: #ffaba0;
-  color: #fff;
-}
-.card-maxhp-pill.is-buff {
-  background: #0d7a32;
-  border-color: #b8ff9e;
-  color: #fff;
-}
-.dd-card--preview .card-maxhp-pill { display: none; }
 
 /* Distinct Arched Spell Card Overrides */
 .dd-card--spell {
@@ -1910,9 +1880,10 @@ html, body {
 .ability-chip--grow, .ability-chip--stoke { background: #ffe866; color: var(--ink); }
 .ability-chip--swift { background: #63e6be; color: #063d2d; }
 .ability-chip--riptide { background: #ff8787; color: #4a0810; }
-.dd-card--board .ability-chip { font-size: 0.62rem; padding: 2px 8px; }
-.dd-card--board .ability-icon { width: 11px; height: 11px; }
-.dd-card--hand .ability-chip { font-size: 0.5rem; padding: 1.5px 6px; }
+.dd-card--board .ability-chip { font-size: 0.66rem; padding: 2.5px 9px; gap: 3px; }
+.dd-card--board .ability-icon { width: 12px; height: 12px; }
+.dd-card--hand .ability-chip { font-size: 0.53rem; padding: 2px 7px; gap: 2.5px; }
+.dd-card--hand .ability-icon { width: 9.5px; height: 9.5px; }
 .dd-card--preview .ability-chip { display: none; }
 .evo-abil-note {
   margin: -4px 2px 6px;
@@ -1978,8 +1949,7 @@ html, body {
   .battle-lane--rival { padding: 10px 12px 12px; }
   .battle-lane--player { padding: 12px 12px 10px; }
   .lane-slot, .dd-card--board { width: 100px; height: 132px; }
-  .dd-card--board .card-origin-strip { font-size: 0.4rem; letter-spacing: 0.01em; margin-top: 6px; padding: 1px 2px; }
-  .dd-card--board .card-maxhp-pill { font-size: 0.4rem; padding: 1px 3px; }
+  .dd-card--board .card-origin-strip { font-size: 0.42rem; letter-spacing: 0.01em; margin-top: 6px; padding: 1px 2px; }
   .dd-card--board .card-stat-badge { width: 28px; height: 28px; }
   .dd-card--board .stat-num { font-size: 0.92rem; }
   .hand-tray { height: 148px; padding-top: 8px; }

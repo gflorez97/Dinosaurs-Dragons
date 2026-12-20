@@ -41,12 +41,10 @@
           const nxt = Data.getUnitStage(def.id, aiUnit.level + 1);
           aiUnit.level += 1;
           aiUnit.atk = Math.max(0, aiUnit.atk + (nxt.atk - cur.atk));
-          aiUnit.maxHp += (nxt.hp - cur.hp);
-          aiUnit.hp = Math.min(aiUnit.maxHp, aiUnit.hp + (nxt.hp - cur.hp) + Data.EVO_HEAL);
+          aiUnit.hp += (nxt.hp - cur.hp) + Data.EVO_HEAL;
         } else {
           aiUnit.atk += Data.OVERCHARGE_ATK;
-          aiUnit.maxHp += Data.OVERCHARGE_HP;
-          aiUnit.hp = Math.min(aiUnit.maxHp, aiUnit.hp + Data.OVERCHARGE_HP + Data.EVO_HEAL);
+          aiUnit.hp += Data.OVERCHARGE_HP + Data.EVO_HEAL;
         }
       } else {
         replacedOld = Boolean(aiUnit);
@@ -54,7 +52,7 @@
         const s1 = Data.getUnitStage(def.id, 1);
         aiUnit = {
           lineId: def.id, level: 1,
-          atk: s1.atk + resolve, hp: s1.hp + resolve, maxHp: s1.hp + resolve,
+          atk: s1.atk + resolve, hp: s1.hp + resolve,
           atkDebuff: 0, tempSwift: false
         };
       }
@@ -69,7 +67,7 @@
     const ef = def.effectType;
     if (ef === 'buff_hp') {
       if (!aiUnit) return null;
-      aiUnit.maxHp += def.value; aiUnit.hp += def.value;
+      aiUnit.hp += def.value;
     } else if (ef === 'buff_atk') {
       if (!aiUnit) return null;
       aiUnit.atk += def.value;
@@ -83,14 +81,14 @@
       aiUnit.tempSwift = true;
     } else if (ef === 'shield_heal') {
       if (!aiUnit) return null;
-      aiUnit.maxHp += def.value; aiUnit.hp += def.value;
+      aiUnit.hp += def.value;
       aiHp = Math.min(state.ai.maxHp, aiHp + def.lifeValue);
     } else if (ef === 'cleanse_heal') {
       if (!aiUnit) return null;
-      aiUnit.maxHp += def.value; aiUnit.hp += def.value;
+      aiUnit.hp += def.value;
       if (aiUnit.atkDebuff > 0) { aiUnit.atk += aiUnit.atkDebuff; aiUnit.atkDebuff = 0; }
     } else if (ef === 'buff_both_or_heal') {
-      if (aiUnit) { aiUnit.atk += def.atkValue; aiUnit.maxHp += def.hpValue; aiUnit.hp += def.hpValue; }
+      if (aiUnit) { aiUnit.atk += def.atkValue; aiUnit.hp += def.hpValue; }
       else { aiHp = Math.min(state.ai.maxHp, aiHp + def.lifeValue); }
     } else if (ef === 'heal_player') {
       aiHp = Math.min(state.ai.maxHp, aiHp + def.value);
@@ -152,11 +150,11 @@
       // Riptide weakens enemy ATK on clash & heals self!
       if (aiDef && aiDef.ability === 'riptide') {
         pl.atk = Math.max(0, pl.atk - aiSt.abilityVal);
-        ai.hp = Math.min(ai.maxHp, ai.hp + aiSt.abilityVal);
+        ai.hp += aiSt.abilityVal;
       }
       if (plDef && plDef.ability === 'riptide') {
         ai.atk = Math.max(0, ai.atk - plSt.abilityVal);
-        pl.hp = Math.min(pl.maxHp, pl.hp + plSt.abilityVal);
+        pl.hp += plSt.abilityVal;
       }
 
       const aiSwift = hasSwift(Data, ai);
