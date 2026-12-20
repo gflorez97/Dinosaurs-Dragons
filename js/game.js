@@ -95,8 +95,8 @@
   }
 
   function initStaticIcons() {
-    dom.titleDinoCrest.innerHTML = Art.ICONS.dinoCrest;
-    dom.titleDragonCrest.innerHTML = Art.ICONS.dragonCrest;
+    if (dom.titleDinoCrest) dom.titleDinoCrest.innerHTML = Art.ICONS.dinoCrest;
+    if (dom.titleDragonCrest) dom.titleDragonCrest.innerHTML = Art.ICONS.dragonCrest;
     dom.rivalDeckIcon.innerHTML = Art.ICONS.deck;
     dom.playerDeckIcon.innerHTML = Art.ICONS.deck;
     dom.deckBtnIcon.innerHTML = Art.ICONS.deck;

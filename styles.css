@@ -1519,6 +1519,18 @@ html, body {
   color: var(--ink);
 }
 
+.title-logo-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: -2px auto 4px;
+}
+.title-logo {
+  width: clamp(104px, 30vw, 134px);
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 4px 0 rgba(38, 18, 8, 0.22));
+}
 .title-emblem-row {
   display: flex;
   align-items: center;
