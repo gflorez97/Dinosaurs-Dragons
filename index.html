@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Dinosaurs &amp; Dragons</title>
-  <link rel="icon" type="image/png" href="assets/favicon.png?v=6" />
-  <link rel="apple-touch-icon" href="assets/favicon.png?v=6" />
+  <link rel="icon" type="image/png" href="assets/favicon.png?v=9" />
+  <link rel="apple-touch-icon" href="assets/favicon.png?v=9" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=6" />
+  <link rel="stylesheet" href="styles.css?v=9" />
 </head>
 <body>
   <!-- Vivid tabletop wood backdrop for desktop -->
@@ -62,6 +62,12 @@
           <button class="icon-btn" id="btnHome" type="button" title="Change Faction" aria-label="Change Faction"></button>
         </div>
       </header>
+
+      <!-- Live Plain-Language Action Feed (tap to open full Match Log) -->
+      <button class="action-feed" id="actionFeed" type="button" aria-live="polite" title="Tap to view full battle log">
+        <span class="action-feed-dot"></span>
+        <span class="action-feed-text" id="actionFeedText">Battle start! Play 1 of 3 cards each round.</span>
+      </button>
 
       <!-- Rival Unit Lane -->
       <div class="battle-lane battle-lane--rival" id="rivalLane">
@@ -145,7 +151,7 @@
             <span class="title-amp">&amp;</span>
             <span class="title-red">Dragons</span>
           </h1>
-          <p class="title-subtitle">Starter Deck Duel • Player vs AI</p>
+          <p class="title-subtitle">Dinosaurs vs Dragons • Build • Duel Online</p>
 
           <div class="faction-picker" role="radiogroup" aria-label="Choose your faction">
             <button class="faction-choice faction-choice--dinos is-picked" type="button" data-faction="dinos" aria-pressed="true">
@@ -153,7 +159,7 @@
               <div class="faction-choice-overlay">
                 <span class="fc-badge">GREEN</span>
                 <strong class="fc-name">Dinosaurs</strong>
-                <span class="fc-desc">3 Starter Decks</span>
+                <span class="fc-desc" id="fcDescDinos">3 Starter Decks</span>
               </div>
             </button>
 
@@ -162,20 +168,26 @@
               <div class="faction-choice-overlay">
                 <span class="fc-badge">RED</span>
                 <strong class="fc-name">Dragons</strong>
-                <span class="fc-desc">3 Starter Decks</span>
+                <span class="fc-desc" id="fcDescDragons">3 Starter Decks</span>
               </div>
             </button>
           </div>
 
-          <div class="deck-picker" id="deckPicker" role="radiogroup" aria-label="Choose starter deck"></div>
+          <div class="deck-picker" id="deckPicker" role="radiogroup" aria-label="Choose deck"></div>
 
-          <ul class="quick-rules">
-            <li><span class="rule-pip rule-pip--gold">1</span><span><strong>10-Round Limit:</strong> Deep 20-card decks; higher HP at R10 wins!</span></li>
+          <div class="title-actions">
+            <button class="arcade-btn arcade-btn--play" id="btnPlay" type="button">PLAY VS AI</button>
+            <div class="title-actions-row">
+              <button class="arcade-btn arcade-btn--online" id="btnOnline" type="button">ONLINE PLAY</button>
+              <button class="arcade-btn arcade-btn--collection" id="btnCollection" type="button">COLLECTION</button>
+            </div>
+          </div>
+
+          <ul class="quick-rules quick-rules--compact">
+            <li><span class="rule-pip rule-pip--gold">1</span><span><strong>10 Rounds:</strong> 20-card decks; higher HP at R10 wins!</span></li>
             <li><span class="rule-pip rule-pip--red">2</span><span><strong>8 Abilities:</strong> Swift, Riptide, Scorch, Crush, Armor, Mend, Stoke &amp; Grow.</span></li>
-            <li><span class="rule-pip rule-pip--green">3</span><span><strong>Evolve &amp; Resolve:</strong> Gothic Lv.2/3 upgrades + comeback bonus!</span></li>
+            <li><span class="rule-pip rule-pip--green">3</span><span><strong>Unlimited Cards:</strong> Build custom decks &amp; duel friends or randoms!</span></li>
           </ul>
-
-          <button class="arcade-btn arcade-btn--play" id="btnPlay" type="button">PLAY BATTLE</button>
         </div>
       </div>
     </div>
@@ -207,12 +219,107 @@
             </div>
             <button class="icon-btn icon-btn--close" id="btnCloseDeck" type="button" aria-label="Close Deck Guide"></button>
           </header>
-          <div class="modal-tabs" role="tablist" aria-label="Deck guide tabs">
+          <div class="modal-tabs modal-tabs--3" role="tablist" aria-label="Deck guide tabs">
             <button class="modal-tab is-active" id="tabDeck" type="button" role="tab" aria-selected="true">MY DECK</button>
+            <button class="modal-tab" id="tabLog" type="button" role="tab" aria-selected="false">LOG</button>
             <button class="modal-tab" id="tabRules" type="button" role="tab" aria-selected="false">HOW TO PLAY</button>
           </div>
           <div class="modal-body" id="deckModalBody"></div>
+          <div class="modal-body hidden" id="logModalBody"></div>
           <div class="modal-body hidden" id="rulesModalBody"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ ONLINE MULTIPLAYER MODAL ============ -->
+    <div class="overlay overlay--modal hidden" id="multiplayerOverlay">
+      <div class="wood-frame-panel modal-shell">
+        <div class="parchment-panel modal-parchment">
+          <header class="modal-header">
+            <div>
+              <h3 class="modal-title">Online Battle</h3>
+              <p class="modal-sub">Always Dinosaurs vs Dragons</p>
+            </div>
+            <button class="icon-btn icon-btn--close" id="btnCloseMp" type="button" aria-label="Close Online Menu"></button>
+          </header>
+
+          <div class="mp-profile-card">
+            <label class="mp-field-label" for="mpNameInput">Display Name</label>
+            <input class="dd-input" id="mpNameInput" type="text" maxlength="16" placeholder="Dino Trainer" autocomplete="off" />
+            <div class="mp-deck-summary">
+              <span class="mp-deck-chip" id="mpDeckSummary">Dinosaurs • Jungle Fang</span>
+              <button class="mini-pill-btn" id="btnMpSwitchFaction" type="button">Swap Side</button>
+            </div>
+          </div>
+
+          <div class="modal-tabs" role="tablist" aria-label="Online mode tabs">
+            <button class="modal-tab is-active" id="tabMpFriend" type="button" role="tab" aria-selected="true">FRIEND ROOM</button>
+            <button class="modal-tab" id="tabMpRandom" type="button" role="tab" aria-selected="false">RANDOM MATCH</button>
+          </div>
+
+          <div class="modal-body" id="mpFriendBody">
+            <div class="rules-card">
+              <h4>Play With a Friend</h4>
+              <p>Create a room code or enter your friend's code. One player must pick <strong>Dinosaurs</strong> and the other <strong>Dragons</strong>.</p>
+              <label class="mp-field-label" for="mpCodeInput">Game Code</label>
+              <div class="mp-code-row">
+                <input class="dd-input dd-input--code" id="mpCodeInput" type="text" maxlength="12" placeholder="REX42" autocapitalize="characters" autocomplete="off" />
+                <button class="mini-pill-btn" id="btnMpGenCode" type="button">New</button>
+              </div>
+              <div class="mp-btn-row">
+                <button class="arcade-btn arcade-btn--play arcade-btn--sm" id="btnMpCreate" type="button">CREATE ROOM</button>
+                <button class="arcade-btn arcade-btn--secondary arcade-btn--sm" id="btnMpJoin" type="button">JOIN ROOM</button>
+              </div>
+            </div>
+            <div class="mp-wait-card hidden" id="mpWaitCard">
+              <div class="mp-room-code-display" id="mpRoomCodeDisplay">REX42</div>
+              <div class="mp-wait-actions">
+                <button class="mini-pill-btn" id="btnMpCopyCode" type="button">Copy Code</button>
+                <button class="mini-pill-btn" id="btnMpCopyLink" type="button">Copy Link</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-body hidden" id="mpRandomBody">
+            <div class="rules-card">
+              <h4>Quick Online Match</h4>
+              <p>Enter the queue with your selected faction and deck. You'll be matched live against a random opposite-faction player.</p>
+              <button class="arcade-btn arcade-btn--play arcade-btn--sm" id="btnMpFindRandom" type="button">FIND OPPONENT</button>
+            </div>
+          </div>
+
+          <div class="mp-status-bar hidden" id="mpStatusBar">
+            <span class="mp-status-dot" id="mpStatusDot"></span>
+            <span class="mp-status-text" id="mpStatusText">Idle</span>
+            <button class="mini-pill-btn hidden" id="btnMpSwapJoin" type="button">Switch &amp; Join</button>
+            <button class="mini-pill-btn mini-pill-btn--danger hidden" id="btnMpCancel" type="button">Cancel</button>
+          </div>
+          <p class="mp-footnote">Free public relay (no login needed). Do not share personal info.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ COLLECTION & DECKBUILDER MODAL ============ -->
+    <div class="overlay overlay--modal hidden" id="collectionOverlay">
+      <div class="wood-frame-panel modal-shell modal-shell--tall">
+        <div class="parchment-panel modal-parchment">
+          <header class="modal-header">
+            <div>
+              <h3 class="modal-title">Collection &amp; Decks</h3>
+              <p class="modal-sub">All cards unlocked • Unlimited copies (∞)</p>
+            </div>
+            <button class="icon-btn icon-btn--close" id="btnCloseCol" type="button" aria-label="Close Collection"></button>
+          </header>
+
+          <div class="modal-tabs modal-tabs--3" role="tablist" aria-label="Collection tabs">
+            <button class="modal-tab is-active" id="tabColCards" type="button" role="tab" aria-selected="true">CARDS</button>
+            <button class="modal-tab" id="tabColDecks" type="button" role="tab" aria-selected="false">MY DECKS</button>
+            <button class="modal-tab" id="tabColBuilder" type="button" role="tab" aria-selected="false">BUILDER</button>
+          </div>
+
+          <div class="modal-body" id="colCardsBody"></div>
+          <div class="modal-body hidden" id="colDecksBody"></div>
+          <div class="modal-body hidden" id="colBuilderBody"></div>
         </div>
       </div>
     </div>
@@ -221,10 +328,14 @@
     <div class="drag-ghost-layer" id="dragGhostLayer" aria-hidden="true"></div>
   </main>
 
-  <script src="js/data.js?v=6"></script>
-  <script src="js/audio.js?v=6"></script>
-  <script src="js/art.js?v=6"></script>
-  <script src="js/ai.js?v=6"></script>
-  <script src="js/game.js?v=6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
+  <script src="js/data.js?v=9"></script>
+  <script src="js/collection.js?v=9"></script>
+  <script src="js/multiplayer.js?v=9"></script>
+  <script src="js/audio.js?v=9"></script>
+  <script src="js/art.js?v=9"></script>
+  <script src="js/collection-ui.js?v=9"></script>
+  <script src="js/ai.js?v=9"></script>
+  <script src="js/game.js?v=9"></script>
 </body>
 </html>

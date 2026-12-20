@@ -90,14 +90,35 @@
       playTone(320, 180, 0.12, 'square', 0.05, 0.03);
     },
     evolve(level) {
-      const notes = level >= 3
-        ? [392, 523.25, 659.25, 783.99, 1046.5]
-        : [329.63, 440, 554.37, 659.25];
-      notes.forEach((n, idx) => {
-        playTone(n, n * 1.015, 0.34, 'triangle', 0.11, idx * 0.075);
-        playTone(n * 2, n * 2, 0.18, 'sine', 0.04, idx * 0.075);
-      });
-      playNoise(0.32, 1600, 0.06, 0.04);
+      if (level >= 3) {
+        // Grand Imperial Lv.3 Fanfare: sub-boom + soaring octave arpeggio + chime wash
+        playTone(110, 46, 0.55, 'triangle', 0.22, 0);
+        playNoise(0.42, 1400, 0.09, 0.02);
+        const notes = [261.63, 329.63, 392, 523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, idx) => {
+          playTone(n, n * 1.01, 0.52, 'triangle', 0.13, idx * 0.068);
+          playTone(n * 2, n * 2, 0.34, 'sine', 0.055, idx * 0.068 + 0.02);
+        });
+        playTone(1046.5, 1046.5, 0.65, 'sine', 0.075, 0.48);
+        playTone(1318.5, 1318.5, 0.65, 'sine', 0.06, 0.48);
+        playTone(1567.98, 1567.98, 0.65, 'sine', 0.05, 0.48);
+      } else {
+        const notes = [329.63, 440, 554.37, 659.25];
+        notes.forEach((n, idx) => {
+          playTone(n, n * 1.015, 0.34, 'triangle', 0.12, idx * 0.072);
+          playTone(n * 2, n * 2, 0.2, 'sine', 0.045, idx * 0.072);
+        });
+        playNoise(0.28, 1500, 0.06, 0.04);
+      }
+    },
+    swiftStrike() {
+      playNoise(0.18, 2200, 0.16, 0);
+      playTone(980, 240, 0.16, 'sawtooth', 0.09, 0);
+    },
+    riptide() {
+      playNoise(0.32, 420, 0.16, 0);
+      playTone(300, 120, 0.3, 'sine', 0.14, 0);
+      playTone(180, 280, 0.26, 'triangle', 0.08, 0.08);
     },
     spellBuff() {
       playTone(440, 880, 0.28, 'sine', 0.1, 0);

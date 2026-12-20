@@ -303,7 +303,7 @@
 
     // Lv.3: GRAND SHARP GOTHIC-BAROQUE FRAME — cathedral spires, razor dragon/leaf blades, faceted diamonds!
     return `
-      <svg class="baroque-frame baroque-frame--lv3" viewBox="-18 -24 176 238" preserveAspectRatio="none" aria-hidden="true">
+      <svg class="baroque-frame baroque-frame--lv3" viewBox="-16 -18 172 226" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <linearGradient id="brq3-${faction}" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stop-color="#fffce0"/>
@@ -314,8 +314,8 @@
           </linearGradient>
         </defs>
         <!-- Heavy mitered double gold frame -->
-        <polygon points="12,-1 128,-1 141,12 141,178 128,191 12,191 -1,178 -1,12" fill="none" stroke="#1f0c04" stroke-width="14"/>
-        <polygon points="12,-1 128,-1 141,12 141,178 128,191 12,191 -1,178 -1,12" fill="none" stroke="url(#brq3-${faction})" stroke-width="8.5"/>
+        <polygon points="12,-1 128,-1 141,12 141,178 128,191 12,191 -1,178 -1,12" fill="none" stroke="#1f0c04" stroke-width="13"/>
+        <polygon points="12,-1 128,-1 141,12 141,178 128,191 12,191 -1,178 -1,12" fill="none" stroke="url(#brq3-${faction})" stroke-width="8"/>
         <polygon points="13,4 127,4 136,13 136,177 127,186 13,186 4,177 4,13" fill="none" stroke="#2e1306" stroke-width="1.5"/>
         <!-- Sharp faceted diamond rail studs (NO circles!) -->
         <g fill="#fff8c4" stroke="#4f2808" stroke-width="0.8">
@@ -325,35 +325,35 @@
           <polygon points="141,132 144,136 141,140 138,136"/><polygon points="141,146 144,150 141,154 138,150"/>
         </g>
         <!-- Razor Gothic-Baroque corner spear-wings & cathedral crown -->
-        <g fill="url(#brq3-${faction})" stroke="#1f0c04" stroke-width="2.2" stroke-linejoin="miter">
+        <g fill="url(#brq3-${faction})" stroke="#1f0c04" stroke-width="2.1" stroke-linejoin="miter">
           <!-- Top-Left razor spear crest -->
-          <polygon points="-14,34 -16,10 -6,-6 10,-16 36,-14 22,-4 10,-4 4,4 -4,10 -4,22"/>
+          <polygon points="-12,32 -14,9 -5,-5 9,-13 34,-12 20,-3 9,-3 4,4 -4,9 -4,21"/>
           <!-- Top-Right razor spear crest -->
-          <polygon points="154,34 156,10 146,-6 130,-16 104,-14 118,-4 130,-4 136,4 144,10 144,22"/>
+          <polygon points="152,32 154,9 145,-5 131,-13 106,-12 120,-3 131,-3 136,4 144,9 144,21"/>
           <!-- Bottom-Left razor spear crest -->
-          <polygon points="-14,156 -16,180 -6,196 10,206 36,204 22,194 10,194 4,186 -4,180 -4,168"/>
+          <polygon points="-12,158 -14,181 -5,195 9,202 34,200 20,192 9,192 4,185 -4,180 -4,169"/>
           <!-- Bottom-Right razor spear crest -->
-          <polygon points="154,156 156,180 146,196 130,206 104,204 118,194 130,194 136,186 144,180 144,168"/>
+          <polygon points="152,158 154,181 145,195 131,202 106,200 120,192 131,192 136,185 144,180 144,169"/>
           <!-- Jagged twin side wing blades -->
-          <polygon points="-1,54 -17,68 -9,82 -18,95 -9,108 -17,122 -1,136 5,120 -2,108 4,95 -2,82 5,70"/>
-          <polygon points="141,54 157,68 149,82 158,95 149,108 157,122 141,136 135,120 142,108 136,95 142,82 135,70"/>
+          <polygon points="-1,54 -15,68 -8,82 -16,95 -8,108 -15,122 -1,136 5,120 -2,108 4,95 -2,82 5,70"/>
+          <polygon points="141,54 155,68 148,82 156,95 148,108 155,122 141,136 135,120 142,108 136,95 142,82 135,70"/>
           <!-- Bottom pointed keystone apron -->
-          <polygon points="34,190 54,205 70,213 86,205 106,190 94,185 46,185"/>
+          <polygon points="36,190 54,201 70,206 86,201 104,190 94,185 46,185"/>
           <!-- Monumental Gothic spire cathedral crown -->
-          <polygon points="20,-1 38,-18 52,-8 62,-20 70,-26 78,-20 88,-8 102,-18 120,-1 104,6 36,6"/>
+          <polygon points="24,-1 40,-13 53,-6 62,-14 70,-18 78,-14 87,-6 100,-13 116,-1 102,5 38,5"/>
         </g>
         <!-- Faceted octagonal cut jewels (crisp light/dark triangles — zero circles!) -->
-        <g stroke="#1f0c04" stroke-width="1.8" stroke-linejoin="miter">
+        <g stroke="#1f0c04" stroke-width="1.6" stroke-linejoin="miter">
           <!-- Top center crown diamond -->
-          <polygon points="70,-20 78,-11 70,-2 62,-11" fill="${gemMid}"/>
-          <polygon points="70,-20 78,-11 70,-11" fill="${gemHi}"/>
-          <polygon points="70,-2 62,-11 70,-11" fill="${gemLo}"/>
+          <polygon points="70,-15 76,-8 70,-1 64,-8" fill="${gemMid}"/>
+          <polygon points="70,-15 76,-8 70,-8" fill="${gemHi}"/>
+          <polygon points="70,-1 64,-8 70,-8" fill="${gemLo}"/>
           <!-- Corner TL diamond -->
-          <polygon points="-1,-9 7,-1 -1,7 -9,-1" fill="${gemMid}"/>
-          <polygon points="-1,-9 7,-1 -1,-1" fill="${gemHi}"/>
+          <polygon points="-1,-8 6,-1 -1,6 -8,-1" fill="${gemMid}"/>
+          <polygon points="-1,-8 6,-1 -1,-1" fill="${gemHi}"/>
           <!-- Corner TR diamond -->
-          <polygon points="141,-9 149,-1 141,7 133,-1" fill="${gemMid}"/>
-          <polygon points="141,-9 149,-1 141,-1" fill="${gemHi}"/>
+          <polygon points="141,-8 148,-1 141,6 134,-1" fill="${gemMid}"/>
+          <polygon points="141,-8 148,-1 141,-1" fill="${gemHi}"/>
           <!-- Left side gem -->
           <polygon points="-7,88 -2,95 -7,102 -12,95" fill="${gemMid}"/>
           <polygon points="-7,88 -2,95 -7,95" fill="${gemHi}"/>
@@ -361,8 +361,8 @@
           <polygon points="147,88 152,95 147,102 142,95" fill="${gemMid}"/>
           <polygon points="147,88 152,95 147,95" fill="${gemHi}"/>
           <!-- Bottom apron gem -->
-          <polygon points="70,191 76,198 70,205 64,198" fill="${gemMid}"/>
-          <polygon points="70,191 76,198 70,198" fill="${gemHi}"/>
+          <polygon points="70,190 75,196 70,202 65,196" fill="${gemMid}"/>
+          <polygon points="70,190 75,196 70,196" fill="${gemHi}"/>
         </g>
       </svg>`;
   }
