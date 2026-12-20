@@ -1770,8 +1770,8 @@ html, body {
 }
 .deck-picker {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
   margin-bottom: 10px;
 }
 .deck-option {
@@ -1780,8 +1780,8 @@ html, body {
   align-items: flex-start;
   text-align: left;
   gap: 2px;
-  padding: 8px 9px;
-  border-radius: 12px;
+  padding: 6px 6px;
+  border-radius: 10px;
   border: 2.5px solid var(--ink);
   background: #fff9e8;
   color: var(--ink);
@@ -1811,8 +1811,10 @@ html, body {
 }
 .deck-opt-style--aggro { background: #ff6e33; color: #fff; }
 .deck-opt-style--defense { background: #228be6; color: #fff; }
-.deck-opt-name { font-family: var(--font-display); font-size: 0.78rem; line-height: 1.1; color: var(--ink); }
-.deck-opt-tag { font-size: 0.58rem; font-weight: 800; color: #593518; line-height: 1.15; }
+.deck-opt-style--speed { background: #12b886; color: #fff; }
+.deck-opt-style--control { background: #c92a2a; color: #fff; }
+.deck-opt-name { font-family: var(--font-display); font-size: 0.66rem; line-height: 1.08; color: var(--ink); }
+.deck-opt-tag { font-size: 0.5rem; font-weight: 800; color: #593518; line-height: 1.12; }
 
 .ability-chip {
   display: inline-flex;
@@ -1836,6 +1838,8 @@ html, body {
 .ability-chip--armor { background: #d0ebff; color: #103c66; }
 .ability-chip--mend { background: #b2f2bb; color: #0a4d1e; }
 .ability-chip--grow, .ability-chip--stoke { background: #ffe866; color: var(--ink); }
+.ability-chip--swift { background: #63e6be; color: #063d2d; }
+.ability-chip--riptide { background: #ff8787; color: #4a0810; }
 .dd-card--board .ability-chip { font-size: 0.62rem; padding: 2px 8px; }
 .dd-card--board .ability-icon { width: 11px; height: 11px; }
 .dd-card--hand .ability-chip { font-size: 0.5rem; padding: 1.5px 6px; }
@@ -1876,6 +1880,15 @@ html, body {
   gap: 5px;
   justify-items: center;
   padding: 0 2px;
+}
+.spell-row--4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  padding: 0 12px;
+}
+.spell-row--4 .dd-card--preview {
+  width: clamp(92px, 27vw, 108px);
+  height: clamp(128px, 37vw, 146px);
 }
 .spell-caption {
   font-size: 0.54rem;

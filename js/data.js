@@ -1,14 +1,14 @@
-/* Dinosaurs & Dragons — Cards, Evolution Lines, Unit Abilities, Spells & 4 Starter Decks */
+/* Dinosaurs & Dragons — 6 Deep 20-Card Starter Decks, 8 Evolution Lines, 20 Action Spells */
 (function (global) {
   'use strict';
 
-  const STARTING_HP = 22;
-  const MAX_ROUNDS = 8; // Defensive decks win by having higher HP when Round 8 ends!
+  const STARTING_HP = 24;
+  const MAX_ROUNDS = 10; // Deeper 20-card decks get 10 rounds; highest HP at end of R10 wins!
   const HAND_SIZE = 3;
   const EVO_HEAL = 2;
   const OVERCHARGE_ATK = 2;
   const OVERCHARGE_HP = 2;
-  const RESOLVE_STEP_HP = 8; // Every 8 missing HP grants +1/+1 to freshly summoned units (max +3/+3)
+  const RESOLVE_STEP_HP = 8;
   const MAX_RESOLVE_BONUS = 3;
 
   const FACTIONS = {
@@ -32,7 +32,6 @@
     }
   };
 
-  /* Ability metadata for crisp badges & UI descriptions */
   const ABILITIES = {
     scorch: {
       key: 'scorch',
@@ -52,7 +51,7 @@
     mend: {
       key: 'mend',
       label: (v) => `Mend ${v}`,
-      desc: (v) => `Survives clash: heals your HP by +${v}.`
+      desc: (v) => `Survives round: heals your HP by +${v}.`
     },
     stoke: {
       key: 'stoke',
@@ -63,10 +62,20 @@
       key: 'grow',
       label: (v) => `Grow +${v}`,
       desc: (v) => `End of round in play: gains +${v} ATK.`
+    },
+    swift: {
+      key: 'swift',
+      label: () => 'Swift',
+      desc: () => 'Strikes FIRST in combat! Kills before enemy hits back.'
+    },
+    riptide: {
+      key: 'riptide',
+      label: (v) => `Riptide ${v}`,
+      desc: (v) => `On clash vs unit: weakens enemy -${v} ATK & heals self +${v} HP.`
     }
   };
 
-  /* 6 Complete 3-Stage Evolution Lines (3 Dragons, 3 Dinosaurs) */
+  /* 8 Complete 3-Stage Evolution Lines (4 Dragons, 4 Dinosaurs — ALL painted JPGs!) */
   const UNIT_LINES = {
     /* ==================== DRAGONS (RED) ==================== */
     pyrelord: {
@@ -90,9 +99,9 @@
       archetype: 'Defender',
       ability: 'mend',
       stages: [
-        { level: 1, name: 'Vermilion Loong', atk: 2, hp: 6, abilityVal: 1, art: 'assets/dragons/chinese_1.jpg' },
-        { level: 2, name: 'Scarlet Tianlong', atk: 4, hp: 8, abilityVal: 1, art: 'assets/dragons/chinese_2.jpg' },
-        { level: 3, name: 'Sunburst Shenlong', atk: 6, hp: 10, abilityVal: 2, art: 'assets/dragons/chinese_3.jpg' }
+        { level: 1, name: 'Vermilion Loong', atk: 2, hp: 7, abilityVal: 1, art: 'assets/dragons/chinese_1.jpg' },
+        { level: 2, name: 'Scarlet Tianlong', atk: 4, hp: 9, abilityVal: 1, art: 'assets/dragons/chinese_2.jpg' },
+        { level: 3, name: 'Sunburst Shenlong', atk: 6, hp: 11, abilityVal: 2, art: 'assets/dragons/chinese_3.jpg' }
       ]
     },
     magma_wyrm: {
@@ -108,6 +117,19 @@
         { level: 3, name: 'Solar Leviathan', atk: 4, hp: 10, abilityVal: 3, art: 'assets/dragons/lava_3.jpg' }
       ]
     },
+    ryujin: {
+      id: 'ryujin',
+      faction: 'dragons',
+      type: 'unit',
+      origin: 'Ryujin',
+      archetype: 'Tidal',
+      ability: 'riptide',
+      stages: [
+        { level: 1, name: 'Coral Ryu', atk: 2, hp: 6, abilityVal: 1, art: 'assets/dragons/ryujin_1.jpg' },
+        { level: 2, name: 'Crimson Ryu', atk: 4, hp: 8, abilityVal: 1, art: 'assets/dragons/japanese_2.jpg' },
+        { level: 3, name: 'Emperor Ryujin', atk: 6, hp: 10, abilityVal: 2, art: 'assets/dragons/ryujin_3.jpg' }
+      ]
+    },
 
     /* ==================== DINOSAURS (GREEN) ==================== */
     apex_rex: {
@@ -118,7 +140,7 @@
       archetype: 'Aggro',
       ability: 'crush',
       stages: [
-        { level: 1, name: 'Mossy Hatchling', atk: 4, hp: 5, abilityVal: 2, art: 'assets/dinos/trex_1.jpg' },
+        { level: 1, name: 'Mossy Hatchling', atk: 4, hp: 5, abilityVal: 1, art: 'assets/dinos/trex_1.jpg' },
         { level: 2, name: 'Emerald Stalker', atk: 6, hp: 7, abilityVal: 2, art: 'assets/dinos/trex_2.jpg' },
         { level: 3, name: 'Goliath T-Rex', atk: 9, hp: 9, abilityVal: 3, art: 'assets/dinos/trex_3.jpg' }
       ]
@@ -148,204 +170,206 @@
         { level: 2, name: 'Moss Shell', atk: 2, hp: 8, abilityVal: 3, art: 'assets/dinos/ankylo_2.jpg' },
         { level: 3, name: 'Citadel Ankylo', atk: 4, hp: 10, abilityVal: 3, art: 'assets/dinos/ankylo_3.jpg' }
       ]
+    },
+    gale_raptor: {
+      id: 'gale_raptor',
+      faction: 'dinos',
+      type: 'unit',
+      origin: 'Velociraptor',
+      archetype: 'Speed',
+      ability: 'swift',
+      stages: [
+        { level: 1, name: 'Fern Raptor', atk: 3, hp: 4, abilityVal: 1, art: 'assets/dinos/raptor_1.jpg' },
+        { level: 2, name: 'Gale Slasher', atk: 5, hp: 5, abilityVal: 1, art: 'assets/dinos/raptor_2.jpg' },
+        { level: 3, name: 'Tempest Alpha', atk: 7, hp: 7, abilityVal: 1, art: 'assets/dinos/raptor_3.jpg' }
+      ]
     }
   };
 
-  /* 10 Distinct Action/Icon Spells (5 Dragons, 5 Dinosaurs — NO creatures pictured!) */
+  /* Pure-Action Vector Spells (Zero creatures pictured!) */
   const SPELLS = {
     /* ==================== DRAGON SPELLS (RED) ==================== */
     magma_scales: {
-      id: 'magma_scales',
-      faction: 'dragons',
-      type: 'spell',
-      name: 'Magma Scales',
-      effectType: 'buff_hp',
-      value: 3,
-      shortEffect: '+3 HP',
-      desc: 'Give your active unit +3 Health.',
-      target: 'ally_unit',
-      svgArt: 'magma_scales'
+      id: 'magma_scales', faction: 'dragons', type: 'spell', name: 'Magma Scales',
+      effectType: 'buff_hp', value: 3, shortEffect: '+3 HP',
+      desc: 'Give your active unit +3 Health.', target: 'ally_unit', svgArt: 'magma_scales'
     },
     ryus_fury: {
-      id: 'ryus_fury',
-      faction: 'dragons',
-      type: 'spell',
-      name: 'Crimson Fury',
-      effectType: 'buff_atk',
-      value: 3,
-      shortEffect: '+3 ATK',
-      desc: 'Give your active unit +3 Power.',
-      target: 'ally_unit',
-      svgArt: 'crimson_fury'
+      id: 'ryus_fury', faction: 'dragons', type: 'spell', name: 'Crimson Fury',
+      effectType: 'buff_atk', value: 3, shortEffect: '+3 ATK',
+      desc: 'Give your active unit +3 Power.', target: 'ally_unit', svgArt: 'crimson_fury'
     },
     volcanic_breath: {
-      id: 'volcanic_breath',
-      faction: 'dragons',
-      type: 'spell',
-      name: 'Volcanic Breath',
-      effectType: 'damage_enemy',
-      value: 4,
-      weaken: 1,
-      faceValue: 3,
-      shortEffect: '4 DMG / -1 ATK',
-      desc: 'Enemy unit: 4 DMG & -1 ATK (or 3 to rival).',
-      target: 'enemy_or_player',
-      svgArt: 'volcanic_breath'
+      id: 'volcanic_breath', faction: 'dragons', type: 'spell', name: 'Volcanic Breath',
+      effectType: 'damage_enemy', value: 4, weaken: 1, faceValue: 3, shortEffect: '4 DMG / -1 ATK',
+      desc: 'Enemy unit: 4 DMG & -1 ATK (or 3 to rival).', target: 'enemy_or_player', svgArt: 'volcanic_breath'
+    },
+    cinder_burst: {
+      id: 'cinder_burst', faction: 'dragons', type: 'spell', name: 'Cinder Burst',
+      effectType: 'burn_both', value: 2, faceValue: 2, shortEffect: '2 UNIT + 2 FACE',
+      desc: 'Deal 2 DMG to enemy unit AND 2 DMG to rival.', target: 'enemy_or_player', svgArt: 'cinder_burst'
     },
     phoenix_tonic: {
-      id: 'phoenix_tonic',
-      faction: 'dragons',
-      type: 'spell',
-      name: 'Phoenix Tonic',
-      effectType: 'heal_player',
-      value: 3,
-      shortEffect: '+3 LIFE',
-      desc: 'Restore +3 HP to your player (works anytime).',
-      target: 'self_player',
-      svgArt: 'phoenix_tonic'
+      id: 'phoenix_tonic', faction: 'dragons', type: 'spell', name: 'Phoenix Tonic',
+      effectType: 'heal_player', value: 4, shortEffect: '+4 LIFE',
+      desc: 'Restore +4 HP to your player (anytime).', target: 'self_player', svgArt: 'phoenix_tonic'
     },
     searing_roar: {
-      id: 'searing_roar',
-      faction: 'dragons',
-      type: 'spell',
-      name: 'Heat Wave',
-      effectType: 'damage_enemy',
-      value: 2,
-      weaken: 2,
-      faceValue: 2,
-      shortEffect: '2 DMG / -2 ATK',
-      desc: 'Enemy unit: 2 DMG & -2 ATK (or 2 to rival).',
-      target: 'enemy_or_player',
-      svgArt: 'heat_wave'
+      id: 'searing_roar', faction: 'dragons', type: 'spell', name: 'Heat Wave',
+      effectType: 'damage_enemy', value: 2, weaken: 2, faceValue: 2, shortEffect: '2 DMG / -2 ATK',
+      desc: 'Enemy unit: 2 DMG & -2 ATK (or 2 to rival).', target: 'enemy_or_player', svgArt: 'heat_wave'
+    },
+    ember_aegis: {
+      id: 'ember_aegis', faction: 'dragons', type: 'spell', name: 'Ember Aegis',
+      effectType: 'shield_heal', value: 2, lifeValue: 2, shortEffect: '+2 HP • +2 LIFE',
+      desc: 'Give your unit +2 HP and heal your player +2.', target: 'ally_unit', svgArt: 'ember_aegis'
+    },
+    crimson_maelstrom: {
+      id: 'crimson_maelstrom', faction: 'dragons', type: 'spell', name: 'Red Maelstrom',
+      effectType: 'tide_strike', value: 2, weaken: 1, lifeValue: 3, faceValue: 2, shortEffect: '2 DMG / -1 • +3',
+      desc: 'Enemy: 2 DMG & -1 ATK; heal your player +3.', target: 'enemy_or_player', svgArt: 'red_maelstrom'
+    },
+    tidal_surge: {
+      id: 'tidal_surge', faction: 'dragons', type: 'spell', name: 'Tidal Surge',
+      effectType: 'cleanse_heal', value: 3, shortEffect: '+3 HP & CLEANSE',
+      desc: 'Give your unit +3 HP & restore lost ATK.', target: 'ally_unit', svgArt: 'tidal_surge'
+    },
+    pearl_of_deep: {
+      id: 'pearl_of_deep', faction: 'dragons', type: 'spell', name: 'Crimson Pearl',
+      effectType: 'buff_both_or_heal', atkValue: 2, hpValue: 2, lifeValue: 3, shortEffect: '+2/+2 (or +3)',
+      desc: 'Your unit: +2/+2 (if empty, heal player +3).', target: 'self_player', svgArt: 'crimson_pearl'
     },
 
     /* ==================== DINO SPELLS (GREEN) ==================== */
     primeval_bark: {
-      id: 'primeval_bark',
-      faction: 'dinos',
-      type: 'spell',
-      name: 'Primeval Bark',
-      effectType: 'buff_hp',
-      value: 3,
-      shortEffect: '+3 HP',
-      desc: 'Give your active unit +3 Health.',
-      target: 'ally_unit',
-      svgArt: 'primeval_bark'
+      id: 'primeval_bark', faction: 'dinos', type: 'spell', name: 'Primeval Bark',
+      effectType: 'buff_hp', value: 3, shortEffect: '+3 HP',
+      desc: 'Give your active unit +3 Health.', target: 'ally_unit', svgArt: 'primeval_bark'
     },
     raptors_fury: {
-      id: 'raptors_fury',
-      faction: 'dinos',
-      type: 'spell',
-      name: 'Primal Fury',
-      effectType: 'buff_atk',
-      value: 3,
-      shortEffect: '+3 ATK',
-      desc: 'Give your active unit +3 Power.',
-      target: 'ally_unit',
-      svgArt: 'primal_fury'
+      id: 'raptors_fury', faction: 'dinos', type: 'spell', name: 'Primal Fury',
+      effectType: 'buff_atk', value: 3, shortEffect: '+3 ATK',
+      desc: 'Give your active unit +3 Power.', target: 'ally_unit', svgArt: 'primal_fury'
     },
     earthshaker_stomp: {
-      id: 'earthshaker_stomp',
-      faction: 'dinos',
-      type: 'spell',
-      name: 'Earthshaker',
-      effectType: 'damage_enemy',
-      value: 4,
-      weaken: 1,
-      faceValue: 3,
-      shortEffect: '4 DMG / -1 ATK',
-      desc: 'Enemy unit: 4 DMG & -1 ATK (or 3 to rival).',
-      target: 'enemy_or_player',
-      svgArt: 'earthshaker_stomp'
+      id: 'earthshaker_stomp', faction: 'dinos', type: 'spell', name: 'Earthshaker',
+      effectType: 'damage_enemy', value: 4, weaken: 1, faceValue: 3, shortEffect: '4 DMG / -1 ATK',
+      desc: 'Enemy unit: 4 DMG & -1 ATK (or 3 to rival).', target: 'enemy_or_player', svgArt: 'earthshaker_stomp'
+    },
+    savage_charge: {
+      id: 'savage_charge', faction: 'dinos', type: 'spell', name: 'Savage Charge',
+      effectType: 'atk_and_face', value: 2, faceValue: 2, shortEffect: '+2 ATK • 2 FACE',
+      desc: 'Give your unit +2 ATK and deal 2 DMG to rival.', target: 'ally_unit', svgArt: 'savage_charge'
     },
     amber_nectar: {
-      id: 'amber_nectar',
-      faction: 'dinos',
-      type: 'spell',
-      name: 'Amber Nectar',
-      effectType: 'heal_player',
-      value: 5,
-      shortEffect: '+5 LIFE',
-      desc: 'Restore +5 HP to your player (works anytime).',
-      target: 'self_player',
-      svgArt: 'amber_nectar'
+      id: 'amber_nectar', faction: 'dinos', type: 'spell', name: 'Amber Nectar',
+      effectType: 'heal_player', value: 6, shortEffect: '+6 LIFE',
+      desc: 'Restore +6 HP to your player (anytime).', target: 'self_player', svgArt: 'amber_nectar'
     },
     tangle_vines: {
-      id: 'tangle_vines',
-      faction: 'dinos',
-      type: 'spell',
-      name: 'Tangle Vines',
-      effectType: 'damage_enemy',
-      value: 2,
-      weaken: 2,
-      faceValue: 2,
-      shortEffect: '2 DMG / -2 ATK',
-      desc: 'Enemy unit: 2 DMG & -2 ATK (or 2 to rival).',
-      target: 'enemy_or_player',
-      svgArt: 'tangle_vines'
+      id: 'tangle_vines', faction: 'dinos', type: 'spell', name: 'Tangle Vines',
+      effectType: 'damage_enemy', value: 3, weaken: 2, faceValue: 2, shortEffect: '3 DMG / -2 ATK',
+      desc: 'Enemy unit: 3 DMG & -2 ATK (or 2 to rival).', target: 'enemy_or_player', svgArt: 'tangle_vines'
+    },
+    stone_shell: {
+      id: 'stone_shell', faction: 'dinos', type: 'spell', name: 'Stone Shell',
+      effectType: 'shield_heal', value: 3, lifeValue: 3, shortEffect: '+3 HP • +3 LIFE',
+      desc: 'Give your unit +3 HP and heal your player +3.', target: 'ally_unit', svgArt: 'stone_shell'
+    },
+    ambush_dash: {
+      id: 'ambush_dash', faction: 'dinos', type: 'spell', name: 'Ambush Dash',
+      effectType: 'grant_swift', value: 1, shortEffect: '+1 ATK • SWIFT',
+      desc: 'Give your unit +1 ATK & First Strike this clash.', target: 'ally_unit', svgArt: 'ambush_dash'
+    },
+    razor_wind: {
+      id: 'razor_wind', faction: 'dinos', type: 'spell', name: 'Razor Wind',
+      effectType: 'dmg_and_buff', value: 2, atkValue: 1, faceValue: 2, shortEffect: '2 DMG • +1 ATK',
+      desc: 'Deal 2 DMG to enemy (or 2 rival) & +1 ATK to yours.', target: 'enemy_or_player', svgArt: 'razor_wind'
+    },
+    tailwind: {
+      id: 'tailwind', faction: 'dinos', type: 'spell', name: 'Tailwind',
+      effectType: 'buff_both_or_heal', atkValue: 1, hpValue: 2, lifeValue: 2, shortEffect: '+1/+2 (or +2)',
+      desc: 'Your unit: +1/+2 (if empty, heal player +2).', target: 'self_player', svgArt: 'tailwind'
     }
   };
 
-  /* 4 Distinct Starter Decks (2 Dragons, 2 Dinosaurs — 14 cards each) */
+  function makeCopies(cardId, count) {
+    return Array(count).fill(cardId);
+  }
+
+  /* 6 Deep 20-Card Starter Decks (12 units = 6x + 6x, 8 spells = 4 unique x2) */
   const DECKS = {
     dragons_aggro: {
-      id: 'dragons_aggro',
-      faction: 'dragons',
-      name: 'Inferno Blitz',
-      style: 'Aggro',
-      tagline: 'Scorch on entry • Burn fast',
-      coverArt: 'assets/dragons/euro_3.jpg',
+      id: 'dragons_aggro', faction: 'dragons', name: 'Inferno Blitz', style: 'Aggro',
+      tagline: 'Scorch • Burn • Stoke',
       cards: [
-        'pyrelord', 'pyrelord', 'pyrelord', 'pyrelord',
-        'magma_wyrm', 'magma_wyrm', 'magma_wyrm', 'magma_wyrm',
-        'ryus_fury', 'ryus_fury',
-        'volcanic_breath', 'volcanic_breath',
-        'magma_scales', 'magma_scales'
+        ...makeCopies('pyrelord', 6),
+        ...makeCopies('magma_wyrm', 6),
+        ...makeCopies('ryus_fury', 2),
+        ...makeCopies('volcanic_breath', 2),
+        ...makeCopies('cinder_burst', 2),
+        ...makeCopies('magma_scales', 2)
       ]
     },
     dragons_defense: {
-      id: 'dragons_defense',
-      faction: 'dragons',
-      name: 'Imperial Citadel',
-      style: 'Defense',
-      tagline: 'Mend HP • Weaken • Outlast',
-      coverArt: 'assets/dragons/chinese_3.jpg',
+      id: 'dragons_defense', faction: 'dragons', name: 'Imperial Citadel', style: 'Defense',
+      tagline: 'Mend HP • Shield • Outlast',
       cards: [
-        'imperial_lung', 'imperial_lung', 'imperial_lung', 'imperial_lung',
-        'pyrelord', 'pyrelord', 'pyrelord', 'pyrelord',
-        'phoenix_tonic', 'phoenix_tonic',
-        'searing_roar', 'searing_roar',
-        'magma_scales', 'magma_scales'
+        ...makeCopies('imperial_lung', 6),
+        ...makeCopies('pyrelord', 6),
+        ...makeCopies('phoenix_tonic', 2),
+        ...makeCopies('searing_roar', 2),
+        ...makeCopies('ember_aegis', 2),
+        ...makeCopies('magma_scales', 2)
       ]
     },
-    dinos_aggro: {
-      id: 'dinos_aggro',
-      faction: 'dinos',
-      name: 'Jungle Fang',
-      style: 'Aggro',
-      tagline: 'Crush bonus DMG • Ramp ATK',
-      coverArt: 'assets/dinos/trex_3.jpg',
+    dragons_tide: {
+      id: 'dragons_tide', faction: 'dragons', name: "Ryujin's Tide", style: 'Control',
+      tagline: 'Riptide Drain • Cleanse',
       cards: [
-        'apex_rex', 'apex_rex', 'apex_rex', 'apex_rex',
-        'thorn_ankylo', 'thorn_ankylo', 'thorn_ankylo', 'thorn_ankylo',
-        'raptors_fury', 'raptors_fury',
-        'earthshaker_stomp', 'earthshaker_stomp',
-        'primeval_bark', 'primeval_bark'
+        ...makeCopies('ryujin', 6),
+        ...makeCopies('magma_wyrm', 6),
+        ...makeCopies('crimson_maelstrom', 2),
+        ...makeCopies('tidal_surge', 2),
+        ...makeCopies('pearl_of_deep', 2),
+        ...makeCopies('searing_roar', 2)
+      ]
+    },
+
+    dinos_aggro: {
+      id: 'dinos_aggro', faction: 'dinos', name: 'Jungle Fang', style: 'Aggro',
+      tagline: 'Crush DMG • Grow ATK',
+      cards: [
+        ...makeCopies('apex_rex', 6),
+        ...makeCopies('thorn_ankylo', 6),
+        ...makeCopies('raptors_fury', 2),
+        ...makeCopies('earthshaker_stomp', 2),
+        ...makeCopies('savage_charge', 2),
+        ...makeCopies('primeval_bark', 2)
       ]
     },
     dinos_defense: {
-      id: 'dinos_defense',
-      faction: 'dinos',
-      name: 'Iron Bastion',
-      style: 'Defense',
-      tagline: 'Armor • Grow • Heal to R8',
-      coverArt: 'assets/dinos/trike_3.jpg',
+      id: 'dinos_defense', faction: 'dinos', name: 'Iron Bastion', style: 'Defense',
+      tagline: 'Armor • Grow • Heal',
       cards: [
-        'horned_bastion', 'horned_bastion', 'horned_bastion', 'horned_bastion',
-        'thorn_ankylo', 'thorn_ankylo', 'thorn_ankylo', 'thorn_ankylo',
-        'amber_nectar', 'amber_nectar',
-        'tangle_vines', 'tangle_vines',
-        'primeval_bark', 'primeval_bark'
+        ...makeCopies('horned_bastion', 6),
+        ...makeCopies('thorn_ankylo', 6),
+        ...makeCopies('amber_nectar', 2),
+        ...makeCopies('tangle_vines', 2),
+        ...makeCopies('stone_shell', 2),
+        ...makeCopies('primeval_bark', 2)
+      ]
+    },
+    dinos_speed: {
+      id: 'dinos_speed', faction: 'dinos', name: 'Gale Talons', style: 'Speed',
+      tagline: 'Swift First Strike • Tempo',
+      cards: [
+        ...makeCopies('gale_raptor', 6),
+        ...makeCopies('apex_rex', 6),
+        ...makeCopies('ambush_dash', 2),
+        ...makeCopies('razor_wind', 2),
+        ...makeCopies('tailwind', 2),
+        ...makeCopies('raptors_fury', 2)
       ]
     }
   };
@@ -355,94 +379,49 @@
     const missing = Math.max(0, fighter.maxHp - fighter.hp);
     return Math.min(MAX_RESOLVE_BONUS, Math.floor(missing / RESOLVE_STEP_HP));
   }
-
   function getCardDef(cardId) {
     return UNIT_LINES[cardId] || SPELLS[cardId] || null;
   }
-
   function getUnitStage(lineId, level) {
     const line = UNIT_LINES[lineId];
     if (!line) return null;
-    const clamped = Math.max(1, Math.min(3, level));
-    return line.stages[clamped - 1];
+    return line.stages[Math.max(1, Math.min(3, level)) - 1];
   }
-
   function getUnitAbilityLabel(lineId, level) {
     const line = UNIT_LINES[lineId];
     if (!line || !line.ability) return '';
-    const stage = getUnitStage(lineId, level);
-    const meta = ABILITIES[line.ability];
-    return meta ? meta.label(stage.abilityVal) : '';
+    return ABILITIES[line.ability].label(getUnitStage(lineId, level).abilityVal);
   }
-
   function getUnitAbilityDesc(lineId, level) {
     const line = UNIT_LINES[lineId];
     if (!line || !line.ability) return '';
-    const stage = getUnitStage(lineId, level);
-    const meta = ABILITIES[line.ability];
-    return meta ? meta.desc(stage.abilityVal) : '';
+    return ABILITIES[line.ability].desc(getUnitStage(lineId, level).abilityVal);
   }
-
-  function getDeck(deckId) {
-    return DECKS[deckId] || null;
-  }
-
+  function getDeck(deckId) { return DECKS[deckId] || null; }
   function getDecksByFaction(faction) {
     return Object.values(DECKS).filter((d) => d.faction === faction);
   }
-
   function getDeckUniqueUnits(deckId) {
-    const deck = DECKS[deckId];
-    if (!deck) return [];
-    const seen = new Set();
-    const out = [];
+    const deck = DECKS[deckId]; if (!deck) return [];
+    const seen = new Set(); const out = [];
     deck.cards.forEach((id) => {
-      const def = UNIT_LINES[id];
-      if (def && !seen.has(id)) {
-        seen.add(id);
-        out.push(def);
-      }
+      if (UNIT_LINES[id] && !seen.has(id)) { seen.add(id); out.push(UNIT_LINES[id]); }
     });
     return out;
   }
-
   function getDeckUniqueSpells(deckId) {
-    const deck = DECKS[deckId];
-    if (!deck) return [];
-    const seen = new Set();
-    const out = [];
+    const deck = DECKS[deckId]; if (!deck) return [];
+    const seen = new Set(); const out = [];
     deck.cards.forEach((id) => {
-      const def = SPELLS[id];
-      if (def && !seen.has(id)) {
-        seen.add(id);
-        out.push(def);
-      }
+      if (SPELLS[id] && !seen.has(id)) { seen.add(id); out.push(SPELLS[id]); }
     });
     return out;
   }
 
   global.DDData = {
-    STARTING_HP,
-    MAX_ROUNDS,
-    HAND_SIZE,
-    EVO_HEAL,
-    OVERCHARGE_ATK,
-    OVERCHARGE_HP,
-    RESOLVE_STEP_HP,
-    MAX_RESOLVE_BONUS,
-    FACTIONS,
-    ABILITIES,
-    UNIT_LINES,
-    SPELLS,
-    DECKS,
-    getResolveBonus,
-    getCardDef,
-    getUnitStage,
-    getUnitAbilityLabel,
-    getUnitAbilityDesc,
-    getDeck,
-    getDecksByFaction,
-    getDeckUniqueUnits,
-    getDeckUniqueSpells
+    STARTING_HP, MAX_ROUNDS, HAND_SIZE, EVO_HEAL, OVERCHARGE_ATK, OVERCHARGE_HP,
+    RESOLVE_STEP_HP, MAX_RESOLVE_BONUS, FACTIONS, ABILITIES, UNIT_LINES, SPELLS, DECKS,
+    getResolveBonus, getCardDef, getUnitStage, getUnitAbilityLabel, getUnitAbilityDesc,
+    getDeck, getDecksByFaction, getDeckUniqueUnits, getDeckUniqueSpells
   };
 })(window);

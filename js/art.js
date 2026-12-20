@@ -1,4 +1,4 @@
-/* Dinosaurs & Dragons — Distinct Unit/Spell Card Renderer, Ability Badges & Vector Art */
+/* Dinosaurs & Dragons — Sharp Faceted Gothic-Baroque Frames, Ability Chips & Action Spells */
 (function (global) {
   'use strict';
 
@@ -10,36 +10,29 @@
     bolt: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 2L4 13.5h6.6L9.8 22 20 10h-6.6l.1-8z"/></svg>`,
     sparkle: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.3 6.7L21 11l-6.7 2.3L12 20l-2.3-6.7L3 11l6.7-2.3L12 2z"/></svg>`,
     upArrow: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3l8 9h-5v9H9v-9H4l8-9z"/></svg>`,
+    wave: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 14c2.4-2.8 4.8-2.8 7.2 0s4.8 2.8 7.2 0 4-2.8 5.6-1.4v3.2c-1.6-1.4-3.2-1.4-5.6 1.4s-4.8 2.8-7.2 0-4.8-2.8-7.2 0V14zm0-6c2.4-2.8 4.8-2.8 7.2 0s4.8 2.8 7.2 0 4-2.8 5.6-1.4v3.2c-1.6-1.4-3.2-1.4-5.6 1.4s-4.8 2.8-7.2 0-4.8-2.8-7.2 0V8z"/></svg>`,
+    wind: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-2.8-4M3 13h15a2.5 2.5 0 1 1-2.3 3.4M3 18h8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>`,
     dragonCrest: `<svg viewBox="0 0 64 64" aria-hidden="true">
       <defs>
         <linearGradient id="dd-drg-sh" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#ff8c3a"/>
-          <stop offset="48%" stop-color="#e01e26"/>
-          <stop offset="100%" stop-color="#7a0812"/>
+          <stop offset="0%" stop-color="#ff8c3a"/><stop offset="48%" stop-color="#e01e26"/><stop offset="100%" stop-color="#7a0812"/>
         </linearGradient>
         <linearGradient id="dd-drg-fl" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#fff3a8"/>
-          <stop offset="55%" stop-color="#ffc13b"/>
-          <stop offset="100%" stop-color="#ff5e1a"/>
+          <stop offset="0%" stop-color="#fff3a8"/><stop offset="55%" stop-color="#ffc13b"/><stop offset="100%" stop-color="#ff5e1a"/>
         </linearGradient>
       </defs>
       <path d="M32 4l22 8v18c0 14-8.8 24.4-22 30-13.2-5.6-22-16-22-30V12l22-8z" fill="url(#dd-drg-sh)" stroke="#2b1008" stroke-width="3.5" stroke-linejoin="round"/>
       <path d="M32 10l16 5.8v13.8c0 10.6-6.3 18.6-16 23-9.7-4.4-16-12.4-16-23V15.8L32 10z" fill="none" stroke="#ffd973" stroke-width="2" opacity="0.85"/>
       <path d="M32 16c2 5 6.8 8 6.8 14.5 0 4.6-2.9 8.2-6.8 10.5-3.9-2.3-6.8-5.9-6.8-10.5 0-6.5 4.8-9.5 6.8-14.5z" fill="url(#dd-drg-fl)" stroke="#3d0b08" stroke-width="2" stroke-linejoin="round"/>
       <path d="M21 25l-5-4c0 6.5 2.5 11.2 6.8 13.8M43 25l5-4c0 6.5-2.5 11.2-6.8 13.8" fill="none" stroke="#fff0a6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M32 25c1 2.8 3.2 4.6 3.2 7.5 0 2.3-1.4 4-3.2 5-1.8-1-3.2-2.7-3.2-5 0-2.9 2.2-4.7 3.2-7.5z" fill="#fffbe0"/>
     </svg>`,
     dinoCrest: `<svg viewBox="0 0 64 64" aria-hidden="true">
       <defs>
         <linearGradient id="dd-din-sh" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#87f25c"/>
-          <stop offset="48%" stop-color="#1ca846"/>
-          <stop offset="100%" stop-color="#094a22"/>
+          <stop offset="0%" stop-color="#87f25c"/><stop offset="48%" stop-color="#1ca846"/><stop offset="100%" stop-color="#094a22"/>
         </linearGradient>
         <linearGradient id="dd-din-em" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#fff8b8"/>
-          <stop offset="65%" stop-color="#e8eb68"/>
-          <stop offset="100%" stop-color="#8ed64d"/>
+          <stop offset="0%" stop-color="#fff8b8"/><stop offset="65%" stop-color="#e8eb68"/><stop offset="100%" stop-color="#8ed64d"/>
         </linearGradient>
       </defs>
       <path d="M32 4l22 8v18c0 14-8.8 24.4-22 30-13.2-5.6-22-16-22-30V12l22-8z" fill="url(#dd-din-sh)" stroke="#1a260c" stroke-width="3.5" stroke-linejoin="round"/>
@@ -51,425 +44,206 @@
         <path d="M32 30.5c6.2 0 10.2 3.6 10.2 8.2 0 4.6-4.4 8.8-10.2 10.8-5.8-2-10.2-6.2-10.2-10.8 0-4.6 4-8.2 10.2-8.2z"/>
       </g>
     </svg>`,
-    deck: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="13" height="16" rx="2.5" fill="currentColor"/><path d="M18 7.2v10.3a3 3 0 0 1-3 3H7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+    deck: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="13" height="16" rx="2" fill="currentColor"/><path d="M18 7v10.5a3 3 0 0 1-3 3H7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`,
     soundOn: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9.5v5h3.8L11.5 19V5L6.8 9.5H3z"/><path d="M15.2 8.6a5 5 0 0 1 0 6.8M18.3 5.7a9 9 0 0 1 0 12.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`,
     soundOff: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9.5v5h3.8L11.5 19V5L6.8 9.5H3z"/><path d="M15.5 9l5.5 6M21 9l-5.5 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>`,
     home: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3.2L3 11h2.4v9.2a1 1 0 0 0 1 1h3.8v-5.6h3.6v5.6h3.8a1 1 0 0 0 1-1V11H21L12 3.2z"/></svg>`,
     close: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>`
   };
 
-  /* Bespoke Evolving Unit Illustrations (Magma Wyrm + Thorn Ankylo, 3 stages each!) */
-  const UNIT_SVG_ART = {
-    /* ---------- DRAGON SCALING LINE: Magma Wyrm (Red/Gold) ---------- */
-    magma_wyrm_1: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
-      <defs>
-        <radialGradient id="mw1-bg" cx="50%" cy="62%" r="72%">
-          <stop offset="0%" stop-color="#ffb84d"/><stop offset="48%" stop-color="#b81c22"/><stop offset="100%" stop-color="#2e0408"/>
-        </radialGradient>
-        <radialGradient id="mw1-body" cx="38%" cy="35%" r="65%">
-          <stop offset="0%" stop-color="#ff9933"/><stop offset="52%" stop-color="#d6241f"/><stop offset="100%" stop-color="#5c0810"/>
-        </radialGradient>
-      </defs>
-      <rect width="180" height="180" fill="url(#mw1-bg)"/>
-      <!-- Glowing obsidian crater nest -->
-      <ellipse cx="90" cy="144" rx="74" ry="20" fill="#2e0709" stroke="#ff7a29" stroke-width="3"/>
-      <ellipse cx="90" cy="140" rx="52" ry="11" fill="#ff621f" opacity="0.65"/>
-      <!-- Curled cute glowing Ember Larva dragon hatchling -->
-      <path d="M48 134 C38 112 52 80 86 78 C126 76 142 104 134 128 C124 148 72 150 48 134 Z" fill="url(#mw1-body)" stroke="#290707" stroke-width="4"/>
-      <path d="M58 128 C68 138 106 140 124 122" fill="none" stroke="#ffd266" stroke-width="6" stroke-linecap="round"/>
-      <!-- Cute horned head peeking out -->
-      <circle cx="88" cy="78" r="26" fill="url(#mw1-body)" stroke="#290707" stroke-width="4"/>
-      <path d="M70 58 L60 40 L78 52 Z M106 58 L116 40 L98 52 Z" fill="#ffd966" stroke="#290707" stroke-width="3" stroke-linejoin="round"/>
-      <ellipse cx="78" cy="77" rx="5.5" ry="6.5" fill="#fff080" stroke="#290707" stroke-width="2"/><circle cx="78" cy="77" r="2.5" fill="#290707"/>
-      <ellipse cx="98" cy="77" rx="5.5" ry="6.5" fill="#fff080" stroke="#290707" stroke-width="2"/><circle cx="98" cy="77" r="2.5" fill="#290707"/>
-      <path d="M84 90 Q88 94 92 90" fill="none" stroke="#290707" stroke-width="2.5" stroke-linecap="round"/>
-      <!-- Glowing floating embers -->
-      <circle cx="38" cy="54" r="4" fill="#ffe57a"/><circle cx="144" cy="48" r="3.5" fill="#ffae33"/><circle cx="148" cy="96" r="3" fill="#fff3b8"/>
-    </svg>`,
-
-    magma_wyrm_2: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
-      <defs>
-        <radialGradient id="mw2-bg" cx="50%" cy="46%" r="68%">
-          <stop offset="0%" stop-color="#ffe066"/><stop offset="42%" stop-color="#e3351d"/><stop offset="100%" stop-color="#360409"/>
-        </radialGradient>
-        <linearGradient id="mw2-b" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#ffaa33"/><stop offset="48%" stop-color="#d61c1c"/><stop offset="100%" stop-color="#59060e"/>
-        </linearGradient>
-      </defs>
-      <rect width="180" height="180" fill="url(#mw2-bg)"/>
-      <!-- Erupting magma plumes -->
-      <path d="M10 180 Q40 120 26 60 Q68 118 90 180 Z M170 180 Q140 112 156 54 Q114 114 90 180 Z" fill="#ff661f" opacity="0.45"/>
-      <!-- Sinuous coiled Magma Coil dragon serpent -->
-      <path d="M36 154 C28 112 146 130 144 92 C142 64 96 76 92 48" fill="none" stroke="#290707" stroke-width="34" stroke-linecap="round"/>
-      <path d="M36 154 C28 112 146 130 144 92 C142 64 96 76 92 48" fill="none" stroke="url(#mw2-b)" stroke-width="26" stroke-linecap="round"/>
-      <path d="M40 152 C34 118 136 132 138 94" fill="none" stroke="#ffcf54" stroke-width="6" stroke-linecap="round" stroke-dasharray="10 8"/>
-      <!-- Fierce dorsal flame spikes -->
-      <path d="M64 110 L70 92 L82 108 M112 110 L118 92 L130 106 M124 80 L138 66 L136 86" fill="#ffe166" stroke="#290707" stroke-width="2.5" stroke-linejoin="round"/>
-      <!-- Raised dragon head breathing sparks -->
-      <path d="M58 58 C62 32 96 22 116 38 L138 48 L112 58 L128 66 C108 76 74 78 58 58 Z" fill="url(#mw2-b)" stroke="#290707" stroke-width="4" stroke-linejoin="round"/>
-      <path d="M84 30 L74 10 L96 26 M102 32 L106 10 L112 34" fill="#ffe066" stroke="#290707" stroke-width="2.5" stroke-linejoin="round"/>
-      <polygon points="98,42 108,46 98,50" fill="#fff7b8"/>
-      <!-- Fire breath puff -->
-      <path d="M128 52 Q156 44 168 58 Q154 66 132 62 Z" fill="#fff299" opacity="0.9"/>
-      <circle cx="34" cy="40" r="4" fill="#ffe57a"/><circle cx="150" cy="134" r="4" fill="#ffbe3b"/>
-    </svg>`,
-
-    magma_wyrm_3: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
-      <defs>
-        <radialGradient id="mw3-bg" cx="50%" cy="38%" r="70%">
-          <stop offset="0%" stop-color="#fff8ad"/><stop offset="28%" stop-color="#ff8c1a"/><stop offset="68%" stop-color="#ba0e1a"/><stop offset="100%" stop-color="#290207"/>
-        </radialGradient>
-        <linearGradient id="mw3-b" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#ffcf4d"/><stop offset="45%" stop-color="#e61f1f"/><stop offset="100%" stop-color="#4f050b"/>
-        </linearGradient>
-      </defs>
-      <rect width="180" height="180" fill="url(#mw3-bg)"/>
-      <!-- Blazing solar corona ring -->
-      <circle cx="90" cy="68" r="52" fill="#ffe86b" opacity="0.32"/>
-      <circle cx="90" cy="68" r="44" fill="none" stroke="#fff4a8" stroke-width="4" stroke-dasharray="10 6"/>
-      <!-- Sweeping magma wings -->
-      <path d="M84 92 L12 46 L26 98 L8 122 L66 116 Z" fill="#b8161e" stroke="#290707" stroke-width="4" stroke-linejoin="round"/>
-      <path d="M96 92 L168 46 L154 98 L172 122 L114 116 Z" fill="#b8161e" stroke="#290707" stroke-width="4" stroke-linejoin="round"/>
-      <path d="M26 64 L76 96 M30 98 L72 108 M154 64 L104 96 M150 98 L108 108" stroke="#ffbd33" stroke-width="3.5"/>
-      <!-- Massive coiled body rising from lava -->
-      <path d="M40 166 C48 118 132 138 138 108 C142 84 68 88 88 52" fill="none" stroke="#290707" stroke-width="38" stroke-linecap="round"/>
-      <path d="M40 166 C48 118 132 138 138 108 C142 84 68 88 88 52" fill="none" stroke="url(#mw3-b)" stroke-width="29" stroke-linecap="round"/>
-      <!-- Golden belly plates -->
-      <path d="M48 158 C56 126 122 140 128 112" fill="none" stroke="#ffe166" stroke-width="9" stroke-linecap="round" stroke-dasharray="10 6"/>
-      <!-- Crowned Sovereign head -->
-      <path d="M62 66 L74 28 L90 44 L106 28 L118 66 L104 82 L76 82 Z" fill="url(#mw3-b)" stroke="#290707" stroke-width="4" stroke-linejoin="round"/>
-      <path d="M74 40 L54 16 L78 32 M106 40 L126 16 L102 32 M90 36 L90 10 L96 36" fill="#fff07a" stroke="#290707" stroke-width="2.5" stroke-linejoin="round"/>
-      <polygon points="75,58 86,62 76,66" fill="#fffad6"/><polygon points="105,58 94,62 104,66" fill="#fffad6"/>
-      <!-- Radiant fire jaws -->
-      <path d="M80 72 L90 88 L100 72 Z" fill="#fff599" stroke="#290707" stroke-width="2"/>
-      <circle cx="90" cy="126" r="14" fill="#fff3a8" opacity="0.55"/>
-    </svg>`,
-
-    /* ---------- DINO SCALING LINE: Ankylosaurus (Emerald/Lime/Amber) ---------- */
-    thorn_ankylo_1: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
-      <defs>
-        <radialGradient id="ta1-bg" cx="50%" cy="48%" r="72%">
-          <stop offset="0%" stop-color="#dcff94"/><stop offset="48%" stop-color="#22a848"/><stop offset="100%" stop-color="#062914"/>
-        </radialGradient>
-        <linearGradient id="ta1-sh" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#87ed5a"/><stop offset="100%" stop-color="#147333"/>
-        </linearGradient>
-      </defs>
-      <rect width="180" height="180" fill="url(#ta1-bg)"/>
-      <!-- Mossy ground -->
-      <ellipse cx="90" cy="144" rx="76" ry="18" fill="#0b401f" stroke="#248f44" stroke-width="3"/>
-      <!-- Tiny tail + pebble club -->
-      <path d="M126 124 Q152 122 156 108" fill="none" stroke="#103017" stroke-width="14" stroke-linecap="round"/>
-      <path d="M126 124 Q152 122 156 108" fill="none" stroke="#45d160" stroke-width="8" stroke-linecap="round"/>
-      <circle cx="156" cy="106" r="11" fill="#d9db88" stroke="#103017" stroke-width="3.5"/>
-      <!-- Cute domed Pebble Ankylo body -->
-      <ellipse cx="90" cy="112" rx="46" ry="28" fill="url(#ta1-sh)" stroke="#103017" stroke-width="4.5"/>
-      <!-- Back armor pebbles -->
-      <circle cx="72" cy="96" r="7" fill="#e8eb8a" stroke="#103017" stroke-width="2.5"/>
-      <circle cx="92" cy="90" r="8" fill="#e8eb8a" stroke="#103017" stroke-width="2.5"/>
-      <circle cx="112" cy="98" r="7" fill="#e8eb8a" stroke="#103017" stroke-width="2.5"/>
-      <!-- Stubby legs -->
-      <rect x="60" y="128" width="16" height="18" rx="6" fill="#239e46" stroke="#103017" stroke-width="3.5"/>
-      <rect x="104" y="128" width="16" height="18" rx="6" fill="#239e46" stroke="#103017" stroke-width="3.5"/>
-      <!-- Cute friendly armored head -->
-      <circle cx="48" cy="112" r="20" fill="#47d466" stroke="#103017" stroke-width="4"/>
-      <ellipse cx="42" cy="110" rx="4.5" ry="5.5" fill="#fff8b0" stroke="#103017" stroke-width="2"/><circle cx="41" cy="110" r="2.2" fill="#103017"/>
-      <path d="M35 120 Q42 125 48 121" fill="none" stroke="#103017" stroke-width="2.5" stroke-linecap="round"/>
-      <!-- Sunlit fern leaves -->
-      <path d="M18 148 Q22 108 42 84" fill="none" stroke="#b8f77c" stroke-width="4" stroke-linecap="round" opacity="0.65"/>
-      <circle cx="32" cy="54" r="4" fill="#efff9e"/><circle cx="144" cy="52" r="3.5" fill="#c8ff82"/>
-    </svg>`,
-
-    thorn_ankylo_2: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
-      <defs>
-        <radialGradient id="ta2-bg" cx="50%" cy="46%" r="70%">
-          <stop offset="0%" stop-color="#f0ff9e"/><stop offset="44%" stop-color="#1ca648"/><stop offset="100%" stop-color="#04210f"/>
-        </radialGradient>
-        <linearGradient id="ta2-sh" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#61e35f"/><stop offset="55%" stop-color="#16873b"/><stop offset="100%" stop-color="#083d1c"/>
-        </linearGradient>
-      </defs>
-      <rect width="180" height="180" fill="url(#ta2-bg)"/>
-      <ellipse cx="90" cy="148" rx="78" ry="18" fill="#09381b" stroke="#36bf5d" stroke-width="3"/>
-      <!-- Heavy spiked club tail swinging upward -->
-      <path d="M124 114 Q152 100 154 68" fill="none" stroke="#0d2612" stroke-width="18" stroke-linecap="round"/>
-      <path d="M124 114 Q152 100 154 68" fill="none" stroke="#2cbd55" stroke-width="10" stroke-linecap="round"/>
-      <circle cx="152" cy="64" r="16" fill="#ebe586" stroke="#0d2612" stroke-width="4"/>
-      <polygon points="152,40 158,52 146,52" fill="#fff7b8" stroke="#0d2612" stroke-width="2"/>
-      <polygon points="174,64 162,70 162,58" fill="#fff7b8" stroke="#0d2612" stroke-width="2"/>
-      <!-- Armored Moss Shell body -->
-      <path d="M36 126 C36 74 134 70 134 126 Z" fill="url(#ta2-sh)" stroke="#0d2612" stroke-width="5" stroke-linejoin="round"/>
-      <!-- Bold side spikes & glowing moss ridge -->
-      <polygon points="56,88 64,66 76,84" fill="#ebe586" stroke="#0d2612" stroke-width="3"/>
-      <polygon points="82,82 92,58 104,80" fill="#ebe586" stroke="#0d2612" stroke-width="3"/>
-      <polygon points="108,90 120,68 128,94" fill="#ebe586" stroke="#0d2612" stroke-width="3"/>
-      <!-- Sturdy plated legs -->
-      <rect x="52" y="122" width="20" height="24" rx="6" fill="#1b8f40" stroke="#0d2612" stroke-width="4"/>
-      <rect x="102" y="122" width="20" height="24" rx="6" fill="#1b8f40" stroke="#0d2612" stroke-width="4"/>
-      <!-- Fierce horned head -->
-      <path d="M18 112 L44 96 L58 118 L40 134 L18 124 Z" fill="#32bf5b" stroke="#0d2612" stroke-width="4" stroke-linejoin="round"/>
-      <polygon points="46,98 58,82 54,104" fill="#f2ed96" stroke="#0d2612" stroke-width="2.5"/>
-      <polygon points="32,108 42,112 34,116" fill="#fff7b0"/>
-      <circle cx="32" cy="44" r="4" fill="#efff9e"/><circle cx="136" cy="36" r="3.5" fill="#b8ff82"/>
-    </svg>`,
-
-    thorn_ankylo_3: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
-      <defs>
-        <radialGradient id="ta3-bg" cx="50%" cy="38%" r="72%">
-          <stop offset="0%" stop-color="#ffffb3"/><stop offset="30%" stop-color="#48e66b"/><stop offset="68%" stop-color="#0d7833"/><stop offset="100%" stop-color="#031c0d"/>
-        </radialGradient>
-        <linearGradient id="ta3-sh" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#87f268"/><stop offset="48%" stop-color="#1ca648"/><stop offset="100%" stop-color="#07381a"/>
-        </linearGradient>
-      </defs>
-      <rect width="180" height="180" fill="url(#ta3-bg)"/>
-      <!-- Primeval golden emerald aura -->
-      <circle cx="90" cy="86" r="64" fill="none" stroke="#f0ff99" stroke-width="4" stroke-dasharray="12 7" opacity="0.7"/>
-      <ellipse cx="90" cy="152" rx="80" ry="18" fill="#083619" stroke="#6df07a" stroke-width="3"/>
-      <!-- Colossal spiked wrecking-hammer tail -->
-      <path d="M120 112 Q154 96 154 58" fill="none" stroke="#08240f" stroke-width="22" stroke-linecap="round"/>
-      <path d="M120 112 Q154 96 154 58" fill="none" stroke="#31d15e" stroke-width="12" stroke-linecap="round"/>
-      <circle cx="152" cy="54" r="22" fill="#f5eb78" stroke="#08240f" stroke-width="4.5"/>
-      <polygon points="152,22 160,38 144,38" fill="#fffcd6" stroke="#08240f" stroke-width="2.5"/>
-      <polygon points="178,54 166,62 166,46" fill="#fffcd6" stroke="#08240f" stroke-width="2.5"/>
-      <polygon points="124,42 138,48 134,34" fill="#fffcd6" stroke="#08240f" stroke-width="2.5"/>
-      <!-- Towering Citadel shell dome -->
-      <path d="M26 128 C28 54 136 52 138 128 Z" fill="url(#ta3-sh)" stroke="#08240f" stroke-width="5.5" stroke-linejoin="round"/>
-      <!-- Glowing rune armor plates -->
-      <polygon points="56,112 74,90 92,112 74,122" fill="#187836" stroke="#ecff85" stroke-width="3"/>
-      <polygon points="88,112 106,90 124,112 106,122" fill="#187836" stroke="#ecff85" stroke-width="3"/>
-      <!-- Crown of colossal ivory-gold spikes -->
-      <polygon points="48,80 56,48 72,74" fill="#fff080" stroke="#08240f" stroke-width="3.5"/>
-      <polygon points="74,70 86,32 102,68" fill="#fff7a8" stroke="#08240f" stroke-width="3.5"/>
-      <polygon points="104,76 118,44 130,80" fill="#fff080" stroke="#08240f" stroke-width="3.5"/>
-      <!-- Massive pillar legs -->
-      <rect x="48" y="122" width="24" height="28" rx="6" fill="#1c8f40" stroke="#08240f" stroke-width="4.5"/>
-      <rect x="102" y="122" width="24" height="28" rx="6" fill="#1c8f40" stroke="#08240f" stroke-width="4.5"/>
-      <!-- Armored boss head -->
-      <path d="M12 114 L42 90 L60 118 L38 138 L12 126 Z" fill="#3cd964" stroke="#08240f" stroke-width="4.5" stroke-linejoin="round"/>
-      <polygon points="40,94 56,74 52,102" fill="#fff599" stroke="#08240f" stroke-width="3"/>
-      <polygon points="28,108 40,112 30,117" fill="#fffad6"/>
-    </svg>`
-  };
-
-  /* 10 Crisp Pure-Action Spell Vector Illustrations (Zero creatures!) */
+  /* 20 Pure-Action Vector Spell Illustrations (Zero creatures pictured!) */
   const SPELL_SVG_ART = {
     magma_scales: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
-      <defs>
-        <radialGradient id="ms-bg" cx="50%" cy="46%" r="62%">
-          <stop offset="0%" stop-color="#ffdc7a"/><stop offset="32%" stop-color="#ff5e1f"/><stop offset="72%" stop-color="#9e0e19"/><stop offset="100%" stop-color="#3d050a"/>
-        </radialGradient>
-        <linearGradient id="ms-rim" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#fff4ad"/><stop offset="48%" stop-color="#ffa929"/><stop offset="100%" stop-color="#8c3208"/>
-        </linearGradient>
-        <linearGradient id="ms-face" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#ff5b36"/><stop offset="55%" stop-color="#c91822"/><stop offset="100%" stop-color="#610710"/>
-        </linearGradient>
-      </defs>
+      <defs><radialGradient id="ms-bg" cx="50%" cy="46%" r="62%"><stop offset="0%" stop-color="#ffdc7a"/><stop offset="36%" stop-color="#e83b1c"/><stop offset="100%" stop-color="#3d050a"/></radialGradient></defs>
       <rect width="180" height="180" fill="url(#ms-bg)"/>
-      <circle cx="90" cy="92" r="66" fill="none" stroke="#ffdf78" stroke-width="2.5" opacity="0.5"/>
-      <ellipse cx="90" cy="156" rx="40" ry="8" fill="#2e0407" opacity="0.45"/>
-      <path d="M90 22l54 21v46c0 33-21 56-54 68-33-12-54-35-54-68V43l54-21z" fill="url(#ms-rim)" stroke="#2e0808" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M90 32l44 17v39c0 27-17 47-44 58-27-11-44-31-44-58V49l44-17z" fill="url(#ms-face)" stroke="#4f0a0e" stroke-width="2"/>
-      <path d="M55 68c11 10 23 10 35 0 12 10 24 10 35 0M52 92c13 12 25 12 38 0 13 12 25 12 38 0M60 116c10 10 20 10 30 0 10 10 20 10 30 0" fill="none" stroke="#ffcb66" stroke-width="4" stroke-linecap="round"/>
-      <rect x="83" y="54" width="14" height="44" rx="4" fill="#fff6bf" stroke="#38080a" stroke-width="2.5"/>
-      <rect x="68" y="69" width="44" height="14" rx="4" fill="#fff6bf" stroke="#38080a" stroke-width="2.5"/>
+      <polygon points="90,22 142,46 134,112 90,158 46,112 38,46" fill="#ffbe33" stroke="#260808" stroke-width="5" stroke-linejoin="miter"/>
+      <polygon points="90,34 130,54 123,107 90,144 57,107 50,54" fill="#bd141f" stroke="#260808" stroke-width="2.5"/>
+      <path d="M56 72l34 18 34-18M56 96l34 18 34-18" fill="none" stroke="#ffcb66" stroke-width="4.5"/>
+      <polygon points="82,52 98,52 98,68 114,68 114,84 98,84 98,100 82,100 82,84 66,84 66,68 82,68" fill="#fff6bf" stroke="#2e0707" stroke-width="3"/>
     </svg>`,
 
     crimson_fury: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
-      <defs>
-        <radialGradient id="cf-bg" cx="50%" cy="50%" r="68%">
-          <stop offset="0%" stop-color="#ffe57a"/><stop offset="34%" stop-color="#ff4818"/><stop offset="76%" stop-color="#8c0814"/><stop offset="100%" stop-color="#2b0308"/>
-        </radialGradient>
-        <linearGradient id="cf-blade" x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0%" stop-color="#ff511c"/><stop offset="45%" stop-color="#ffd94a"/><stop offset="100%" stop-color="#ffffff"/>
-        </linearGradient>
-      </defs>
+      <defs><radialGradient id="cf-bg" cx="50%" cy="50%" r="68%"><stop offset="0%" stop-color="#ffe57a"/><stop offset="36%" stop-color="#eb3817"/><stop offset="100%" stop-color="#2b0308"/></radialGradient></defs>
       <rect width="180" height="180" fill="url(#cf-bg)"/>
-      <circle cx="90" cy="90" r="68" fill="none" stroke="#ffbf47" stroke-width="3" stroke-dasharray="14 8" opacity="0.45"/>
-      <path d="M24 148 Q78 80 156 20 Q92 98 34 156 Z" fill="url(#cf-blade)" stroke="#380808" stroke-width="3.5" stroke-linejoin="round"/>
-      <path d="M18 114 Q56 68 112 22 Q68 82 26 122 Z M62 162 Q112 118 164 64 Q122 128 72 168 Z" fill="#ffe57a" stroke="#380808" stroke-width="3" stroke-linejoin="round"/>
+      <polygon points="22,150 156,18 144,44 36,158" fill="#fff599" stroke="#2b0707" stroke-width="3.5"/>
+      <polygon points="16,112 114,22 102,44 26,120" fill="#ffbd33" stroke="#2b0707" stroke-width="3"/>
+      <polygon points="62,162 164,62 152,86 76,168" fill="#ffbd33" stroke="#2b0707" stroke-width="3"/>
       <g transform="translate(90 90) rotate(45)">
-        <rect x="-5" y="-52" width="10" height="72" rx="4" fill="#fff7c2" stroke="#2e0707" stroke-width="3"/>
-        <path d="M0 -60 L7 -46 L-7 -46 Z" fill="#fff" stroke="#2e0707" stroke-width="2.5"/>
-        <rect x="-20" y="16" width="40" height="8" rx="3" fill="#ffbe33" stroke="#2e0707" stroke-width="3"/>
-        <rect x="-5" y="24" width="10" height="22" rx="3" fill="#8f2414" stroke="#2e0707" stroke-width="3"/>
+        <polygon points="0,-62 8,-44 8,16 -8,16 -8,-44" fill="#fff7c2" stroke="#2e0707" stroke-width="3"/>
+        <polygon points="-24,16 24,16 20,25 -20,25" fill="#ffbe33" stroke="#2e0707" stroke-width="3"/>
+        <rect x="-5" y="25" width="10" height="22" fill="#8f2414" stroke="#2e0707" stroke-width="3"/>
       </g>
     </svg>`,
 
     volcanic_breath: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
-      <defs>
-        <radialGradient id="vb-bg" cx="46%" cy="56%" r="68%">
-          <stop offset="0%" stop-color="#fff4ad"/><stop offset="30%" stop-color="#ff5e1a"/><stop offset="72%" stop-color="#940a18"/><stop offset="100%" stop-color="#2b0308"/>
-        </radialGradient>
-        <radialGradient id="vb-core" cx="42%" cy="42%" r="58%">
-          <stop offset="0%" stop-color="#ffffff"/><stop offset="35%" stop-color="#ffe566"/><stop offset="72%" stop-color="#ff4818"/><stop offset="100%" stop-color="#690812"/>
-        </radialGradient>
-        <linearGradient id="vb-tail" x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0%" stop-color="#ffea80"/><stop offset="48%" stop-color="#ff5a1a"/><stop offset="100%" stop-color="#940a18" stop-opacity="0"/>
-        </linearGradient>
-      </defs>
+      <defs><radialGradient id="vb-bg" cx="46%" cy="56%" r="68%"><stop offset="0%" stop-color="#fff4ad"/><stop offset="32%" stop-color="#ff5e1a"/><stop offset="100%" stop-color="#2b0308"/></radialGradient></defs>
       <rect width="180" height="180" fill="url(#vb-bg)"/>
-      <ellipse cx="78" cy="130" rx="68" ry="22" fill="none" stroke="#ffdb73" stroke-width="3.5" opacity="0.55"/>
-      <ellipse cx="78" cy="130" rx="46" ry="14" fill="none" stroke="#fff3b8" stroke-width="3" opacity="0.8"/>
-      <path d="M56 78 L152 -8 L192 22 L104 128 Z" fill="url(#vb-tail)"/>
-      <circle cx="78" cy="108" r="36" fill="url(#vb-core)" stroke="#2e0707" stroke-width="4.5"/>
-      <path d="M56 96l14 8-4 14 16 10M92 84l-6 18 14 10" fill="none" stroke="#52080a" stroke-width="4" stroke-linecap="round"/>
-      <polygon points="24,118 38,108 44,124 28,132" fill="#3d0b0e" stroke="#ffaa42" stroke-width="2"/>
-      <polygon points="122,126 140,118 148,134 128,142" fill="#3d0b0e" stroke="#ffaa42" stroke-width="2"/>
+      <polygon points="56,78 158,-8 192,24 102,126" fill="#ff7326" opacity="0.88"/>
+      <polygon points="78,70 112,86 112,122 78,140 44,122 44,86" fill="#ffcf33" stroke="#2e0707" stroke-width="4.5"/>
+      <polygon points="78,82 98,92 98,116 78,126 58,116 58,92" fill="#fff7c2"/>
+      <polygon points="24,120 40,108 46,126 28,134" fill="#3d0b0e" stroke="#ffaa42" stroke-width="2"/>
+      <polygon points="122,128 142,116 148,136 128,144" fill="#3d0b0e" stroke="#ffaa42" stroke-width="2"/>
+    </svg>`,
+
+    cinder_burst: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
+      <defs><radialGradient id="cb-bg" cx="50%" cy="50%" r="66%"><stop offset="0%" stop-color="#fff8ad"/><stop offset="34%" stop-color="#ff4818"/><stop offset="100%" stop-color="#2e0308"/></radialGradient></defs>
+      <rect width="180" height="180" fill="url(#cb-bg)"/>
+      <!-- Sharp starburst detonation -->
+      <polygon points="90,14 108,62 158,38 124,82 170,102 122,114 138,162 94,132 62,168 68,118 18,108 62,84 36,36 78,64" fill="#ffe14d" stroke="#2e0707" stroke-width="4"/>
+      <polygon points="90,42 104,76 138,76 112,96 122,130 90,110 58,130 68,96 42,76 76,76" fill="#fffbe0" stroke="#9e1414" stroke-width="2.5"/>
     </svg>`,
 
     phoenix_tonic: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
-      <defs>
-        <radialGradient id="pt-bg" cx="50%" cy="46%" r="68%">
-          <stop offset="0%" stop-color="#fff4ad"/><stop offset="36%" stop-color="#ff5e3a"/><stop offset="76%" stop-color="#a6101d"/><stop offset="100%" stop-color="#38040a"/>
-        </radialGradient>
-        <linearGradient id="pt-liq" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#ffeb85"/><stop offset="55%" stop-color="#ff5933"/><stop offset="100%" stop-color="#cc1422"/>
-        </linearGradient>
-      </defs>
+      <defs><radialGradient id="pt-bg" cx="50%" cy="46%" r="68%"><stop offset="0%" stop-color="#fff4ad"/><stop offset="36%" stop-color="#ff5e3a"/><stop offset="100%" stop-color="#38040a"/></radialGradient></defs>
       <rect width="180" height="180" fill="url(#pt-bg)"/>
-      <circle cx="90" cy="96" r="64" fill="none" stroke="#ffdf78" stroke-width="3" stroke-dasharray="10 8" opacity="0.58"/>
-      <!-- Glowing healing chalice / ruby heart flask -->
-      <path d="M74 30h32v20c24 12 36 32 36 58 0 30-22 48-52 48s-52-18-52-48c0-26 12-46 36-58V30z" fill="url(#pt-liq)" stroke="#2e0808" stroke-width="5" stroke-linejoin="round"/>
-      <rect x="68" y="20" width="44" height="16" rx="5" fill="#ffd966" stroke="#2e0808" stroke-width="4"/>
-      <path d="M56 106c0-22 10-38 26-46" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity="0.55"/>
-      <!-- Crisp bright heart emblem -->
-      <path d="M90 128c-22-14-30-28-20-40 8-8 16-4 20 4 4-8 12-12 20-4 10 12 2 26-20 40z" fill="#fff7cc" stroke="#4f0a0e" stroke-width="3"/>
-      <circle cx="42" cy="46" r="4" fill="#fff5b8"/><circle cx="144" cy="44" r="3.5" fill="#ffe17d"/>
+      <polygon points="72,32 108,32 108,52 142,88 124,152 56,152 38,88 72,52" fill="#ff3b29" stroke="#2e0808" stroke-width="5"/>
+      <polygon points="64,18 116,18 112,34 68,34" fill="#ffd447" stroke="#2e0808" stroke-width="4"/>
+      <polygon points="90,130 64,104 72,82 90,94 108,82 116,104" fill="#fff7cc" stroke="#4f0a0e" stroke-width="3"/>
     </svg>`,
 
     heat_wave: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
-      <defs>
-        <radialGradient id="hw-bg" cx="50%" cy="50%" r="68%">
-          <stop offset="0%" stop-color="#ffe87a"/><stop offset="38%" stop-color="#ff6a1a"/><stop offset="76%" stop-color="#9e0e19"/><stop offset="100%" stop-color="#330409"/>
-        </radialGradient>
-      </defs>
+      <defs><radialGradient id="hw-bg" cx="50%" cy="50%" r="68%"><stop offset="0%" stop-color="#ffe87a"/><stop offset="38%" stop-color="#ff6a1a"/><stop offset="100%" stop-color="#330409"/></radialGradient></defs>
       <rect width="180" height="180" fill="url(#hw-bg)"/>
-      <!-- Concentric pulsing heat rings -->
-      <circle cx="90" cy="86" r="68" fill="none" stroke="#ffe07a" stroke-width="4" opacity="0.45"/>
-      <circle cx="90" cy="86" r="50" fill="none" stroke="#ffcf54" stroke-width="5" opacity="0.72"/>
-      <circle cx="90" cy="86" r="32" fill="none" stroke="#fff4b8" stroke-width="5"/>
-      <!-- Bold downward weaken chevrons -->
-      <path d="M58 64 L90 94 L122 64" fill="none" stroke="#2e0707" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M58 64 L90 94 L122 64" fill="none" stroke="#fff6b8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M58 98 L90 128 L122 98" fill="none" stroke="#2e0707" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M58 98 L90 128 L122 98" fill="none" stroke="#ffaa33" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      <polygon points="90,18 158,86 90,154 22,86" fill="none" stroke="#ffcf54" stroke-width="6"/>
+      <polygon points="90,38 138,86 90,134 42,86" fill="none" stroke="#fff4b8" stroke-width="4"/>
+      <polyline points="56,64 90,98 124,64" fill="none" stroke="#2e0707" stroke-width="14"/>
+      <polyline points="56,64 90,98 124,64" fill="none" stroke="#fff6b8" stroke-width="7"/>
+      <polyline points="56,98 90,132 124,98" fill="none" stroke="#2e0707" stroke-width="14"/>
+      <polyline points="56,98 90,132 124,98" fill="none" stroke="#ffaa33" stroke-width="7"/>
+    </svg>`,
+
+    ember_aegis: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
+      <defs><radialGradient id="ea-bg" cx="50%" cy="46%" r="66%"><stop offset="0%" stop-color="#fff099"/><stop offset="38%" stop-color="#d92b1e"/><stop offset="100%" stop-color="#330408"/></radialGradient></defs>
+      <rect width="180" height="180" fill="url(#ea-bg)"/>
+      <polygon points="90,22 146,50 132,124 90,160 48,124 34,50" fill="#ffd24d" stroke="#2e0808" stroke-width="5"/>
+      <polygon points="90,36 132,58 120,118 90,144 60,118 48,58" fill="#a8121f" stroke="#2e0808" stroke-width="3"/>
+      <polygon points="90,118 68,94 74,74 90,86 106,74 112,94" fill="#fff7b8" stroke="#4d080a" stroke-width="2.5"/>
+    </svg>`,
+
+    red_maelstrom: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
+      <defs><radialGradient id="rm-bg" cx="50%" cy="50%" r="68%"><stop offset="0%" stop-color="#ffaa66"/><stop offset="34%" stop-color="#d61822"/><stop offset="100%" stop-color="#2b0308"/></radialGradient></defs>
+      <rect width="180" height="180" fill="url(#rm-bg)"/>
+      <!-- Sharp spiral crimson wave blades -->
+      <path d="M90 24 L152 60 L138 128 L72 152 L28 112 L46 46 Z" fill="none" stroke="#ffd266" stroke-width="7"/>
+      <path d="M90 48 L128 70 L118 114 L78 128 L52 104 L62 64 Z" fill="none" stroke="#fff3b8" stroke-width="5"/>
+      <polygon points="90,62 114,90 90,118 66,90" fill="#ff3b29" stroke="#fff5b8" stroke-width="3.5"/>
+      <polyline points="68,88 90,110 112,88" fill="none" stroke="#fff8c4" stroke-width="4.5"/>
+    </svg>`,
+
+    tidal_surge: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
+      <defs><radialGradient id="ts-bg" cx="50%" cy="55%" r="68%"><stop offset="0%" stop-color="#fff099"/><stop offset="38%" stop-color="#e02924"/><stop offset="100%" stop-color="#38040a"/></radialGradient></defs>
+      <rect width="180" height="180" fill="url(#ts-bg)"/>
+      <!-- Rising faceted scarlet crest waves + upward purify arrow -->
+      <polygon points="0,152 38,94 68,128 104,76 140,122 180,82 180,180 0,180" fill="#990d1a" stroke="#ffd454" stroke-width="3"/>
+      <polygon points="90,26 126,70 104,70 104,134 76,134 76,70 54,70" fill="#fff7b8" stroke="#2e0707" stroke-width="4"/>
+      <polygon points="82,58 98,58 98,74 112,74 112,88 98,88 98,104 82,104 82,88 68,88 68,74 82,74" fill="#ff3b29"/>
+    </svg>`,
+
+    crimson_pearl: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
+      <defs><radialGradient id="cp-bg" cx="50%" cy="48%" r="66%"><stop offset="0%" stop-color="#fff7b8"/><stop offset="34%" stop-color="#ff5a26"/><stop offset="100%" stop-color="#33040a"/></radialGradient></defs>
+      <rect width="180" height="180" fill="url(#cp-bg)"/>
+      <polygon points="90,14 148,72 90,166 32,72" fill="none" stroke="#ffe166" stroke-width="4"/>
+      <!-- Faceted ruby dragon pearl -->
+      <polygon points="90,34 134,62 134,114 90,142 46,114 46,62" fill="#ffbe33" stroke="#2e0707" stroke-width="5"/>
+      <polygon points="90,46 122,68 122,108 90,130 58,108 58,68" fill="#d91620" stroke="#2e0707" stroke-width="2.5"/>
+      <polygon points="90,46 122,68 90,88 58,68" fill="#ff7a45"/>
+      <polygon points="90,88 122,68 122,108 90,130" fill="#a80d18"/>
+      <polygon points="78,60 92,68 78,76" fill="#fffce0"/>
     </svg>`,
 
     primeval_bark: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
-      <defs>
-        <radialGradient id="pb-bg" cx="50%" cy="46%" r="62%">
-          <stop offset="0%" stop-color="#e3ff94"/><stop offset="32%" stop-color="#35d15f"/><stop offset="72%" stop-color="#0e7030"/><stop offset="100%" stop-color="#052412"/>
-        </radialGradient>
-        <linearGradient id="pb-rim" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#fff8b3"/><stop offset="48%" stop-color="#b5d649"/><stop offset="100%" stop-color="#4d6e15"/>
-        </linearGradient>
-        <linearGradient id="pb-face" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#47d968"/><stop offset="55%" stop-color="#158f40"/><stop offset="100%" stop-color="#073b1a"/>
-        </linearGradient>
-      </defs>
+      <defs><radialGradient id="pb-bg" cx="50%" cy="46%" r="62%"><stop offset="0%" stop-color="#e3ff94"/><stop offset="36%" stop-color="#1ca846"/><stop offset="100%" stop-color="#052412"/></radialGradient></defs>
       <rect width="180" height="180" fill="url(#pb-bg)"/>
-      <circle cx="90" cy="92" r="66" fill="none" stroke="#ebff9e" stroke-width="2.5" opacity="0.5"/>
-      <ellipse cx="90" cy="156" rx="40" ry="8" fill="#05210e" opacity="0.45"/>
-      <path d="M90 22l54 21v46c0 33-21 56-54 68-33-12-54-35-54-68V43l54-21z" fill="url(#pb-rim)" stroke="#13260c" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M90 32l44 17v39c0 27-17 47-44 58-27-11-44-31-44-58V49l44-17z" fill="url(#pb-face)" stroke="#083819" stroke-width="2"/>
-      <path d="M90 138c-22-14-34-36-30-66 10 8 18 16 30 34 12-18 20-26 30-34 4 30-8 52-30 66z" fill="#2bd160" stroke="#d8f78f" stroke-width="2.2" opacity="0.7"/>
-      <rect x="83" y="54" width="14" height="44" rx="4" fill="#f7ffcf" stroke="#0c3618" stroke-width="2.5"/>
-      <rect x="68" y="69" width="44" height="14" rx="4" fill="#f7ffcf" stroke="#0c3618" stroke-width="2.5"/>
+      <polygon points="90,22 142,46 134,112 90,158 46,112 38,46" fill="#d9e05a" stroke="#0d2612" stroke-width="5"/>
+      <polygon points="90,34 130,54 123,107 90,144 57,107 50,54" fill="#158f40" stroke="#0d2612" stroke-width="2.5"/>
+      <polygon points="82,52 98,52 98,68 114,68 114,84 98,84 98,100 82,100 82,84 66,84 66,68 82,68" fill="#f7ffcf" stroke="#0c3618" stroke-width="3"/>
     </svg>`,
 
     primal_fury: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
-      <defs>
-        <radialGradient id="pf-bg" cx="50%" cy="50%" r="68%">
-          <stop offset="0%" stop-color="#f5ff99"/><stop offset="34%" stop-color="#35d15f"/><stop offset="76%" stop-color="#0d6e2e"/><stop offset="100%" stop-color="#04210f"/>
-        </radialGradient>
-        <linearGradient id="pf-slash" x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0%" stop-color="#45eb68"/><stop offset="50%" stop-color="#f0ff73"/><stop offset="100%" stop-color="#ffffff"/>
-        </linearGradient>
-      </defs>
+      <defs><radialGradient id="pf-bg" cx="50%" cy="50%" r="68%"><stop offset="0%" stop-color="#f5ff99"/><stop offset="36%" stop-color="#28bd50"/><stop offset="100%" stop-color="#04210f"/></radialGradient></defs>
       <rect width="180" height="180" fill="url(#pf-bg)"/>
-      <circle cx="90" cy="90" r="68" fill="none" stroke="#d8ff78" stroke-width="3" stroke-dasharray="14 8" opacity="0.48"/>
-      <path d="M22 146 Q78 78 156 18 Q94 96 32 156 Z" fill="url(#pf-slash)" stroke="#093617" stroke-width="3.5" stroke-linejoin="round"/>
-      <path d="M18 110 Q56 64 114 20 Q68 80 26 120 Z M64 162 Q114 116 164 60 Q124 126 74 168 Z" fill="#ecff85" stroke="#093617" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M36 48c8-10 20-8 24 0-10 8-18 8-24 0z" fill="#c8ff6b" stroke="#0b3b1a" stroke-width="2" transform="rotate(-24 48 48)"/>
-      <path d="M132 132c8-10 20-8 24 0-10 8-18 8-24 0z" fill="#c8ff6b" stroke="#0b3b1a" stroke-width="2" transform="rotate(32 144 132)"/>
+      <polygon points="20,148 156,18 142,46 34,158" fill="#f7ffbf" stroke="#093617" stroke-width="3.5"/>
+      <polygon points="16,110 116,20 100,44 26,120" fill="#c8ff6b" stroke="#093617" stroke-width="3"/>
+      <polygon points="62,162 164,60 150,86 74,168" fill="#c8ff6b" stroke="#093617" stroke-width="3"/>
     </svg>`,
 
     earthshaker_stomp: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
-      <defs>
-        <radialGradient id="es-bg" cx="50%" cy="62%" r="68%">
-          <stop offset="0%" stop-color="#f5ffad"/><stop offset="34%" stop-color="#35d15f"/><stop offset="72%" stop-color="#0d6e2e"/><stop offset="100%" stop-color="#04210f"/>
-        </radialGradient>
-        <linearGradient id="es-rock" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#3c6e3b"/><stop offset="100%" stop-color="#132e16"/>
-        </linearGradient>
-      </defs>
+      <defs><radialGradient id="es-bg" cx="50%" cy="62%" r="68%"><stop offset="0%" stop-color="#f5ffad"/><stop offset="34%" stop-color="#35d15f"/><stop offset="100%" stop-color="#04210f"/></radialGradient></defs>
       <rect width="180" height="180" fill="url(#es-bg)"/>
-      <ellipse cx="90" cy="122" rx="76" ry="26" fill="none" stroke="#d8ff78" stroke-width="4" opacity="0.62"/>
-      <ellipse cx="90" cy="122" rx="52" ry="17" fill="none" stroke="#f7ffbf" stroke-width="4" opacity="0.9"/>
-      <ellipse cx="90" cy="122" rx="30" ry="10" fill="#fff7b8" stroke="#0b3617" stroke-width="3"/>
-      <path d="M90 122l-36-6-16 14-26-4M90 122l38-4 18 16 24-2" fill="none" stroke="#082610" stroke-width="5" stroke-linecap="round"/>
-      <polygon points="56,36 86,20 122,32 132,68 106,96 70,96 46,68" fill="url(#es-rock)" stroke="#09240f" stroke-width="4" stroke-linejoin="round"/>
-      <polygon points="56,36 86,20 122,32 104,56 72,56" fill="#63ab57" opacity="0.7"/>
+      <polygon points="18,128 90,104 162,128 90,152" fill="none" stroke="#d8ff78" stroke-width="4.5"/>
+      <polygon points="44,128 90,112 136,128 90,144" fill="#fff7b8" stroke="#0b3617" stroke-width="3"/>
+      <polygon points="56,36 88,18 124,32 134,68 106,96 70,96 46,68" fill="#25542b" stroke="#09240f" stroke-width="4.5"/>
+      <polygon points="56,36 88,18 124,32 104,56 72,56" fill="#63ab57"/>
       <polygon points="22,88 38,76 44,94 28,100" fill="#254f27" stroke="#c8ff78" stroke-width="2"/>
       <polygon points="138,84 156,74 162,92 144,98" fill="#254f27" stroke="#c8ff78" stroke-width="2"/>
     </svg>`,
 
+    savage_charge: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
+      <defs><radialGradient id="sc-bg" cx="50%" cy="50%" r="66%"><stop offset="0%" stop-color="#f5ff99"/><stop offset="34%" stop-color="#22b84c"/><stop offset="100%" stop-color="#04210f"/></radialGradient></defs>
+      <rect width="180" height="180" fill="url(#sc-bg)"/>
+      <polygon points="18,62 96,62 80,30 162,90 80,150 96,118 18,118" fill="#f0ff73" stroke="#093617" stroke-width="5"/>
+      <polygon points="34,76 110,76 100,56 144,90 100,124 110,104 34,104" fill="#3be066" stroke="#093617" stroke-width="2.5"/>
+    </svg>`,
+
     amber_nectar: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
-      <defs>
-        <radialGradient id="an-bg" cx="50%" cy="46%" r="68%">
-          <stop offset="0%" stop-color="#f7ffad"/><stop offset="36%" stop-color="#3cd964"/><stop offset="76%" stop-color="#0d6e2e"/><stop offset="100%" stop-color="#04210f"/>
-        </radialGradient>
-        <linearGradient id="an-liq" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#fff699"/><stop offset="55%" stop-color="#69e663"/><stop offset="100%" stop-color="#148f3e"/>
-        </linearGradient>
-      </defs>
+      <defs><radialGradient id="an-bg" cx="50%" cy="46%" r="68%"><stop offset="0%" stop-color="#f7ffad"/><stop offset="36%" stop-color="#3cd964"/><stop offset="100%" stop-color="#04210f"/></radialGradient></defs>
       <rect width="180" height="180" fill="url(#an-bg)"/>
-      <circle cx="90" cy="96" r="64" fill="none" stroke="#e8ff9e" stroke-width="3" stroke-dasharray="10 8" opacity="0.58"/>
-      <path d="M74 30h32v20c24 12 36 32 36 58 0 30-22 48-52 48s-52-18-52-48c0-26 12-46 36-58V30z" fill="url(#an-liq)" stroke="#0d2612" stroke-width="5" stroke-linejoin="round"/>
-      <rect x="68" y="20" width="44" height="16" rx="5" fill="#e6e07a" stroke="#0d2612" stroke-width="4"/>
-      <path d="M56 106c0-22 10-38 26-46" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity="0.58"/>
-      <path d="M90 128c-22-14-30-28-20-40 8-8 16-4 20 4 4-8 12-12 20-4 10 12 2 26-20 40z" fill="#f7ffcf" stroke="#0b3b1a" stroke-width="3"/>
-      <circle cx="42" cy="46" r="4" fill="#f5ffad"/><circle cx="144" cy="44" r="3.5" fill="#c8ff85"/>
+      <polygon points="72,32 108,32 108,52 142,88 124,152 56,152 38,88 72,52" fill="#47db67" stroke="#0d2612" stroke-width="5"/>
+      <polygon points="64,18 116,18 112,34 68,34" fill="#e6e07a" stroke="#0d2612" stroke-width="4"/>
+      <polygon points="90,130 64,104 72,82 90,94 108,82 116,104" fill="#f7ffcf" stroke="#0b3b1a" stroke-width="3"/>
     </svg>`,
 
     tangle_vines: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
-      <defs>
-        <radialGradient id="tv-bg" cx="50%" cy="50%" r="68%">
-          <stop offset="0%" stop-color="#e8ff94"/><stop offset="38%" stop-color="#2eb854"/><stop offset="76%" stop-color="#0a5e28"/><stop offset="100%" stop-color="#04210f"/>
-        </radialGradient>
-      </defs>
+      <defs><radialGradient id="tv-bg" cx="50%" cy="50%" r="68%"><stop offset="0%" stop-color="#e8ff94"/><stop offset="38%" stop-color="#2eb854"/><stop offset="100%" stop-color="#04210f"/></radialGradient></defs>
       <rect width="180" height="180" fill="url(#tv-bg)"/>
-      <!-- Coiling thorny emerald vines -->
-      <path d="M18 142 C48 118 52 54 114 48 C144 46 154 78 134 108 C110 144 48 124 38 92" fill="none" stroke="#092912" stroke-width="18" stroke-linecap="round"/>
-      <path d="M18 142 C48 118 52 54 114 48 C144 46 154 78 134 108 C110 144 48 124 38 92" fill="none" stroke="#47db67" stroke-width="10" stroke-linecap="round"/>
-      <path d="M24 38 C56 62 126 78 164 136" fill="none" stroke="#092912" stroke-width="15" stroke-linecap="round"/>
-      <path d="M24 38 C56 62 126 78 164 136" fill="none" stroke="#9bf06e" stroke-width="8" stroke-linecap="round"/>
-      <!-- Downward weaken chevron center -->
-      <path d="M62 72 L90 100 L118 72" fill="none" stroke="#092912" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M62 72 L90 100 L118 72" fill="none" stroke="#f5ff9e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="144" cy="48" r="5" fill="#e8ff8c"/><circle cx="38" cy="144" r="4.5" fill="#c8ff78"/>
+      <polygon points="18,142 62,62 124,44 162,74 128,132 62,152" fill="none" stroke="#092912" stroke-width="14"/>
+      <polygon points="18,142 62,62 124,44 162,74 128,132 62,152" fill="none" stroke="#7ef051" stroke-width="6"/>
+      <polyline points="58,72 90,104 122,72" fill="none" stroke="#092912" stroke-width="13"/>
+      <polyline points="58,72 90,104 122,72" fill="none" stroke="#f5ff9e" stroke-width="6.5"/>
+    </svg>`,
+
+    stone_shell: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
+      <defs><radialGradient id="ss-bg" cx="50%" cy="46%" r="66%"><stop offset="0%" stop-color="#f0ff99"/><stop offset="38%" stop-color="#1ca846"/><stop offset="100%" stop-color="#04210f"/></radialGradient></defs>
+      <rect width="180" height="180" fill="url(#ss-bg)"/>
+      <polygon points="90,22 146,50 132,124 90,160 48,124 34,50" fill="#e8e07a" stroke="#0d2612" stroke-width="5"/>
+      <polygon points="90,36 132,58 120,118 90,144 60,118 48,58" fill="#187836" stroke="#0d2612" stroke-width="3"/>
+      <polygon points="90,118 68,94 74,74 90,86 106,74 112,94" fill="#f7ffcf" stroke="#09381a" stroke-width="2.5"/>
+    </svg>`,
+
+    ambush_dash: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
+      <defs><radialGradient id="ad-bg" cx="44%" cy="50%" r="68%"><stop offset="0%" stop-color="#ffffc2"/><stop offset="34%" stop-color="#34e063"/><stop offset="100%" stop-color="#04210f"/></radialGradient></defs>
+      <rect width="180" height="180" fill="url(#ad-bg)"/>
+      <!-- Blazing angular double-chevron speed bolt -->
+      <polygon points="22,44 74,44 106,90 74,136 22,136 54,90" fill="#7ef051" stroke="#093617" stroke-width="4.5"/>
+      <polygon points="78,34 128,34 164,90 128,146 78,146 114,90" fill="#fff8a8" stroke="#093617" stroke-width="5"/>
+      <polygon points="104,54 124,54 146,90 124,126 104,126 126,90" fill="#22c24f"/>
+    </svg>`,
+
+    razor_wind: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
+      <defs><radialGradient id="rw-bg" cx="50%" cy="50%" r="68%"><stop offset="0%" stop-color="#ffffbf"/><stop offset="38%" stop-color="#22bd5c"/><stop offset="100%" stop-color="#04210f"/></radialGradient></defs>
+      <rect width="180" height="180" fill="url(#rw-bg)"/>
+      <polygon points="18,128 162,36 130,80 18,144" fill="#fff9b8" stroke="#093617" stroke-width="3.5"/>
+      <polygon points="18,86 156,16 118,54 18,100" fill="#a8ff78" stroke="#093617" stroke-width="3.5"/>
+      <polygon points="46,162 164,96 134,132 46,170" fill="#a8ff78" stroke="#093617" stroke-width="3.5"/>
+    </svg>`,
+
+    tailwind: `<svg viewBox="0 0 180 180" class="card-svg-art" aria-hidden="true">
+      <defs><radialGradient id="tw-bg" cx="50%" cy="50%" r="68%"><stop offset="0%" stop-color="#ffffcc"/><stop offset="38%" stop-color="#35d15f"/><stop offset="100%" stop-color="#04210f"/></radialGradient></defs>
+      <rect width="180" height="180" fill="url(#tw-bg)"/>
+      <polygon points="18,62 134,62 120,46 164,70 120,94 134,78 18,78" fill="#f7ffbf" stroke="#093617" stroke-width="3.5"/>
+      <polygon points="34,104 128,104 114,88 158,112 114,136 128,120 34,120" fill="#a8ff78" stroke="#093617" stroke-width="3.5"/>
+      <polygon points="18,140 84,140 72,126 110,146 72,166 84,152 18,152" fill="#e8e04d" stroke="#093617" stroke-width="3"/>
     </svg>`
   };
 
   function getCornerFiligreeSVG(faction, level) {
-    if (level >= 2) return ''; // Lv.2 & Lv.3 use full-card sculpted Baroque SVG frames!
-    if (faction === 'dragons') {
-      return `
-        <svg class="card-filigree card-filigree--tl" viewBox="0 0 40 40" aria-hidden="true">
-          <path d="M2 34V14C2 7.4 7.4 2 14 2h20l-4 5H15c-4.4 0-8 3.6-8 8v15l-5 4z" fill="currentColor"/>
-        </svg>
-        <svg class="card-filigree card-filigree--tr" viewBox="0 0 40 40" aria-hidden="true">
-          <path d="M2 34V14C2 7.4 7.4 2 14 2h20l-4 5H15c-4.4 0-8 3.6-8 8v15l-5 4z" fill="currentColor"/>
-        </svg>`;
-    }
+    if (level >= 2) return '';
     return `
       <svg class="card-filigree card-filigree--tl" viewBox="0 0 40 40" aria-hidden="true">
-        <path d="M2 34V15C2 7.8 7.8 2 15 2h19c-4 5-10 6-15 6-5 0-8 3-9 8-1 5-3 12-8 18z" fill="currentColor"/>
+        <polygon points="2,30 2,2 30,2 24,8 8,8 8,24" fill="currentColor"/>
       </svg>
       <svg class="card-filigree card-filigree--tr" viewBox="0 0 40 40" aria-hidden="true">
-        <path d="M2 34V15C2 7.8 7.8 2 15 2h19c-4 5-10 6-15 6-5 0-8 3-9 8-1 5-3 12-8 18z" fill="currentColor"/>
+        <polygon points="2,30 2,2 30,2 24,8 8,8 8,24" fill="currentColor"/>
       </svg>`;
   }
 
@@ -482,115 +256,125 @@
     return html;
   }
 
-  /* Full-Card Sculpted Baroque SVG Frames for Level 2 & Level 3 */
+  /* SHARP FACETED GOTHIC-BAROQUE SVG FRAMES (ZERO circles — only razor blades, chevrons & cut gems!) */
   function getEvoFrameDecorSVG(faction, level) {
     if (level <= 1) return '';
-
     const isDrg = faction === 'dragons';
-    const g1 = isDrg ? '#fff2b0' : '#ffffc4';
-    const g2 = isDrg ? '#e8a838' : '#d6d44b';
-    const g3 = isDrg ? '#9e4612' : '#5e7818';
-    const gemLight = isDrg ? '#ffaa7a' : '#b8ff9e';
-    const gemDeep = isDrg ? '#b50e1c' : '#0f7a34';
+    const g1 = isDrg ? '#fff5b8' : '#ffffc8';
+    const g2 = isDrg ? '#f0aa2c' : '#dada45';
+    const g3 = isDrg ? '#8c340b' : '#4a6612';
+    const gemHi = isDrg ? '#ff9966' : '#a8ff8c';
+    const gemMid = isDrg ? '#e01922' : '#18a642';
+    const gemLo = isDrg ? '#5c050e' : '#053817';
 
     if (level === 2) {
-      // Lv.2: Gilded Baroque Frame — scrolled acanthus corners, arched top clasp, side volutes
+      // Lv.2: Sharp Forged Heraldic Frame — angular mitered corners, blade side spurs, peaked crown
       return `
         <svg class="baroque-frame baroque-frame--lv2" viewBox="-12 -14 164 218" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id="brq2-${faction}" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0%" stop-color="${g1}"/>
-              <stop offset="42%" stop-color="${g2}"/>
-              <stop offset="76%" stop-color="${g3}"/>
+              <stop offset="45%" stop-color="${g2}"/>
+              <stop offset="80%" stop-color="${g3}"/>
               <stop offset="100%" stop-color="${g1}"/>
             </linearGradient>
           </defs>
-          <!-- Sculpted double outer molding -->
-          <rect x="0" y="0" width="140" height="190" rx="14" fill="none" stroke="#240e06" stroke-width="11"/>
-          <rect x="0" y="0" width="140" height="190" rx="14" fill="none" stroke="url(#brq2-${faction})" stroke-width="7"/>
-          <rect x="3" y="3" width="134" height="184" rx="11" fill="none" stroke="#fff7c4" stroke-width="1.2" opacity="0.72"/>
-          <!-- Scrolled baroque acanthus corners (TL, TR, BL, BR) -->
-          <g fill="url(#brq2-${faction})" stroke="#240e06" stroke-width="2" stroke-linejoin="round">
-            <path d="M-7 22 C-9 4 -4 -8 24 -6 C16 -1 12 4 12 10 C4 10 -1 14 -7 22 Z"/>
-            <path d="M147 22 C149 4 144 -8 116 -6 C124 -1 128 4 128 10 C136 10 141 14 147 22 Z"/>
-            <path d="M-7 168 C-9 186 -4 198 24 196 C16 191 12 186 12 180 C4 180 -1 176 -7 168 Z"/>
-            <path d="M147 168 C149 186 144 198 116 196 C124 191 128 186 128 180 C136 180 141 176 147 168 Z"/>
-            <!-- Mid-side curled baroque clasps -->
-            <path d="M-2 72 C-12 78 -12 90 -4 95 C-12 100 -12 112 -2 118 L4 110 L4 80 Z"/>
-            <path d="M142 72 C152 78 152 90 144 95 C152 100 152 112 142 118 L136 110 L136 80 Z"/>
-            <!-- Top pediment clasp -->
-            <path d="M40 0 C50 -10 60 -12 70 -14 C80 -12 90 -10 100 0 L92 4 L48 4 Z"/>
+          <!-- Mitered sharp outer molding -->
+          <polygon points="10,0 130,0 140,10 140,180 130,190 10,190 0,180 0,10" fill="none" stroke="#210d04" stroke-width="11"/>
+          <polygon points="10,0 130,0 140,10 140,180 130,190 10,190 0,180 0,10" fill="none" stroke="url(#brq2-${faction})" stroke-width="6.5"/>
+          <polygon points="11,4 129,4 136,11 136,179 129,186 11,186 4,179 4,11" fill="none" stroke="#fff7c4" stroke-width="1.2" opacity="0.72"/>
+          <!-- Razor-sharp angled corner blades -->
+          <g fill="url(#brq2-${faction})" stroke="#210d04" stroke-width="2" stroke-linejoin="miter">
+            <polygon points="-9,24 -9,0 0,-9 24,-9 14,1 1,14"/>
+            <polygon points="149,24 149,0 140,-9 116,-9 126,1 139,14"/>
+            <polygon points="-9,166 -9,190 0,199 24,199 14,189 1,176"/>
+            <polygon points="149,166 149,190 140,199 116,199 126,189 139,176"/>
+            <!-- Sharp chevron side spurs -->
+            <polygon points="0,70 -11,84 -5,95 -11,106 0,120 4,110 4,80"/>
+            <polygon points="140,70 151,84 145,95 151,106 140,120 136,110 136,80"/>
+            <!-- Angular peaked top pediment -->
+            <polygon points="38,0 56,-11 70,-15 84,-11 102,0 92,4 48,4"/>
           </g>
-          <!-- Center tiny gems on side clasps -->
-          <circle cx="-3" cy="95" r="3" fill="${gemDeep}" stroke="${g1}" stroke-width="1"/>
-          <circle cx="143" cy="95" r="3" fill="${gemDeep}" stroke="${g1}" stroke-width="1"/>
+          <!-- Cut diamond studs on side spurs -->
+          <polygon points="-3,90 1,95 -3,100 -7,95" fill="${gemMid}" stroke="${g1}" stroke-width="1"/>
+          <polygon points="143,90 147,95 143,100 139,95" fill="${gemMid}" stroke="${g1}" stroke-width="1"/>
         </svg>`;
     }
 
-    // Lv.3: GRAND IMPERIAL BAROQUE MASTERPIECE — cathedral crest, huge acanthus scrolls, pearl beading, corner rosettes & bottom apron!
+    // Lv.3: GRAND SHARP GOTHIC-BAROQUE FRAME — cathedral spires, razor dragon/leaf blades, faceted diamonds!
     return `
       <svg class="baroque-frame baroque-frame--lv3" viewBox="-18 -24 176 238" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <linearGradient id="brq3-${faction}" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stop-color="#fffce0"/>
             <stop offset="22%" stop-color="#ffd447"/>
-            <stop offset="48%" stop-color="${g3}"/>
-            <stop offset="72%" stop-color="#ffe873"/>
+            <stop offset="50%" stop-color="${g3}"/>
+            <stop offset="76%" stop-color="#ffe873"/>
             <stop offset="100%" stop-color="#fff5b8"/>
           </linearGradient>
-          <radialGradient id="brqgem-${faction}" cx="35%" cy="30%" r="70%">
-            <stop offset="0%" stop-color="#ffffff"/>
-            <stop offset="35%" stop-color="${gemLight}"/>
-            <stop offset="100%" stop-color="${gemDeep}"/>
-          </radialGradient>
         </defs>
-        <!-- Thick sculpted gold double border -->
-        <rect x="-1" y="-1" width="142" height="192" rx="15" fill="none" stroke="#240e04" stroke-width="14"/>
-        <rect x="-1" y="-1" width="142" height="192" rx="15" fill="none" stroke="url(#brq3-${faction})" stroke-width="9"/>
-        <rect x="4" y="4" width="132" height="182" rx="10" fill="none" stroke="#2e1306" stroke-width="1.5"/>
-        <!-- Pearl beading along frame rails -->
-        <g fill="#fff8c4" stroke="#4f2808" stroke-width="0.6">
-          <circle cx="-1" cy="38" r="2"/><circle cx="-1" cy="54" r="2"/><circle cx="-1" cy="136" r="2"/><circle cx="-1" cy="152" r="2"/>
-          <circle cx="141" cy="38" r="2"/><circle cx="141" cy="54" r="2"/><circle cx="141" cy="136" r="2"/><circle cx="141" cy="152" r="2"/>
-          <circle cx="42" cy="-1" r="2"/><circle cx="98" cy="-1" r="2"/>
-          <circle cx="42" cy="191" r="2"/><circle cx="98" cy="191" r="2"/>
+        <!-- Heavy mitered double gold frame -->
+        <polygon points="12,-1 128,-1 141,12 141,178 128,191 12,191 -1,178 -1,12" fill="none" stroke="#1f0c04" stroke-width="14"/>
+        <polygon points="12,-1 128,-1 141,12 141,178 128,191 12,191 -1,178 -1,12" fill="none" stroke="url(#brq3-${faction})" stroke-width="8.5"/>
+        <polygon points="13,4 127,4 136,13 136,177 127,186 13,186 4,177 4,13" fill="none" stroke="#2e1306" stroke-width="1.5"/>
+        <!-- Sharp faceted diamond rail studs (NO circles!) -->
+        <g fill="#fff8c4" stroke="#4f2808" stroke-width="0.8">
+          <polygon points="-1,36 2,40 -1,44 -4,40"/><polygon points="-1,50 2,54 -1,58 -4,54"/>
+          <polygon points="-1,132 2,136 -1,140 -4,136"/><polygon points="-1,146 2,150 -1,154 -4,150"/>
+          <polygon points="141,36 144,40 141,44 138,40"/><polygon points="141,50 144,54 141,58 138,54"/>
+          <polygon points="141,132 144,136 141,140 138,136"/><polygon points="141,146 144,150 141,154 138,150"/>
         </g>
-        <!-- Grand baroque corner acanthus cartouches -->
-        <g fill="url(#brq3-${faction})" stroke="#240e04" stroke-width="2.2" stroke-linejoin="round">
-          <!-- Top-Left grand scroll -->
-          <path d="M-12 34 C-16 14 -12 -6 4 -12 C18 -17 30 -10 38 -2 C24 -2 18 2 14 8 C22 8 24 16 16 18 C10 18 8 10 4 12 C2 20 -2 28 -12 34 Z"/>
-          <!-- Top-Right grand scroll -->
-          <path d="M152 34 C156 14 152 -6 136 -12 C122 -17 110 -10 102 -2 C116 -2 122 2 126 8 C118 8 116 16 124 18 C130 18 132 10 136 12 C138 20 142 28 152 34 Z"/>
-          <!-- Bottom-Left grand scroll -->
-          <path d="M-12 156 C-16 176 -12 196 4 202 C18 207 30 200 38 192 C24 192 18 188 14 182 C22 182 24 174 16 172 C10 172 8 180 4 178 C2 170 -2 162 -12 156 Z"/>
-          <!-- Bottom-Right grand scroll -->
-          <path d="M152 156 C156 176 152 196 136 202 C122 207 110 200 102 192 C116 192 122 188 126 182 C118 182 116 174 124 172 C130 172 132 180 136 178 C138 170 142 162 152 156 Z"/>
-          <!-- Elaborate double-curled side filigree wings -->
-          <path d="M-2 60 C-17 64 -18 84 -6 95 C-18 106 -17 126 -2 130 L5 118 C-4 114 -4 102 3 95 C-4 88 -4 76 5 72 Z"/>
-          <path d="M142 60 C157 64 158 84 146 95 C158 106 157 126 142 130 L135 118 C144 114 144 102 137 95 C144 88 144 76 135 72 Z"/>
-          <!-- Bottom royal scroll apron -->
-          <path d="M36 190 C50 206 60 208 70 212 C80 208 90 206 104 190 L94 186 L46 186 Z"/>
-          <!-- Monumental top cathedral baroque crest -->
-          <path d="M22 -1 C34 -16 46 -18 56 -12 C60 -20 66 -23 70 -24 C74 -23 80 -20 84 -12 C94 -18 106 -16 118 -1 L104 6 L36 6 Z"/>
+        <!-- Razor Gothic-Baroque corner spear-wings & cathedral crown -->
+        <g fill="url(#brq3-${faction})" stroke="#1f0c04" stroke-width="2.2" stroke-linejoin="miter">
+          <!-- Top-Left razor spear crest -->
+          <polygon points="-14,34 -16,10 -6,-6 10,-16 36,-14 22,-4 10,-4 4,4 -4,10 -4,22"/>
+          <!-- Top-Right razor spear crest -->
+          <polygon points="154,34 156,10 146,-6 130,-16 104,-14 118,-4 130,-4 136,4 144,10 144,22"/>
+          <!-- Bottom-Left razor spear crest -->
+          <polygon points="-14,156 -16,180 -6,196 10,206 36,204 22,194 10,194 4,186 -4,180 -4,168"/>
+          <!-- Bottom-Right razor spear crest -->
+          <polygon points="154,156 156,180 146,196 130,206 104,204 118,194 130,194 136,186 144,180 144,168"/>
+          <!-- Jagged twin side wing blades -->
+          <polygon points="-1,54 -17,68 -9,82 -18,95 -9,108 -17,122 -1,136 5,120 -2,108 4,95 -2,82 5,70"/>
+          <polygon points="141,54 157,68 149,82 158,95 149,108 157,122 141,136 135,120 142,108 136,95 142,82 135,70"/>
+          <!-- Bottom pointed keystone apron -->
+          <polygon points="34,190 54,205 70,213 86,205 106,190 94,185 46,185"/>
+          <!-- Monumental Gothic spire cathedral crown -->
+          <polygon points="20,-1 38,-18 52,-8 62,-20 70,-26 78,-20 88,-8 102,-18 120,-1 104,6 36,6"/>
         </g>
-        <!-- Glowing jeweled cabochons at corners, crest, side clasps, & bottom apron -->
-        <circle cx="-1" cy="-1" r="6" fill="url(#brqgem-${faction})" stroke="#240e04" stroke-width="2"/>
-        <circle cx="141" cy="-1" r="6" fill="url(#brqgem-${faction})" stroke="#240e04" stroke-width="2"/>
-        <circle cx="70" cy="-12" r="6.5" fill="url(#brqgem-${faction})" stroke="#240e04" stroke-width="2"/>
-        <circle cx="-6" cy="95" r="4.5" fill="url(#brqgem-${faction})" stroke="#240e04" stroke-width="1.8"/>
-        <circle cx="146" cy="95" r="4.5" fill="url(#brqgem-${faction})" stroke="#240e04" stroke-width="1.8"/>
-        <circle cx="70" cy="198" r="4.5" fill="url(#brqgem-${faction})" stroke="#240e04" stroke-width="1.8"/>
-        <!-- Highlight glints on jewels -->
-        <circle cx="68" cy="-14" r="1.8" fill="#ffffff"/>
-        <circle cx="-3" cy="-3" r="1.5" fill="#ffffff"/>
-        <circle cx="139" cy="-3" r="1.5" fill="#ffffff"/>
+        <!-- Faceted octagonal cut jewels (crisp light/dark triangles — zero circles!) -->
+        <g stroke="#1f0c04" stroke-width="1.8" stroke-linejoin="miter">
+          <!-- Top center crown diamond -->
+          <polygon points="70,-20 78,-11 70,-2 62,-11" fill="${gemMid}"/>
+          <polygon points="70,-20 78,-11 70,-11" fill="${gemHi}"/>
+          <polygon points="70,-2 62,-11 70,-11" fill="${gemLo}"/>
+          <!-- Corner TL diamond -->
+          <polygon points="-1,-9 7,-1 -1,7 -9,-1" fill="${gemMid}"/>
+          <polygon points="-1,-9 7,-1 -1,-1" fill="${gemHi}"/>
+          <!-- Corner TR diamond -->
+          <polygon points="141,-9 149,-1 141,7 133,-1" fill="${gemMid}"/>
+          <polygon points="141,-9 149,-1 141,-1" fill="${gemHi}"/>
+          <!-- Left side gem -->
+          <polygon points="-7,88 -2,95 -7,102 -12,95" fill="${gemMid}"/>
+          <polygon points="-7,88 -2,95 -7,95" fill="${gemHi}"/>
+          <!-- Right side gem -->
+          <polygon points="147,88 152,95 147,102 142,95" fill="${gemMid}"/>
+          <polygon points="147,88 152,95 147,95" fill="${gemHi}"/>
+          <!-- Bottom apron gem -->
+          <polygon points="70,191 76,198 70,205 64,198" fill="${gemMid}"/>
+          <polygon points="70,191 76,198 70,198" fill="${gemHi}"/>
+        </g>
       </svg>`;
   }
 
   function getSpellEffectIcon(effectType) {
-    if (effectType === 'buff_hp') return ICONS.shield;
-    if (effectType === 'buff_atk') return ICONS.sword;
-    if (effectType === 'heal_player') return ICONS.heart;
+    if (effectType === 'buff_hp' || effectType === 'shield_heal') return ICONS.shield;
+    if (effectType === 'buff_atk' || effectType === 'atk_and_face') return ICONS.sword;
+    if (effectType === 'heal_player' || effectType === 'cleanse_heal') return ICONS.heart;
+    if (effectType === 'grant_swift') return ICONS.wind;
+    if (effectType === 'tide_strike') return ICONS.wave;
+    if (effectType === 'burn_both') return ICONS.flame;
+    if (effectType === 'buff_both_or_heal') return ICONS.sparkle;
     return ICONS.bolt;
   }
 
@@ -599,19 +383,15 @@
     if (abilityKey === 'crush') return ICONS.bolt;
     if (abilityKey === 'armor') return ICONS.shield;
     if (abilityKey === 'mend') return ICONS.heart;
-    return ICONS.upArrow; // stoke / grow
+    if (abilityKey === 'swift') return ICONS.wind;
+    if (abilityKey === 'riptide') return ICONS.wave;
+    return ICONS.upArrow;
   }
 
   function createCardElement(options) {
     const {
-      cardId,
-      mode = 'hand',
-      previewLevel = 1,
-      unitState = null,
-      tagText = null,
-      tagKind = null,
-      disabled = false,
-      selected = false
+      cardId, mode = 'hand', previewLevel = 1, unitState = null,
+      tagText = null, tagKind = null, disabled = false, selected = false
     } = options;
 
     const def = global.DDData.getCardDef(cardId);
@@ -620,9 +400,7 @@
 
     const isUnit = def.type === 'unit';
     const faction = def.faction;
-    const level = isUnit
-      ? (unitState ? unitState.level : Math.max(1, Math.min(3, previewLevel)))
-      : 1;
+    const level = isUnit ? (unitState ? unitState.level : Math.max(1, Math.min(3, previewLevel))) : 1;
 
     el.className = [
       'dd-card',
@@ -643,12 +421,10 @@
       const atkBuffed = unitState && unitState.atk > stage.atk;
       const hpBuffed = unitState && unitState.maxHp > stage.hp;
       const hpDamaged = unitState && unitState.hp < unitState.maxHp;
-      const abilLabel = global.DDData.getUnitAbilityLabel(def.id, level);
-      const abilIcon = getAbilityIcon(def.ability);
-
-      const artContent = stage.art
-        ? `<img class="card-art-img" src="${stage.art}" alt="${stage.name}" draggable="false" />`
-        : (UNIT_SVG_ART[stage.svgArt] || '');
+      const hasTempSwift = unitState && unitState.tempSwift;
+      const abilLabel = hasTempSwift ? 'Swift!' : global.DDData.getUnitAbilityLabel(def.id, level);
+      const abilKey = hasTempSwift ? 'swift' : def.ability;
+      const abilIcon = getAbilityIcon(abilKey);
 
       el.innerHTML = `
         <div class="card-outer-bevel">
@@ -659,7 +435,7 @@
               <span class="card-level-pill">LV.${level}</span>
             </div>
             <div class="card-art-window">
-              ${artContent}
+              <img class="card-art-img" src="${stage.art}" alt="${stage.name}" draggable="false" />
               <div class="card-art-sheen"></div>
               <div class="card-origin-chip">${def.origin}</div>
               ${unitState ? `<div class="card-hp-chip ${hpDamaged ? 'is-dmg' : hpBuffed ? 'is-buff' : ''}">${hp}/${maxHp}</div>` : ''}
@@ -668,7 +444,7 @@
               <span class="card-name-text">${stage.name}</span>
             </div>
             <div class="ability-bar-row">
-              <span class="ability-chip ability-chip--${def.ability}">
+              <span class="ability-chip ability-chip--${abilKey}">
                 <span class="ability-icon">${abilIcon}</span>
                 <span>${abilLabel}</span>
               </span>
@@ -690,11 +466,7 @@
     } else {
       const artContent = SPELL_SVG_ART[def.svgArt] || '';
       const effectIcon = getSpellEffectIcon(def.effectType);
-      const targetTxt = def.target === 'ally_unit'
-        ? 'Your Unit'
-        : def.target === 'self_player'
-          ? 'Your Life'
-          : 'Enemy / Rival';
+      const targetTxt = def.target === 'ally_unit' ? 'Your Unit' : def.target === 'self_player' ? 'Your Life / Unit' : 'Enemy / Rival';
 
       el.innerHTML = `
         <div class="card-outer-bevel card-outer-bevel--spell">
@@ -737,9 +509,5 @@
     return el;
   }
 
-  global.DDArt = {
-    ICONS,
-    createCardElement,
-    createCardBack
-  };
+  global.DDArt = { ICONS, createCardElement, createCardBack };
 })(window);
