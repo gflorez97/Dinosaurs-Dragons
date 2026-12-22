@@ -53,11 +53,6 @@
       label: (v) => `Mend ${v}`,
       desc: (v) => `Survives round: heals your HP by +${v}.`
     },
-    stoke: {
-      key: 'stoke',
-      label: (v) => `Stoke +${v}`,
-      desc: (v) => `End of round in play: gains +${v} ATK.`
-    },
     grow: {
       key: 'grow',
       label: (v) => `Grow +${v}`,
@@ -110,7 +105,7 @@
       type: 'unit',
       origin: 'Lava Serpent',
       archetype: 'Scaling',
-      ability: 'stoke',
+      ability: 'grow',
       stages: [
         { level: 1, name: 'Ember Larva', atk: 0, hp: 6, abilityVal: 2, art: 'assets/dragons/lava_1.jpg' },
         { level: 2, name: 'Magma Coil', atk: 2, hp: 8, abilityVal: 3, art: 'assets/dragons/lava_2.jpg' },
@@ -301,7 +296,7 @@
   const DECKS = {
     dragons_aggro: {
       id: 'dragons_aggro', faction: 'dragons', name: 'Inferno Blitz', style: 'Aggro',
-      tagline: 'Scorch • Burn • Stoke',
+      tagline: 'Scorch • Burn • Grow',
       cards: [
         ...makeCopies('pyrelord', 6),
         ...makeCopies('magma_wyrm', 6),

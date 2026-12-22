@@ -124,6 +124,12 @@
   let mpOpponentProfile = null;
   let mpMyName = '';
   let battleLog = [];
+  const MATCH_HISTORY_KEY = 'dd_match_history_v1';
+  let matchRecorded = false;
+  let currentMatchId = '';
+  let terminalPacket = null;
+  let terminalAck = false;
+  let terminalRetryTimer = null;
 
   function resetBattleLog(startMsg, color) {
     battleLog = [];
@@ -170,6 +176,97 @@
   function isOnline() { return matchMode === 'online_host' || matchMode === 'online_guest'; }
   function isHost() { return matchMode === 'online_host'; }
   function isGuest() { return matchMode === 'online_guest'; }
+
+  function makeMatchId() {
+    return `m_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  function clearTerminalRetry() {
+    if (terminalRetryTimer) {
+      clearInterval(terminalRetryTimer);
+      terminalRetryTimer = null;
+    }
+  }
+
+  function beginMatchRecord() {
+    matchRecorded = false;
+    terminalAck = false;
+    terminalPacket = null;
+    currentMatchId = makeMatchId();
+    clearTerminalRetry();
+  }
+
+  function getMatchHistory() {
+    try {
+      const raw = global.localStorage ? global.localStorage.getItem(MATCH_HISTORY_KEY) : null;
+      const history = raw ? JSON.parse(raw) : [];
+      return Array.isArray(history) ? history : [];
+    } catch (_err) {
+      return [];
+    }
+  }
+
+  function recordMatch(outcome) {
+    if (matchRecorded || !state) return false;
+    matchRecorded = true;
+    const own = state.player;
+    const rival = state.ai;
+    const unitCounts = {};
+    (own.rawCards || []).forEach((cardId) => {
+      const def = Data.getCardDef(cardId);
+      if (def && def.type === 'unit') unitCounts[cardId] = (unitCounts[cardId] || 0) + 1;
+    });
+    const record = {
+      id: currentMatchId || makeMatchId(),
+      endedAt: new Date().toISOString(),
+      mode: isOnline() ? 'online' : 'ai',
+      outcome,
+      round: state.round,
+      playerName: own.ownerName || mpMyName || 'Player',
+      deckId: own.deckId,
+      deckName: own.deckName,
+      deckFaction: own.faction,
+      unitCounts,
+      opponentName: rival.ownerName || 'Rival',
+      opponentDeckId: rival.deckId,
+      opponentDeckName: rival.deckName,
+      opponentFaction: rival.faction,
+      stats: Object.assign({}, state.stats || { evolutions: 0, dmgDealt: 0 }),
+      finalHp: own.hp,
+      opponentFinalHp: rival.hp
+    };
+    try {
+      if (global.localStorage) {
+        const history = getMatchHistory();
+        history.unshift(record);
+        global.localStorage.setItem(MATCH_HISTORY_KEY, JSON.stringify(history));
+      }
+    } catch (_err) {
+      // Match completion should still succeed when browser storage is unavailable.
+    }
+    return true;
+  }
+
+  function sendTerminalPacket(outcome, subtitle, stats) {
+    if (!isHost()) return;
+    terminalAck = false;
+    terminalPacket = {
+      type: 'END',
+      matchId: currentMatchId,
+      outcome,
+      subtitle,
+      stats: Object.assign({}, stats || {})
+    };
+    MP.sendPacket(terminalPacket);
+    clearTerminalRetry();
+    terminalRetryTimer = setInterval(() => {
+      if (terminalAck || !terminalPacket) {
+        clearTerminalRetry();
+        return;
+      }
+      MP.sendPacket(terminalPacket);
+    }, 1000);
+  }
 
   function wait(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
   function shuffle(list) {
@@ -322,6 +419,7 @@
   }
 
   function startMatch(playerDeckId) {
+    beginMatchRecord();
     if (isOnline()) MP.leave();
     matchMode = 'ai';
     localRematchReady = false; remoteRematchReady = false;
@@ -355,6 +453,7 @@
   }
 
   function startOnlineHostMatch(info, swapFirst) {
+    beginMatchRecord();
     matchMode = 'online_host';
     localRematchReady = false; remoteRematchReady = false;
     guestSeq = 0;
@@ -389,6 +488,7 @@
   }
 
   function startOnlineGuestShell(info) {
+    beginMatchRecord();
     matchMode = 'online_guest';
     localRematchReady = false; remoteRematchReady = false;
     mpMyName = info.me.name; mpOpponentProfile = info.opponent;
@@ -417,6 +517,7 @@
         deckId: chosenDeckId, deckName: state.ai.deckName, deckStyle: state.ai.deckStyle,
         faction: state.ai.faction, ownerName: state.ai.ownerName,
         hp: state.ai.hp, maxHp: state.ai.maxHp,
+        rawCards: (state.ai.rawCards || []).slice(),
         deckCount: state.ai.deck.length, deck: Array(state.ai.deck.length).fill(null),
         hand: state.ai.hand.slice(), unit: state.ai.unit ? Object.assign({}, state.ai.unit) : null
       },
@@ -424,6 +525,7 @@
         deckId: 'online_opp', deckName: state.player.deckName, deckStyle: state.player.deckStyle,
         faction: state.player.faction, ownerName: state.player.ownerName,
         hp: state.player.hp, maxHp: state.player.maxHp,
+        rawCards: (state.player.rawCards || []).slice(),
         deckCount: state.player.deck.length, deck: Array(state.player.deck.length).fill(null),
         hand: Array(state.player.hand.length).fill(null), unit: state.player.unit ? Object.assign({}, state.player.unit) : null
       },
@@ -517,7 +619,6 @@
          .replace(/\bYou dealt\b/g, '@@OPP@@ dealt')
          .replace(/\bYour unit\b/g, '@@OPP@@ unit')
          .replace(/\bYour Mend\b/g, '@@OPP@@ Mend')
-         .replace(/\bYour Stoke\b/g, '@@OPP@@ Stoke')
          .replace(/\bYour Grow\b/g, '@@OPP@@ Grow')
          .replace(/\bRival dealt\b/g, 'You dealt')
          .replace(/\bRival played\b/g, 'You played')
@@ -528,7 +629,6 @@
          .replace(/\bRival unit\b/g, 'Your unit')
          .replace(/\bRival fell\b/g, 'You fell')
          .replace(/\bRival Mend\b/g, 'Your Mend')
-         .replace(/\bRival Stoke\b/g, 'Your Stoke')
          .replace(/\bRival Grow\b/g, 'Your Grow')
          .replace(/\bRival Riptide\b/g, 'Your Riptide')
          .replace(/\bRival FIRST STRIKE hit you\b/g, 'Your FIRST STRIKE hit rival')
@@ -1325,10 +1425,10 @@
       if (def.ability === 'mend') {
         const g = Math.min(fighter.maxHp - fighter.hp, st.abilityVal);
         if (g > 0) { fighter.hp += g; spawnFloatNumber(side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge, `MEND +${g}`, 'heal', 8); logAction(`${side === 'player' ? 'Your' : 'Rival'} Mend healed +${g} HP`, 'green'); triggered = true; }
-      } else if (def.ability === 'grow' || def.ability === 'stoke') {
+      } else if (def.ability === 'grow') {
         fighter.unit.atk += st.abilityVal;
         spawnFloatNumber(getSlotEl(side === 'player' ? 'player' : 'rival'), `+${st.abilityVal} ATK`, 'buff', -22);
-        logAction(`${side === 'player' ? 'Your' : 'Rival'} ${def.ability === 'stoke' ? 'Stoke' : 'Grow'} gave +${st.abilityVal} ATK`, 'gold');
+        logAction(`${side === 'player' ? 'Your' : 'Rival'} Grow gave +${st.abilityVal} ATK`, 'gold');
         renderLane(side === 'player' ? 'player' : 'rival'); triggered = true;
       }
     }
@@ -1341,7 +1441,7 @@
     if (isHost()) {
       const gOut = out === 'win' ? 'lose' : out === 'lose' ? 'win' : 'draw';
       sendGuestStateNow();
-      MP.sendPacket({ type: 'END', outcome: gOut, subtitle: `Round ${Data.MAX_ROUNDS} Complete! Final HP: ${state.ai.hp} vs ${state.player.hp}`, stats: state.rivalStats });
+      sendTerminalPacket(gOut, `Round ${Data.MAX_ROUNDS} Complete! Final HP: ${state.ai.hp} vs ${state.player.hp}`, state.rivalStats);
     }
     showEndScreen(out, sub);
   }
@@ -1354,13 +1454,14 @@
       const gOut = out === 'win' ? 'lose' : out === 'lose' ? 'win' : 'draw';
       const gSub = gOut === 'win' ? 'Knockout victory!' : gOut === 'lose' ? 'Your life dropped to zero.' : 'Double knockout!';
       sendGuestStateNow();
-      MP.sendPacket({ type: 'END', outcome: gOut, subtitle: gSub, stats: state.rivalStats });
+      sendTerminalPacket(gOut, gSub, state.rivalStats);
     }
     showEndScreen(out, sub);
     return true;
   }
   function showEndScreen(outcome, subtitle, overrideStats) {
     if (state) state.phase = 'game_over';
+    recordMatch(outcome);
     renderHud(); renderSelectionBar();
     const isWin = outcome === 'win'; const isDraw = outcome === 'draw';
     const plFac = state ? state.player.faction : chosenFaction;
@@ -1408,7 +1509,7 @@
           <div class="abil-gloss-row"><span class="ability-chip ability-chip--crush"><span class="ability-icon">${Art.ICONS.bolt}</span>Crush</span><span>Clashing into a unit deals bonus damage to rival HP.</span></div>
           <div class="abil-gloss-row"><span class="ability-chip ability-chip--armor"><span class="ability-icon">${Art.ICONS.shield}</span>Armor</span><span>Reduces hit damage from combat &amp; spells (min 1).</span></div>
           <div class="abil-gloss-row"><span class="ability-chip ability-chip--mend"><span class="ability-icon">${Art.ICONS.heart}</span>Mend</span><span>Heals player HP after surviving each round.</span></div>
-          <div class="abil-gloss-row"><span class="ability-chip ability-chip--stoke"><span class="ability-icon">${Art.ICONS.upArrow}</span>Stoke / Grow</span><span>Starts low ATK, gains Attack every round in play.</span></div>
+          <div class="abil-gloss-row"><span class="ability-chip ability-chip--grow"><span class="ability-icon">${Art.ICONS.upArrow}</span>Grow</span><span>Starts low ATK, gains Attack every round in play.</span></div>
         </div>
       </div>
     `;
@@ -1512,9 +1613,9 @@
       },
       onPacket: (pkt) => handleOnlinePacket(pkt),
       onDisconnect: (reason) => {
+        showEndScreen('win', `${reason} Match ended.`);
         matchMode = 'ai';
         localRematchReady = false; remoteRematchReady = false;
-        showEndScreen('win', `${reason} Match ended.`);
         dom.btnRematch.textContent = 'PLAY VS AI';
         dom.btnRematch.disabled = false;
       }
@@ -1525,6 +1626,7 @@
     if (pkt.type === 'ACTION' && isHost()) {
       runRemoteGuestAction(pkt.action, pkt.handIdx);
     } else if (pkt.type === 'REMATCH_START' && isGuest()) {
+      beginMatchRecord();
       localRematchReady = false; remoteRematchReady = false;
       dom.endOverlay.classList.add('hidden');
       dom.btnRematch.textContent = 'REMATCH'; dom.btnRematch.disabled = false;
@@ -1545,7 +1647,13 @@
     } else if (pkt.type === 'FX' && isGuest()) {
       handleRemoteFx(pkt.fx);
     } else if (pkt.type === 'END' && isGuest()) {
+      MP.sendPacket({ type: 'END_ACK', matchId: pkt.matchId });
       showEndScreen(pkt.outcome, pkt.subtitle, pkt.stats);
+    } else if (pkt.type === 'END_ACK' && isHost()) {
+      if (!pkt.matchId || pkt.matchId === currentMatchId) {
+        terminalAck = true;
+        clearTerminalRetry();
+      }
     } else if (pkt.type === 'REMATCH_REQ') {
       remoteRematchReady = true;
       if (localRematchReady && isHost()) {
@@ -1665,6 +1773,18 @@
       setMpStatus(`Invite link copied for room ${code}!`, 'ready', true, false);
     });
   }
+
+  global.DDMatchHistory = {
+    getAll: getMatchHistory,
+    clear: () => {
+      try {
+        if (global.localStorage) global.localStorage.removeItem(MATCH_HISTORY_KEY);
+        return true;
+      } catch (_err) {
+        return false;
+      }
+    }
+  };
 
   initStaticIcons(); bindEvents();
 })(window);

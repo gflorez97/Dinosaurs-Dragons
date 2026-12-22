@@ -211,7 +211,7 @@
     if (ai && ai.hp > 0) {
       const aiDef = Data.getCardDef(ai.lineId);
       const aiSt = Data.getUnitStage(ai.lineId, ai.level);
-      const growVal = aiDef && (aiDef.ability === 'grow' || aiDef.ability === 'stoke') ? aiSt.abilityVal * Math.min(3, roundsLeft - 1) * 2.2 : 0;
+      const growVal = aiDef && aiDef.ability === 'grow' ? aiSt.abilityVal * Math.min(3, roundsLeft - 1) * 2.2 : 0;
       const mendVal = aiDef && aiDef.ability === 'mend' ? aiSt.abilityVal * 4.5 : 0;
       const swiftBonus = hasSwift(Data, ai) ? 5 : 0;
       score += ai.atk * 3.6 + ai.hp * 3.2 + ai.level * 5.0 + growVal + mendVal + swiftBonus;
@@ -223,7 +223,7 @@
     if (pl && pl.hp > 0) {
       const plDef = Data.getCardDef(pl.lineId);
       const plSt = Data.getUnitStage(pl.lineId, pl.level);
-      const threat = plDef && (plDef.ability === 'grow' || plDef.ability === 'stoke') ? plSt.abilityVal * 3.5 : 0;
+      const threat = plDef && plDef.ability === 'grow' ? plSt.abilityVal * 3.5 : 0;
       score -= (pl.atk * 3.8 + pl.hp * 3.0 + pl.level * 4.5 + threat);
     } else {
       score += 24;

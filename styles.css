@@ -1908,7 +1908,7 @@ html, body {
 .ability-chip--crush { background: #ff5436; color: #fff; }
 .ability-chip--armor { background: #d0ebff; color: #103c66; }
 .ability-chip--mend { background: #b2f2bb; color: #0a4d1e; }
-.ability-chip--grow, .ability-chip--stoke { background: #ffe866; color: var(--ink); }
+.ability-chip--grow { background: #ffe866; color: var(--ink); }
 .ability-chip--swift { background: #63e6be; color: #063d2d; }
 .ability-chip--riptide { background: #ff8787; color: #4a0810; }
 .dd-card--board .ability-chip { font-size: 0.55rem; padding: 1.5px 6px; gap: 2.5px; }
