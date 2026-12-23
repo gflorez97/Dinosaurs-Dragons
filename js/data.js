@@ -122,7 +122,7 @@
       stages: [
         { level: 1, name: 'Coral Ryu', atk: 2, hp: 6, abilityVal: 1, art: 'assets/dragons/ryujin_1.jpg' },
         { level: 2, name: 'Crimson Ryu', atk: 4, hp: 7, abilityVal: 1, art: 'assets/dragons/japanese_2.jpg' },
-        { level: 3, name: 'Emperor Ryujin', atk: 6, hp: 9, abilityVal: 2, art: 'assets/dragons/ryujin_3.jpg' }
+        { level: 3, name: 'Emperor Ryujin', atk: 6, hp: 8, abilityVal: 2, art: 'assets/dragons/ryujin_3.jpg' }
       ]
     },
 
@@ -310,8 +310,8 @@
       id: 'dragons_defense', faction: 'dragons', name: 'Imperial Citadel', style: 'Defense',
       tagline: 'Mend HP • Shield • Outlast',
       cards: [
-        ...makeCopies('imperial_lung', 6),
-        ...makeCopies('pyrelord', 6),
+        ...makeCopies('imperial_lung', 5),
+        ...makeCopies('pyrelord', 7),
         ...makeCopies('phoenix_tonic', 2),
         ...makeCopies('searing_roar', 2),
         ...makeCopies('ember_aegis', 2),
@@ -347,12 +347,11 @@
       id: 'dinos_defense', faction: 'dinos', name: 'Iron Bastion', style: 'Defense',
       tagline: 'Armor • Grow • Heal',
       cards: [
-        ...makeCopies('horned_bastion', 6),
-        ...makeCopies('thorn_ankylo', 6),
-        ...makeCopies('amber_nectar', 2),
-        ...makeCopies('tangle_vines', 2),
-        ...makeCopies('stone_shell', 2),
-        ...makeCopies('primeval_bark', 2)
+        ...makeCopies('horned_bastion', 7),
+        ...makeCopies('thorn_ankylo', 5),
+        ...makeCopies('amber_nectar', 1),
+        ...makeCopies('tangle_vines', 4),
+        ...makeCopies('stone_shell', 3)
       ]
     },
     dinos_speed: {
@@ -360,7 +359,8 @@
       tagline: 'Swift First Strike • Tempo',
       cards: [
         ...makeCopies('gale_raptor', 6),
-        ...makeCopies('apex_rex', 6),
+        ...makeCopies('apex_rex', 4),
+        ...makeCopies('thorn_ankylo', 2),
         ...makeCopies('ambush_dash', 2),
         ...makeCopies('razor_wind', 2),
         ...makeCopies('tailwind', 2),

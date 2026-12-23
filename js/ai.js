@@ -249,5 +249,5 @@
     return bestIndex >= 0 ? bestIndex : 0;
   }
 
-  global.DDAI = { chooseCardIndex };
+  global.DDAI = { chooseCardIndex, simulatePlay, evaluateOutcome };
 })(window);

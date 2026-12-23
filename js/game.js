@@ -117,6 +117,8 @@
   let matchMode = 'ai'; // 'ai' | 'online_host' | 'online_guest'
   let guestSyncQueued = false;
   let guestSeq = 0;
+  let guestStateSeq = 0;
+  const processedGuestActionIds = new Set();
   let localRematchReady = false;
   let remoteRematchReady = false;
   let mpLastJoinCode = '';
@@ -193,6 +195,9 @@
     terminalAck = false;
     terminalPacket = null;
     currentMatchId = makeMatchId();
+    guestStateSeq = 0;
+    guestSeq = 0;
+    processedGuestActionIds.clear();
     clearTerminalRetry();
   }
 
@@ -499,6 +504,7 @@
     dom.multiplayerOverlay.classList.add('hidden');
     dom.collectionOverlay.classList.add('hidden');
     dom.btnRematch.textContent = 'REMATCH'; dom.btnRematch.disabled = false;
+    MP.sendReliable({ type: 'STATE_REQ' });
     resetBattleLog(`Online duel vs ${info.opponent.name} (${info.opponent.deckName})!`, 'gold');
     showCallout('MATCH FOUND!', info.me.faction === 'dinos' ? 'green' : 'red');
     Audio.SFX.draw();
@@ -536,7 +542,7 @@
   function sendGuestStateNow() {
     if (!isHost() || !state) return;
     guestSeq += 1;
-    MP.sendPacket({ type: 'STATE', seq: guestSeq, view: buildGuestView() });
+    MP.sendReliable({ type: 'STATE', seq: guestSeq, view: buildGuestView() });
   }
 
   function scheduleGuestSync() {
@@ -669,19 +675,34 @@
     if (!def) return { previewLevel: 1, tagText: null, tagKind: null, playable: false };
     if (def.type === 'spell') {
       const playable = isCardPlayable(fighter, cardId);
-      return { previewLevel: 1, tagText: playable ? null : 'Need Unit', tagKind: playable ? null : 'blocked', playable };
+      if (!playable) return { previewLevel: 1, tagText: 'Need Unit', tagKind: 'blocked', playable };
+      let tagText = def.shortEffect || def.name;
+      if (def.effectType === 'heal_player') tagText = `+${def.value} LIFE`;
+      else if (def.effectType === 'buff_hp') tagText = `+${def.value} HP`;
+      else if (def.effectType === 'buff_atk') tagText = `+${def.value} ATK`;
+      else if (def.effectType === 'atk_and_face') tagText = `+${def.value} ATK • ${def.faceValue} FACE`;
+      else if (def.effectType === 'grant_swift') tagText = `+${def.value} ATK • SWIFT`;
+      else if (def.effectType === 'shield_heal') tagText = `+${def.value} HP • +${def.lifeValue} LIFE`;
+      else if (def.effectType === 'cleanse_heal') tagText = `+${def.value} HP • CLEANSE`;
+      else if (def.effectType === 'buff_both_or_heal') tagText = fighter.unit ? `+${def.atkValue}/+${def.hpValue}` : `+${def.lifeValue} LIFE`;
+      else if (def.effectType === 'dmg_and_buff') tagText = `${def.value} DMG • +${def.atkValue} ATK`;
+      return { previewLevel: 1, tagText, tagKind: def.target === 'enemy_or_player' ? 'replace' : 'evolve', playable };
     }
     const resolve = Data.getResolveBonus(fighter);
-    if (!fighter.unit) return { previewLevel: 1, tagText: resolve > 0 ? `Resolve +${resolve}/+${resolve}` : null, tagKind: resolve > 0 ? 'evolve' : null, playable: true };
+    if (!fighter.unit) {
+      const stage = Data.getUnitStage(def.id, 1);
+      return { previewLevel: 1, tagText: `Summon ${stage.atk + resolve}/${stage.hp + resolve}`, tagKind: resolve > 0 ? 'evolve' : 'evolve', playable: true };
+    }
     if (fighter.unit.lineId === def.id) {
       if (fighter.unit.level < 3) {
         const cur = Data.getUnitStage(def.id, fighter.unit.level);
         const nxt = Data.getUnitStage(def.id, fighter.unit.level + 1);
-        return { previewLevel: fighter.unit.level + 1, tagText: `Evolve +${nxt.atk - cur.atk}/+${nxt.hp - cur.hp + Data.EVO_HEAL}`, tagKind: 'evolve', playable: true };
+        return { previewLevel: fighter.unit.level + 1, tagText: `Lv.${fighter.unit.level + 1} ${nxt.atk}/${nxt.hp} • +${nxt.atk - cur.atk}/${nxt.hp - cur.hp + Data.EVO_HEAL}`, tagKind: 'evolve', playable: true };
       }
       return { previewLevel: 3, tagText: `Apex +${Data.OVERCHARGE_ATK}/+${Data.OVERCHARGE_HP}`, tagKind: 'apex', playable: true };
     }
-    return { previewLevel: 1, tagText: resolve > 0 ? `Swap (+${resolve}/+${resolve})` : `Swap Lv.${fighter.unit.level}`, tagKind: resolve > 0 ? 'evolve' : 'replace', playable: true };
+    const stage = Data.getUnitStage(def.id, 1);
+    return { previewLevel: 1, tagText: `Swap ${fighter.unit.atk}/${fighter.unit.hp} → ${stage.atk + resolve}/${stage.hp + resolve}`, tagKind: 'replace', playable: true };
   }
 
   function getSlotEl(side) { return side === 'player' ? dom.playerSlot : dom.rivalSlot; }
@@ -939,8 +960,60 @@
       else if (u.lineId === def.id && u.level < 3) dom.selectionText.textContent = `Evolve Lv.${u.level + 1}: ${Data.getUnitAbilityDesc(def.id, u.level + 1)}`;
       else if (u.lineId === def.id) dom.selectionText.textContent = `Apex Surge: +${Data.OVERCHARGE_ATK}/+${Data.OVERCHARGE_HP}`;
       else { dom.selectionText.classList.remove('is-action'); dom.selectionText.classList.add('is-warn'); dom.selectionText.textContent = `Swap Lv.${u.level} unit for ${Data.getUnitStage(def.id, 1).name}`; }
+      if (state.ai.unit) {
+        let previewAtk = 0;
+        let previewHp = 0;
+        if (!u) {
+          const stage = Data.getUnitStage(def.id, 1);
+          previewAtk = stage.atk + resolve; previewHp = stage.hp + resolve;
+        } else if (u.lineId === def.id && u.level < 3) {
+          const stage = Data.getUnitStage(def.id, u.level + 1);
+          previewAtk = u.atk + (stage.atk - Data.getUnitStage(def.id, u.level).atk);
+          previewHp = u.hp + (stage.hp - Data.getUnitStage(def.id, u.level).hp) + Data.EVO_HEAL;
+        } else if (u.lineId === def.id) {
+          previewAtk = u.atk + Data.OVERCHARGE_ATK; previewHp = u.hp + Data.OVERCHARGE_HP + Data.EVO_HEAL;
+        } else {
+          const stage = Data.getUnitStage(def.id, 1);
+          previewAtk = stage.atk + resolve; previewHp = stage.hp + resolve;
+        }
+        const rival = state.ai.unit;
+        const rivalDef = Data.getCardDef(rival.lineId);
+        const rivalStage = Data.getUnitStage(rival.lineId, rival.level);
+        const rivalArmor = rivalDef && rivalDef.ability === 'armor' ? rivalStage.abilityVal : 0;
+        const ourArmorDef = Data.getCardDef(def.id);
+        const ourArmor = ourArmorDef && ourArmorDef.ability === 'armor' ? Data.getUnitStage(def.id, u && u.lineId === def.id ? Math.min(3, u.level + 1) : 1).abilityVal : 0;
+        const rivalHit = rivalArmor > 0 ? Math.max(1, previewAtk - rivalArmor) : previewAtk;
+        const expectedRivalHit = ourArmor > 0 ? Math.max(1, rival.atk - ourArmor) : rival.atk;
+        const ourDef = Data.getCardDef(def.id);
+        const ourAbility = ourDef && ourDef.ability;
+        const rivalAbility = rivalDef && rivalDef.ability;
+        const flags = [];
+        if (ourAbility === 'swift') flags.push('YOU FIRST');
+        else if (rivalAbility === 'swift') flags.push('RIVAL FIRST');
+        if (ourAbility === 'riptide') flags.push('WEAKEN ENEMY');
+        if (rivalAbility === 'riptide') flags.push('RIVAL WEAKENS YOU');
+        if (ourAbility === 'crush') flags.push('CRUSH');
+        if (rivalAbility === 'crush') flags.push('RIVAL CRUSH');
+        const flagsText = flags.length ? ` • ${flags.join(' • ')}` : '';
+        dom.selectionText.textContent += ` • Clash preview: ${previewAtk}/${previewHp} vs ${rival.atk}/${rival.hp}; hit ${rivalHit}, take ${expectedRivalHit}${flagsText}`;
+      }
     } else {
-      dom.selectionText.textContent = `${def.name}: ${def.desc}`;
+      let preview = `${def.name}: ${def.desc}`;
+      if (state.ai.unit && (def.effectType === 'damage_enemy' || def.effectType === 'tide_strike' || def.effectType === 'burn_both' || def.effectType === 'dmg_and_buff')) {
+        const enemy = state.ai.unit;
+        const enemyDef = Data.getCardDef(enemy.lineId);
+        const enemyStage = Data.getUnitStage(enemy.lineId, enemy.level);
+        const armor = enemyDef && enemyDef.ability === 'armor' ? enemyStage.abilityVal : 0;
+        const dealt = armor > 0 ? Math.max(1, def.value - armor) : def.value;
+        const weaken = def.weaken ? ` • weaken -${def.weaken}` : '';
+        preview = `${def.name}: ${dealt} DMG to ${enemyDef.stages[enemy.level - 1].name}${weaken}`;
+      } else if (!state.ai.unit && def.target === 'enemy_or_player') {
+        preview = `${def.name}: deal ${def.faceValue || def.value} to rival`;
+      } else if (def.effectType === 'heal_player') {
+        const gain = Math.min(state.player.maxHp - state.player.hp, def.value);
+        preview = `${def.name}: restore ${gain} LIFE`;
+      }
+      dom.selectionText.textContent = preview;
     }
   }
 
@@ -992,7 +1065,7 @@
     if (!state || state.phase !== 'player_turn') return;
     if (isGuest()) {
       state.phase = 'animating'; renderHud(); renderHand(); renderSelectionBar();
-      MP.sendPacket({ type: 'ACTION', action: 'cycle_hand' });
+      MP.sendReliable({ type: 'ACTION', action: 'cycle_hand' });
       return;
     }
     state.phase = 'animating';
@@ -1009,7 +1082,7 @@
     if (isGuest()) {
       state.phase = 'animating'; state.selectedIdx = -1;
       renderHud(); renderHand(); renderSelectionBar();
-      MP.sendPacket({ type: 'ACTION', action: 'play_card', handIdx });
+      MP.sendReliable({ type: 'ACTION', action: 'play_card', handIdx });
       return;
     }
     state.phase = 'animating'; state.selectedIdx = -1;
@@ -1623,7 +1696,16 @@
   }
   function handleOnlinePacket(pkt) {
     if (!pkt || !pkt.type) return;
-    if (pkt.type === 'ACTION' && isHost()) {
+    if (pkt.type === 'STATE_REQ' && isHost()) {
+      sendGuestStateNow();
+    } else if (pkt.type === 'ACTION' && isHost()) {
+      const actionId = pkt.requestId || '';
+      if (actionId && processedGuestActionIds.has(actionId)) return;
+      if (actionId) processedGuestActionIds.add(actionId);
+      if (processedGuestActionIds.size > 64) {
+        const oldest = processedGuestActionIds.values().next().value;
+        if (oldest) processedGuestActionIds.delete(oldest);
+      }
       runRemoteGuestAction(pkt.action, pkt.handIdx);
     } else if (pkt.type === 'REMATCH_START' && isGuest()) {
       beginMatchRecord();
@@ -1635,6 +1717,8 @@
       showCallout(pkt.firstPlayer === 'you' ? 'REMATCH • YOU FIRST!' : `REMATCH • ${oppName.toUpperCase()} FIRST`, chosenFaction === 'dinos' ? 'green' : 'red');
       Audio.SFX.draw();
     } else if (pkt.type === 'STATE' && isGuest() && pkt.view) {
+      if (Number.isInteger(pkt.seq) && pkt.seq <= guestStateSeq) return;
+      if (Number.isInteger(pkt.seq)) guestStateSeq = pkt.seq;
       const firstInit = !state;
       if (pkt.seq === 1 && !dom.endOverlay.classList.contains('hidden')) {
         localRematchReady = false; remoteRematchReady = false;

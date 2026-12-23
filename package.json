@@ -1,0 +1,9 @@
+{
+  "name": "dinosaurs-dragons",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "check": "node --check js/data.js && node --check js/ai.js && node --check js/multiplayer.js && node --check js/game.js",
+    "balance": "node tools/balance-sim.js"
+  }
+}

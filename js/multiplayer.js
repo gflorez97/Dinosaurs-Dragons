@@ -40,6 +40,9 @@
   let presenceTimer = null;
   let roomTakenTimer = null;
   let manualClosing = false;
+  let reliableSeq = 0;
+  let reliableRetryTimer = null;
+  const pendingReliable = new Map();
 
   function genToken(len) {
     let out = '';
@@ -87,6 +90,7 @@
     if (inviteTimeout) { clearTimeout(inviteTimeout); inviteTimeout = null; }
     if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
     if (roomTakenTimer) { clearTimeout(roomTakenTimer); roomTakenTimer = null; }
+    if (reliableRetryTimer) { clearInterval(reliableRetryTimer); reliableRetryTimer = null; }
   }
 
   function safeUnsubscribe(topic) {
@@ -272,6 +276,7 @@
     peerProfile = null;
     mmLocked = false;
     declinedIds = new Set();
+    pendingReliable.clear();
     disconnectClientOnly();
   }
 
@@ -493,6 +498,17 @@
       if (topic !== expectTopic) return;
       lastPeerSeen = Date.now();
 
+      if (data.requestId && data.type !== 'ACK') {
+        const replyTopic = role === 'host' ? roomTopic(roomCode, 'to_guest') : roomTopic(roomCode, 'to_host');
+        publishJson(replyTopic, { type: 'ACK', ackId: data.requestId, from: myId });
+      }
+
+      if (data.type === 'ACK') {
+        if (data.ackId) pendingReliable.delete(data.ackId);
+        if (typeof activeHandlers.onAck === 'function') activeHandlers.onAck(data.ackId);
+        return;
+      }
+
       if (data.type === 'PING') {
         const replyTopic = role === 'host' ? roomTopic(roomCode, 'to_guest') : roomTopic(roomCode, 'to_host');
         publishJson(replyTopic, { type: 'PONG', from: myId, ts: data.ts });
@@ -633,6 +649,38 @@
     return publishJson(target, Object.assign({}, payload, { from: myId }));
   }
 
+  function sendReliable(payload) {
+    if (sessionMode !== 'in_match' || !roomCode || !role) return false;
+    reliableSeq += 1;
+    const requestId = `r${reliableSeq}_${Date.now().toString(36)}`;
+    const packet = Object.assign({}, payload, { requestId });
+    pendingReliable.set(requestId, { packet, attempts: 0, createdAt: Date.now() });
+
+    const target = role === 'host' ? roomTopic(roomCode, 'to_guest') : roomTopic(roomCode, 'to_host');
+    publishJson(target, Object.assign({}, packet, { from: myId }));
+
+    if (!reliableRetryTimer) {
+      reliableRetryTimer = setInterval(() => {
+        if (sessionMode !== 'in_match' || pendingReliable.size === 0) {
+          if (reliableRetryTimer) clearInterval(reliableRetryTimer);
+          reliableRetryTimer = null;
+          return;
+        }
+        const now = Date.now();
+        pendingReliable.forEach((entry, id) => {
+          if (now - entry.createdAt > 12000) {
+            pendingReliable.delete(id);
+            return;
+          }
+          entry.attempts += 1;
+          const retryTarget = role === 'host' ? roomTopic(roomCode, 'to_guest') : roomTopic(roomCode, 'to_host');
+          publishJson(retryTarget, Object.assign({}, entry.packet, { from: myId }));
+        });
+      }, 700);
+    }
+    return requestId;
+  }
+
   function setHandlers(handlers) {
     activeHandlers = Object.assign({}, activeHandlers, handlers || {});
   }
@@ -658,6 +706,7 @@
     joinRoom,
     findRandomMatch,
     sendPacket,
+    sendReliable,
     setHandlers,
     leave: () => resetSession(true),
     isActive,
