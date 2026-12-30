@@ -35,12 +35,24 @@
     return out;
   }
 
-  // Swap this return value later when real inventory/progression is introduced.
-  function getOwnedCount(_cardId) {
+  function getOwnedCount(cardId) {
+    if (global.DDProgression && typeof global.DDProgression.getOwnedCount === 'function') {
+      return global.DDProgression.getOwnedCount(cardId);
+    }
     return Infinity;
   }
 
   function isUnlimited() {
+    if (global.DDProgression && typeof global.DDProgression.isSandboxMode === 'function') {
+      return global.DDProgression.isSandboxMode();
+    }
+    return true;
+  }
+
+  function isFoilUnlocked(cardId) {
+    if (global.DDProgression && typeof global.DDProgression.isFoilUnlocked === 'function') {
+      return global.DDProgression.isFoilUnlocked(cardId);
+    }
     return true;
   }
 
@@ -240,6 +252,7 @@
     sanitizeFoils,
     getOwnedCount,
     isUnlimited,
+    isFoilUnlocked,
     validateDeckPayload,
     getCustomDecks,
     getCustomDeck,

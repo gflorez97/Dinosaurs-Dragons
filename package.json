@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "check": "node --check js/data.js && node --check js/collection.js && node --check js/multiplayer.js && node --check js/audio.js && node --check js/prefs.js && node --check js/art.js && node --check js/zoom.js && node --check js/collection-ui.js && node --check js/ai.js && node --check js/game.js && node --check sw.js && node --check tools/balance-sim.js",
+    "check": "node --check js/data.js && node --check js/progression.js && node --check js/collection.js && node --check js/multiplayer.js && node --check js/audio.js && node --check js/prefs.js && node --check js/art.js && node --check js/zoom.js && node --check js/profile-ui.js && node --check js/collection-ui.js && node --check js/ai.js && node --check js/game.js && node --check sw.js && node --check tools/balance-sim.js",
     "balance": "node tools/balance-sim.js"
   }
 }

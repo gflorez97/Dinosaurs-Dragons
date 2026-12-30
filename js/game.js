@@ -10,6 +10,8 @@
   const Audio = global.DDAudio;
   const Prefs = global.DDPrefs;
   const Zoom = global.DDZoom;
+  const Prog = global.DDProgression;
+  const ProfUI = global.DDProfileUI;
   const AI = global.DDAI;
 
   const dom = {
@@ -112,8 +114,31 @@
     endTitle: document.getElementById('endTitle'),
     endSubtitle: document.getElementById('endSubtitle'),
     endStats: document.getElementById('endStats'),
+    endRewards: document.getElementById('endRewards'),
     btnRematch: document.getElementById('btnRematch'),
     btnSwitchSide: document.getElementById('btnSwitchSide'),
+    btnProfileBar: document.getElementById('btnProfileBar'),
+    profBarAvatar: document.getElementById('profBarAvatar'),
+    profBarName: document.getElementById('profBarName'),
+    profBarTitle: document.getElementById('profBarTitle'),
+    profBarAmber: document.getElementById('profBarAmber'),
+    profBarShards: document.getElementById('profBarShards'),
+    profQuestDot: document.getElementById('profQuestDot'),
+    subCollectionBtn: document.getElementById('subCollectionBtn'),
+    profileOverlay: document.getElementById('profileOverlay'),
+    btnCloseProfile: document.getElementById('btnCloseProfile'),
+    profLevelBadge: document.getElementById('profLevelBadge'),
+    profAmberNum: document.getElementById('profAmberNum'),
+    profShardsNum: document.getElementById('profShardsNum'),
+    tabProfHome: document.getElementById('tabProfHome'),
+    tabProfPacks: document.getElementById('tabProfPacks'),
+    tabProfQuests: document.getElementById('tabProfQuests'),
+    tabProfBadges: document.getElementById('tabProfBadges'),
+    profHomeBody: document.getElementById('profHomeBody'),
+    profPacksBody: document.getElementById('profPacksBody'),
+    profQuestsBody: document.getElementById('profQuestsBody'),
+    profBadgesBody: document.getElementById('profBadgesBody'),
+    aiDiffRow: document.getElementById('aiDiffRow'),
     deckOverlay: document.getElementById('deckOverlay'),
     deckModalTitle: document.getElementById('deckModalTitle'),
     deckModalSub: document.getElementById('deckModalSub'),
@@ -229,6 +254,32 @@
     if (dom.prefSound) dom.prefSound.checked = !p.muted;
     if (dom.prefReducedMotion) dom.prefReducedMotion.checked = Boolean(p.reducedMotion);
     if (dom.prefHaptics) dom.prefHaptics.checked = Boolean(p.haptics);
+    if (dom.aiDiffRow) {
+      dom.aiDiffRow.querySelectorAll('[data-diff]').forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.diff === p.aiDifficulty);
+      });
+    }
+  }
+  function updateProfileBar() {
+    if (!Prog) return;
+    const p = Prog.getProfile();
+    if (dom.profBarName) dom.profBarName.textContent = p.name;
+    if (dom.profBarTitle) dom.profBarTitle.textContent = `${p.title} • Lv.${p.level}`;
+    if (dom.profBarAmber) dom.profBarAmber.textContent = p.amber;
+    if (dom.profBarShards) dom.profBarShards.textContent = p.shards;
+    if (dom.profBarAvatar) {
+      dom.profBarAvatar.className = `profile-bar-avatar avatar-ring theme-${p.avatarFaction}`;
+      dom.profBarAvatar.innerHTML = p.avatarFaction === 'dragons' ? Art.ICONS.dragonCrest : Art.ICONS.dinoCrest;
+    }
+    if (dom.profQuestDot) {
+      dom.profQuestDot.classList.toggle('hidden', Prog.getUnclaimedQuestCount() === 0);
+    }
+    if (dom.subCollectionBtn) {
+      const cp = Prog.getCollectionProgress();
+      dom.subCollectionBtn.textContent = p.sandboxAll ? 'Sandbox (∞ All)' : `${cp.unlockedCount}/${cp.totalCards} Found`;
+    }
+    if (dom.mpNameInput && !dom.mpNameInput.value) dom.mpNameInput.value = p.name;
+    if (ProfUI && typeof ProfUI.updateWalletHeader === 'function') ProfUI.updateWalletHeader();
   }
   function openSettingsModal() {
     Audio.unlock(); Audio.SFX.select();
@@ -427,13 +478,35 @@
     dom.btnCloseDeck.innerHTML = Art.ICONS.close;
     dom.btnCloseMp.innerHTML = Art.ICONS.close;
     dom.btnCloseCol.innerHTML = Art.ICONS.close;
-    dom.mpNameInput.value = MP.getSavedName() || '';
+    if (dom.btnCloseProfile) dom.btnCloseProfile.innerHTML = Art.ICONS.close;
+    dom.mpNameInput.value = MP.getSavedName() || (Prog ? Prog.getProfile().name : '');
     dom.mpCodeInput.value = MP.genCode();
     syncSettingsUI();
     updateMuteIcon();
     updateFactionCounts();
     setFactionUI(chosenFaction);
     renderDeckPicker();
+    updateProfileBar();
+    if (ProfUI && dom.profileOverlay) {
+      ProfUI.init(
+        {
+          overlay: dom.profileOverlay,
+          btnClose: dom.btnCloseProfile,
+          amberNum: dom.profAmberNum,
+          shardsNum: dom.profShardsNum,
+          levelBadge: dom.profLevelBadge,
+          tabProfile: dom.tabProfHome,
+          tabPacks: dom.tabProfPacks,
+          tabQuests: dom.tabProfQuests,
+          tabBadges: dom.tabProfBadges,
+          profileBody: dom.profHomeBody,
+          packsBody: dom.profPacksBody,
+          questsBody: dom.profQuestsBody,
+          badgesBody: dom.profBadgesBody
+        },
+        { onProfileChanged: updateProfileBar }
+      );
+    }
     ColUI.init(
       {
         overlay: dom.collectionOverlay,
@@ -456,7 +529,8 @@
           updateFactionCounts();
           renderDeckPicker();
           updateMpProfileSummary();
-        }
+        },
+        onProfileChanged: updateProfileBar
       }
     );
     // Support ?room=CODE invite links automatically
@@ -1348,7 +1422,7 @@
     const myEpoch = matchEpoch;
     state.phase = 'ai_turn'; renderHud(); renderHand(); renderSelectionBar();
     await wait(600); if (myEpoch !== matchEpoch || !state) return;
-    const aiIdx = AI.chooseCardIndex(state); state.actedThisRound.ai = true;
+    const aiIdx = AI.chooseCardIndex(state, Prefs ? Prefs.get().aiDifficulty : 'normal'); state.actedThisRound.ai = true;
     if (aiIdx >= 0 && state.ai.hand[aiIdx]) {
       const cardId = state.ai.hand.splice(aiIdx, 1)[0];
       if (isCardPlayable(state.ai, cardId)) {
@@ -1893,10 +1967,66 @@
     showEndScreen(out, sub);
     return true;
   }
+  function renderEndRewards(rew) {
+    if (!dom.endRewards) return;
+    if (!rew) { dom.endRewards.classList.add('hidden'); dom.endRewards.innerHTML = ''; return; }
+    dom.endRewards.innerHTML = '';
+    const head = document.createElement('div');
+    head.className = 'end-reward-pills';
+    head.innerHTML = `
+      <span class="sum-pill sum-pill--custom">+${rew.amberEarned} ◆ Amber</span>
+      <span class="sum-pill">+${rew.xpEarned} XP</span>
+      ${rew.levelsGained > 0 ? `<span class="sum-pill end-lvlup-pill">★ LEVEL UP (+${rew.levelsGained * 50} ◆)</span>` : ''}
+    `;
+    dom.endRewards.appendChild(head);
+
+    if (rew.cardReward) {
+      const cr = rew.cardReward;
+      const def = Data.getCardDef(cr.cardId);
+      const wrap = document.createElement('div');
+      wrap.className = `end-card-drop pack-rarity--${cr.rarity}`;
+      wrap.appendChild(Art.createCardElement({ cardId: cr.cardId, mode: 'preview', previewLevel: 1, isFoil: cr.isFoil }));
+      const txt = document.createElement('div');
+      txt.className = 'end-drop-copy';
+      const title = def ? (def.type === 'unit' ? def.origin : def.name) : cr.cardId;
+      const status = cr.convertedShards > 0
+        ? `Duplicate → +${cr.convertedShards} ✧ Shards`
+        : cr.isNewFoil ? 'NEW ✦ FOIL UNLOCKED!' : cr.isNew ? 'NEW CARD ADDED!' : '+1 Copy Added to Collection';
+      txt.innerHTML = `<strong>Win Reward: ${title}</strong><span class="rarity-lbl rarity-lbl--${cr.rarity}">${cr.rarity}${cr.isFoil ? ' • ✦ FOIL' : ''}</span><small>${status}</small>`;
+      wrap.appendChild(txt);
+      dom.endRewards.appendChild(wrap);
+    }
+
+    const extras = [];
+    if (rew.questUpdates && rew.questUpdates.length) extras.push(`Quest ready: ${rew.questUpdates.map((q) => q.label).join(', ')}`);
+    if (rew.newAchievements && rew.newAchievements.length) extras.push(`Badge unlocked: ${rew.newAchievements.map((a) => `${a.name} (+${a.rewardAmber} ◆)`).join(', ')}`);
+    if (extras.length) {
+      const note = document.createElement('div');
+      note.className = 'end-extra-note';
+      note.textContent = extras.join(' • ');
+      dom.endRewards.appendChild(note);
+    }
+    dom.endRewards.classList.remove('hidden');
+  }
+
   function showEndScreen(outcome, subtitle, overrideStats) {
     stopTurnTimer();
     if (state) state.phase = 'game_over';
-    recordMatch(outcome);
+    const newlyRecorded = recordMatch(outcome);
+    let rewards = null;
+    if (newlyRecorded && Prog && state) {
+      rewards = Prog.recordMatchResult({
+        outcome,
+        mode: isOnline() ? 'online' : 'ai',
+        difficulty: Prefs ? Prefs.get().aiDifficulty : 'normal',
+        round: state.round,
+        faction: state.player.faction,
+        deckId: state.player.deckId,
+        evolutions: (overrideStats || state.stats || {}).evolutions || 0,
+        dmgDealt: (overrideStats || state.stats || {}).dmgDealt || 0
+      });
+      updateProfileBar();
+    }
     if (outcome === 'win') haptic([30, 40, 60]);
     renderHud(); renderSelectionBar();
     const isWin = outcome === 'win'; const isDraw = outcome === 'draw';
@@ -1908,6 +2038,7 @@
     dom.endTitle.textContent = isWin ? 'VICTORY!' : isDraw ? 'DRAW!' : 'DEFEAT';
     dom.endSubtitle.textContent = subtitle;
     dom.endStats.innerHTML = `<div class="stat-tile"><strong>${state ? state.round : 0}/${Data.MAX_ROUNDS}</strong><span>Rounds</span></div><div class="stat-tile"><strong>${st.evolutions}</strong><span>Evolutions</span></div><div class="stat-tile"><strong>${st.dmgDealt}</strong><span>Dmg Dealt</span></div>`;
+    renderEndRewards(rewards);
     dom.btnRematch.textContent = (isOnline() && remoteRematchReady) ? 'ACCEPT REMATCH!' : 'REMATCH';
     dom.btnRematch.disabled = false;
     if (endOverlayTimer) clearTimeout(endOverlayTimer);
@@ -2157,7 +2288,9 @@
     dom.endOverlay.classList.add('hidden');
     dom.multiplayerOverlay.classList.add('hidden');
     dom.collectionOverlay.classList.add('hidden');
+    if (dom.profileOverlay) dom.profileOverlay.classList.add('hidden');
     if (dom.settingsOverlay) dom.settingsOverlay.classList.add('hidden');
+    updateProfileBar();
     dom.titleOverlay.classList.remove('hidden');
   }
 
@@ -2173,6 +2306,7 @@
     dom.btnPlay.addEventListener('click', () => startMatch(chosenDeckId));
     dom.btnOnline.addEventListener('click', () => openMultiplayerModal('friend'));
     dom.btnCollection.addEventListener('click', () => { Audio.unlock(); Audio.SFX.select(); ColUI.open(chosenFaction, 'cards'); });
+    if (dom.btnProfileBar && ProfUI) dom.btnProfileBar.addEventListener('click', () => { Audio.unlock(); Audio.SFX.select(); ProfUI.open('profile'); });
     dom.btnRematch.addEventListener('click', () => {
       if (isOnline()) {
         localRematchReady = true;
@@ -2210,6 +2344,15 @@
       if (Prefs) Prefs.set({ haptics: dom.prefHaptics.checked });
       haptic(18);
     });
+    if (dom.aiDiffRow) {
+      dom.aiDiffRow.querySelectorAll('[data-diff]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          Audio.unlock(); Audio.SFX.select();
+          if (Prefs) Prefs.set({ aiDifficulty: btn.dataset.diff });
+          syncSettingsUI();
+        });
+      });
+    }
     if (dom.btnEmote) dom.btnEmote.addEventListener('click', () => {
       Audio.unlock(); Audio.SFX.select();
       if (dom.emotePopover) dom.emotePopover.classList.toggle('hidden');

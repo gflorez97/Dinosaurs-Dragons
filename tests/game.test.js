@@ -342,3 +342,74 @@ test('multiplayer ignores spoofed in-match packets from wrong peerId', () => {
   assert.match(mpSrc, /if \(peerId && senderId !== peerId\) return;/);
   assert.match(mpSrc, /safeUnsubscribe\(roomTopic\(code, 'presence'\)\);/);
 });
+
+test('progression awards Amber/XP/card on win, converts max dupes to Shards, and supports packs/crafting/quests', () => {
+  const store = {};
+  const mockLS = {
+    getItem: (k) => (k in store ? store[k] : null),
+    setItem: (k, v) => { store[k] = String(v); },
+    removeItem: (k) => { delete store[k]; }
+  };
+  const context = loadBrowserScript('js/data.js', { localStorage: mockLS });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js/progression.js'), 'utf8'), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js/collection.js'), 'utf8'), context);
+  const Data = context.DDData;
+  const Prog = context.DDProgression;
+  const Col = context.DDCollection;
+
+  // Every unit line and spell has a valid rarity entry
+  for (const id of Object.keys(Data.UNIT_LINES).concat(Object.keys(Data.SPELLS))) {
+    assert.ok(['common', 'rare', 'epic'].includes(Prog.getCardRarity(id)), `Missing rarity for ${id}`);
+  }
+
+  const start = Prog.getProfile();
+  assert.equal(start.level, 1);
+  assert.equal(start.amber, 120);
+  assert.equal(Col.getOwnedCount('apex_rex'), 4);
+  assert.equal(Col.isFoilUnlocked('apex_rex'), true);
+  assert.equal(Col.isFoilUnlocked('spike_stego'), false);
+
+  // Win grants Amber, XP, card reward, and unlocks First Blood achievement (+40 Amber & Duelist title)
+  const winRes = Prog.recordMatchResult({
+    outcome: 'win', mode: 'ai', difficulty: 'hard', round: 6, faction: 'dinos',
+    deckId: 'dinos_counter', evolutions: 2, dmgDealt: 20, rng: () => 0.99
+  });
+  assert.ok(winRes.amberEarned > 50);
+  assert.ok(winRes.cardReward && winRes.cardReward.cardId);
+  assert.ok(winRes.newAchievements.some((a) => a.id === 'first_win'));
+  assert.ok(Prog.getProfile().unlockedTitles.includes('Duelist'));
+
+  // Booster pack deducts Amber & returns 3 cards with last card guaranteed Rare+
+  const beforeAmber = Prog.getProfile().amber;
+  const packRes = Prog.openPack('dinos', () => 0.95);
+  assert.equal(packRes.ok, true);
+  assert.equal(packRes.drops.length, 3);
+  assert.ok(['rare', 'epic'].includes(packRes.drops[2].rarity));
+  assert.equal(Prog.getProfile().amber, beforeAmber - Prog.PACK_COSTS.dinos);
+
+  // Crafting consumes Shards & unlocks copy / Foil
+  Prog.getProfile().shards = 400;
+  const craftReg = Prog.craftCard('sky_ptero', false);
+  assert.equal(craftReg.ok, true);
+  assert.equal(Prog.getOwnedCount('sky_ptero'), 2);
+  const craftFoil = Prog.craftCard('sky_ptero', true);
+  assert.equal(craftFoil.ok, true);
+  assert.equal(Prog.isFoilUnlocked('sky_ptero'), true);
+
+  // Sandbox mode flips ownership to Infinity and restores real counts when disabled
+  Prog.setSandboxMode(true);
+  assert.equal(Col.getOwnedCount('sky_ptero'), Infinity);
+  assert.equal(Col.isFoilUnlocked('frost_wyrm'), true);
+  Prog.setSandboxMode(false);
+  assert.equal(Col.getOwnedCount('sky_ptero'), 2);
+
+  // Duplicate beyond max copies converts cleanly into Shards
+  Prog.getProfile().owned.pyrelord = 6;
+  const prevShards = Prog.getProfile().shards;
+  const dupeWin = Prog.recordMatchResult({
+    outcome: 'win', mode: 'ai', difficulty: 'normal', round: 5, faction: 'dragons',
+    deckId: 'dragons_aggro', evolutions: 1, dmgDealt: 10, rng: () => 0.99
+  });
+  assert.ok(dupeWin.cardReward);
+  assert.ok(Prog.getProfile().shards >= prevShards);
+});

@@ -16,7 +16,8 @@
     const defaults = {
       reducedMotion: detectSystemReducedMotion(),
       haptics: true,
-      muted: false
+      muted: false,
+      aiDifficulty: 'normal'
     };
     try {
       const raw = global.localStorage ? global.localStorage.getItem(STORAGE_KEY) : null;
@@ -25,7 +26,8 @@
       return {
         reducedMotion: typeof parsed.reducedMotion === 'boolean' ? parsed.reducedMotion : defaults.reducedMotion,
         haptics: typeof parsed.haptics === 'boolean' ? parsed.haptics : defaults.haptics,
-        muted: typeof parsed.muted === 'boolean' ? parsed.muted : defaults.muted
+        muted: typeof parsed.muted === 'boolean' ? parsed.muted : defaults.muted,
+        aiDifficulty: ['easy', 'normal', 'hard'].includes(parsed.aiDifficulty) ? parsed.aiDifficulty : 'normal'
       };
     } catch (_e) {
       return defaults;

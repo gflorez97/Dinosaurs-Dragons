@@ -3040,3 +3040,199 @@ body.reduced-motion .fx-god-rays,
 body.reduced-motion .fx-shockwave {
   display: none !important;
 }
+
+/* ================= Player Profile Bar, Progression, Packs, Quests & Rarity ================= */
+.profile-bar {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  margin-bottom: 9px;
+  border-radius: 12px;
+  border: 2.5px solid var(--ink);
+  background: linear-gradient(180deg, #fff8e3, #f0d797);
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+  box-shadow: 0 3px 0 rgba(38, 18, 8, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.72);
+}
+.profile-bar:active { transform: translateY(1px); box-shadow: 0 2px 0 rgba(38, 18, 8, 0.35); }
+.profile-bar-avatar {
+  width: 32px;
+  height: 32px;
+  border-width: 2px;
+  flex-shrink: 0;
+}
+.profile-bar-avatar .crest-img { width: 22px; height: 22px; }
+.profile-bar-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.08;
+}
+.profile-bar-info strong {
+  font-family: var(--font-arcade);
+  font-size: 0.76rem;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile-bar-info small {
+  font-size: 0.56rem;
+  font-weight: 800;
+  color: #6b411e;
+}
+.profile-bar-wallet {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.wallet-pill {
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1.5px solid var(--ink);
+  font-family: var(--font-arcade);
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.wallet-pill--amber { background: #ffe066; color: #5c2e04; }
+.wallet-pill--shards { background: #e5dbff; color: #3f1875; }
+.quest-alert-dot {
+  position: absolute;
+  top: -6px;
+  right: -5px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #e02424;
+  border: 2px solid var(--ink);
+  color: #fff;
+  font-family: var(--font-arcade);
+  font-size: 0.68rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
+}
+
+.modal-tabs--4 { grid-template-columns: repeat(4, 1fr); }
+.modal-tabs--4 .modal-tab { font-size: 0.6rem; padding: 6px 4px; }
+.prof-wallet-sub { color: #7a3b08; font-family: var(--font-arcade); }
+.prof-hero-card { gap: 8px; }
+.prof-hero-top { display: flex; align-items: center; gap: 10px; }
+.prof-avatar { width: 48px; height: 48px; }
+.prof-avatar .crest-img { width: 32px; height: 32px; }
+.prof-hero-meta { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.prof-name-input { padding: 5px 8px; font-size: 0.8rem; }
+.prof-title-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.prof-avatar-picks { display: flex; gap: 6px; }
+.prof-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.prof-stat-grid .stat-tile strong { font-size: 0.94rem; }
+
+/* Rarity borders & labels */
+.rarity-lbl {
+  font-family: var(--font-arcade);
+  font-size: 0.48rem;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.rarity-lbl--common { color: #5c636a; }
+.rarity-lbl--rare { color: #1971c2; }
+.rarity-lbl--epic { color: #862e9c; }
+.col-rarity--rare { border-color: #339af0; }
+.col-rarity--epic { border-color: #be4bdb; box-shadow: 0 0 0 1px rgba(174, 62, 201, 0.35); }
+.col-card-tile.is-unowned .dd-card { filter: grayscale(0.75) opacity(0.65); }
+.spell-craft-row { display: flex; gap: 4px; margin-top: 4px; flex-wrap: wrap; justify-content: center; }
+.spell-craft-row .mini-pill-btn { font-size: 0.52rem; padding: 3px 6px; }
+.mini-pill-btn:disabled, .foil-toggle-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Booster Packs & Reveal */
+.pack-shop-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pack-shop-info { display: grid; gap: 2px; min-width: 0; }
+.pack-shop-info strong { font-family: var(--font-display); font-size: 0.82rem; color: var(--ink); }
+.pack-shop-info span { font-size: 0.6rem; font-weight: 800; color: #5c3618; }
+.pack-card--dinos { border-left: 5px solid #1ca846; }
+.pack-card--dragons { border-left: 5px solid #d61c22; }
+.pack-card--dual { border-left: 5px solid #f59f00; background: linear-gradient(90deg, #e8ffe0, #fff8d6, #ffe3dc); }
+.pack-reveal-box { gap: 8px; text-align: center; }
+.pack-reveal-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  justify-items: center;
+}
+.pack-card-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px;
+  border-radius: 10px;
+  border: 2px solid #b58c4b;
+  background: #fffdf5;
+  cursor: pointer;
+}
+.pack-card-slot .dd-card-back { width: 62px; height: 92px; margin: 0; transform: none !important; }
+.pack-rarity--rare { border-color: #228be6; box-shadow: 0 0 8px rgba(34, 139, 230, 0.35); }
+.pack-rarity--epic { border-color: #ae3ec9; box-shadow: 0 0 10px rgba(174, 62, 201, 0.45); }
+.pack-drop-tag { font-family: var(--font-arcade); font-size: 0.52rem; font-weight: 700; color: #4f2a10; text-align: center; }
+
+/* Quests & Achievements */
+.quest-card { gap: 6px; }
+.quest-card.is-ready { border-color: #1ea846; background: #edffe6; }
+.quest-card.is-claimed { opacity: 0.7; }
+.quest-top, .quest-bottom { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.quest-top strong { font-size: 0.72rem; color: var(--ink); }
+.quest-bottom { font-size: 0.6rem; font-weight: 800; color: #5c3618; }
+.quest-done-lbl { color: #128035; font-family: var(--font-arcade); }
+.badge-card.is-locked { opacity: 0.62; }
+.badge-card.is-unlocked { border-color: #f09518; background: #fffbe0; }
+.badge-row { display: flex; align-items: center; gap: 8px; }
+.badge-icon { font-size: 1.3rem; flex-shrink: 0; }
+.badge-meta { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.badge-meta strong { font-size: 0.72rem; color: var(--ink); }
+.badge-meta span { font-size: 0.58rem; font-weight: 800; color: #5c3618; }
+
+/* End-Screen Rewards Box */
+.end-rewards {
+  margin-bottom: 12px;
+  padding: 8px 9px;
+  border-radius: 12px;
+  background: #fff9e8;
+  border: 2px solid #c9973e;
+  display: grid;
+  gap: 7px;
+  text-align: left;
+}
+.end-reward-pills { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; }
+.end-lvlup-pill { background: linear-gradient(180deg, #ffe85e, #ff9914); border-color: var(--ink); color: var(--ink); }
+.end-card-drop {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 2px solid #b58c4b;
+  background: #fffdf5;
+}
+.end-drop-copy { display: grid; gap: 1px; min-width: 0; }
+.end-drop-copy strong { font-family: var(--font-display); font-size: 0.74rem; color: var(--ink); }
+.end-drop-copy small { font-size: 0.6rem; font-weight: 800; color: #128035; }
+.end-extra-note { font-size: 0.6rem; font-weight: 800; color: #6b3b18; text-align: center; }
+.setting-row--stack { flex-direction: column; align-items: flex-start; gap: 6px; }
+.setting-row--stack .col-filter-row { width: 100%; }

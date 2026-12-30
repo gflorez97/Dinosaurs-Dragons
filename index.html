@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=18" />
+  <link rel="stylesheet" href="styles.css?v=19" />
 </head>
 <body>
   <!-- Vivid tabletop wood backdrop for desktop -->
@@ -163,6 +163,19 @@
           </h1>
           <p class="title-subtitle">Dinosaurs vs Dragons • Build • Duel Online</p>
 
+          <button class="profile-bar" id="btnProfileBar" type="button" aria-label="Open Player Profile, Packs and Quests">
+            <span class="profile-bar-avatar" id="profBarAvatar"></span>
+            <span class="profile-bar-info">
+              <strong id="profBarName">Duelist</strong>
+              <small id="profBarTitle">Hatchling • Lv.1</small>
+            </span>
+            <span class="profile-bar-wallet">
+              <span class="wallet-pill wallet-pill--amber"><span id="profBarAmber">120</span> ◆</span>
+              <span class="wallet-pill wallet-pill--shards"><span id="profBarShards">40</span> ✧</span>
+            </span>
+            <span class="quest-alert-dot hidden" id="profQuestDot" title="Quest ready to claim">!</span>
+          </button>
+
           <div class="faction-picker" role="radiogroup" aria-label="Choose your faction">
             <button class="faction-choice faction-choice--dinos is-picked" type="button" data-faction="dinos" aria-pressed="true">
               <div class="faction-choice-art" style="background-image: url('assets/dinos/trex_3.jpg')"></div>
@@ -197,7 +210,7 @@
               </button>
               <button class="arcade-btn arcade-btn--collection arcade-btn--rich" id="btnCollection" type="button">
                 <span class="btn-rich-icon" id="iconCollectionBtn" aria-hidden="true"></span>
-                <span class="btn-rich-copy"><strong>COLLECTION</strong><small>Cards &amp; Decks (∞)</small></span>
+                <span class="btn-rich-copy"><strong>COLLECTION</strong><small id="subCollectionBtn">Cards &amp; Decks</small></span>
               </button>
             </div>
           </div>
@@ -220,6 +233,7 @@
           <h2 class="end-title" id="endTitle">VICTORY!</h2>
           <p class="end-subtitle" id="endSubtitle">Your titan conquered the arena.</p>
           <div class="end-stats" id="endStats"></div>
+          <div class="end-rewards hidden" id="endRewards"></div>
           <div class="end-actions">
             <button class="arcade-btn arcade-btn--play" id="btnRematch" type="button">REMATCH</button>
             <button class="arcade-btn arcade-btn--secondary" id="btnSwitchSide" type="button">SWITCH FACTION</button>
@@ -326,7 +340,7 @@
           <header class="modal-header">
             <div>
               <h3 class="modal-title">Collection &amp; Decks</h3>
-              <p class="modal-sub">All cards unlocked • Unlimited copies (∞)</p>
+              <p class="modal-sub" id="colModalSub">Collect, craft &amp; build • All 8 starters free</p>
             </div>
             <button class="icon-btn icon-btn--close" id="btnCloseCol" type="button" aria-label="Close Collection"></button>
           </header>
@@ -356,6 +370,31 @@
             <button class="icon-btn icon-btn--close" id="btnCloseZoom" type="button" aria-label="Close Card Preview"></button>
           </header>
           <div class="modal-body" id="zoomBody"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ PLAYER PROFILE, PACKS, QUESTS & BADGES MODAL ============ -->
+    <div class="overlay overlay--modal hidden" id="profileOverlay" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+      <div class="wood-frame-panel modal-shell modal-shell--tall">
+        <div class="parchment-panel modal-parchment">
+          <header class="modal-header">
+            <div>
+              <h3 class="modal-title" id="profileModalTitle">Player Profile</h3>
+              <p class="modal-sub prof-wallet-sub"><span id="profLevelBadge">LV.1</span> • <span id="profAmberNum">120</span> ◆ Amber • <span id="profShardsNum">40</span> ✧ Shards</p>
+            </div>
+            <button class="icon-btn icon-btn--close" id="btnCloseProfile" type="button" aria-label="Close Profile"></button>
+          </header>
+          <div class="modal-tabs modal-tabs--4" role="tablist" aria-label="Profile tabs">
+            <button class="modal-tab is-active" id="tabProfHome" type="button" role="tab" aria-selected="true">PROFILE</button>
+            <button class="modal-tab" id="tabProfPacks" type="button" role="tab" aria-selected="false">PACKS</button>
+            <button class="modal-tab" id="tabProfQuests" type="button" role="tab" aria-selected="false">QUESTS</button>
+            <button class="modal-tab" id="tabProfBadges" type="button" role="tab" aria-selected="false">BADGES</button>
+          </div>
+          <div class="modal-body" id="profHomeBody"></div>
+          <div class="modal-body hidden" id="profPacksBody"></div>
+          <div class="modal-body hidden" id="profQuestsBody"></div>
+          <div class="modal-body hidden" id="profBadgesBody"></div>
         </div>
       </div>
     </div>
@@ -393,6 +432,17 @@
               </div>
               <input type="checkbox" id="prefHaptics" class="setting-toggle" />
             </label>
+            <div class="setting-row setting-row--stack">
+              <div>
+                <strong>AI Difficulty</strong>
+                <span>Hard AI plays sharper &amp; awards +30% Amber &amp; XP</span>
+              </div>
+              <div class="col-filter-row" id="aiDiffRow" role="radiogroup" aria-label="AI Difficulty">
+                <button type="button" class="col-chip" data-diff="easy">Easy</button>
+                <button type="button" class="col-chip" data-diff="normal">Normal</button>
+                <button type="button" class="col-chip" data-diff="hard">Hard</button>
+              </div>
+            </div>
             <div class="rules-card">
               <h4>Tip: Inspect Any Card</h4>
               <p><strong>Hold (long-press)</strong> or <strong>right-click</strong> any card in hand or on the board to zoom in and read its stats &amp; all evolution stages without playing it.</p>
@@ -407,16 +457,18 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
-  <script src="js/data.js?v=18"></script>
-  <script src="js/collection.js?v=18"></script>
-  <script src="js/multiplayer.js?v=18"></script>
-  <script src="js/audio.js?v=18"></script>
-  <script src="js/prefs.js?v=18"></script>
-  <script src="js/art.js?v=18"></script>
-  <script src="js/zoom.js?v=18"></script>
-  <script src="js/collection-ui.js?v=18"></script>
-  <script src="js/ai.js?v=18"></script>
-  <script src="js/game.js?v=18"></script>
+  <script src="js/data.js?v=19"></script>
+  <script src="js/progression.js?v=19"></script>
+  <script src="js/collection.js?v=19"></script>
+  <script src="js/multiplayer.js?v=19"></script>
+  <script src="js/audio.js?v=19"></script>
+  <script src="js/prefs.js?v=19"></script>
+  <script src="js/art.js?v=19"></script>
+  <script src="js/zoom.js?v=19"></script>
+  <script src="js/profile-ui.js?v=19"></script>
+  <script src="js/collection-ui.js?v=19"></script>
+  <script src="js/ai.js?v=19"></script>
+  <script src="js/game.js?v=19"></script>
   <script>
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
       window.addEventListener('load', () => {

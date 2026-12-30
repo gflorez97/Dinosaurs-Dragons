@@ -289,15 +289,17 @@
     return score;
   }
 
-  function chooseCardIndex(state) {
+  function chooseCardIndex(state, difficulty) {
     const hand = state.ai.hand;
     if (!hand.length) return -1;
+    const diff = difficulty || (global.DDPrefs && global.DDPrefs.get().aiDifficulty) || 'normal';
+    const noise = diff === 'easy' ? 14 : diff === 'hard' ? 0.5 : 2.5;
     let bestIndex = -1;
     let bestScore = -Infinity;
     hand.forEach((cardId, idx) => {
       const sim = simulatePlay(state, cardId);
       if (!sim) return;
-      const score = evaluateOutcome(sim, state, cardId) + Math.random() * 2.5;
+      const score = evaluateOutcome(sim, state, cardId) + Math.random() * noise;
       if (score > bestScore) { bestScore = score; bestIndex = idx; }
     });
     return bestIndex >= 0 ? bestIndex : 0;

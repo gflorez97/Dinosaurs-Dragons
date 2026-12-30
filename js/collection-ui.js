@@ -29,6 +29,17 @@
     const qty = Col.getOwnedCount(cardId);
     return qty === Infinity ? '∞' : `×${qty}`;
   }
+  function getEffectiveCap(cardId) {
+    const cap = Col.getMaxCopies(cardId);
+    const owned = Col.getOwnedCount(cardId);
+    return owned === Infinity ? cap : Math.min(cap, owned);
+  }
+  function notifyWalletChanged() {
+    if (global.DDProfileUI && typeof global.DDProfileUI.updateWalletHeader === 'function') {
+      global.DDProfileUI.updateWalletHeader();
+    }
+    if (typeof callbacks.onProfileChanged === 'function') callbacks.onProfileChanged();
+  }
 
   function setTab(tab) {
     const tabs = { cards: dom.tabCards, decks: dom.tabDecks, builder: dom.tabBuilder };
@@ -99,13 +110,17 @@
     filters.appendChild(foilRow);
     dom.cardsBody.appendChild(filters);
 
+    const Prog = global.DDProgression;
+    const isSandbox = Col.isUnlimited();
     const banner = document.createElement('div');
     banner.className = 'col-unlimited-banner';
-    banner.textContent = `All cards & ✦ Foils unlocked! Custom caps: ${Col.MAX_UNIT_COPIES}/unit, ${Col.MAX_SPELL_COPIES}/spell.`;
+    banner.textContent = isSandbox
+      ? `Sandbox Mode: All cards & ✦ Foils unlocked (∞). Caps: ${Col.MAX_UNIT_COPIES}/unit, ${Col.MAX_SPELL_COPIES}/spell.`
+      : `Win battles & open packs for cards! Shards: ${Prog ? Prog.getProfile().shards : 0} ✧ (All 8 starters free)`;
     dom.cardsBody.appendChild(banner);
 
     const showFoil = cardFoilFilter === 'foil';
-    const previewFoilTag = cardFoilFilter === 'all' ? 'Tap card to inspect Lv.1–3 (✦ toggle Foil above)' : (showFoil ? 'Showing ✦ Foil variants (alt-art ready)' : 'Showing Regular variants');
+    const previewFoilTag = cardFoilFilter === 'all' ? 'Tap card to inspect Lv.1–3 & craft missing copies' : (showFoil ? 'Showing ✦ Foil variants (alt-art ready)' : 'Showing Regular variants');
 
     if (cardTypeFilter === 'all' || cardTypeFilter === 'unit') {
       const h = document.createElement('h4');
@@ -116,9 +131,12 @@
       const grid = document.createElement('div');
       grid.className = 'col-grid';
       catalog.units.forEach((line) => {
+        const ownedQty = Col.getOwnedCount(line.id);
+        const foilUnlocked = Col.isFoilUnlocked(line.id);
+        const rarity = Prog ? Prog.getCardRarity(line.id) : 'common';
         const tile = document.createElement('div');
-        tile.className = `col-card-tile col-card-tile--${line.faction} ${expandedUnitId === line.id ? 'is-open' : ''}`;
-        const preview = Art.createCardElement({ cardId: line.id, mode: 'preview', previewLevel: 1, isFoil: showFoil });
+        tile.className = `col-card-tile col-card-tile--${line.faction} col-rarity--${rarity} ${expandedUnitId === line.id ? 'is-open' : ''} ${ownedQty === 0 ? 'is-unowned' : ''}`;
+        const preview = Art.createCardElement({ cardId: line.id, mode: 'preview', previewLevel: 1, isFoil: showFoil && foilUnlocked });
         tile.appendChild(preview);
 
         const qty = document.createElement('span');
@@ -129,7 +147,7 @@
 
         const meta = document.createElement('div');
         meta.className = 'col-tile-meta';
-        meta.innerHTML = `<strong>${line.origin}</strong><span>${Data.ABILITIES[line.ability].label(line.stages[0].abilityVal)}</span>`;
+        meta.innerHTML = `<strong>${line.origin}</strong><span class="rarity-lbl rarity-lbl--${rarity}">${rarity} • ${Data.ABILITIES[line.ability].label(line.stages[0].abilityVal)}</span>`;
         tile.appendChild(meta);
 
         tile.addEventListener('click', () => {
@@ -144,27 +162,63 @@
       if (expandedUnitId) {
         const line = Data.UNIT_LINES[expandedUnitId];
         if (line) {
+          const ownedQty = Col.getOwnedCount(line.id);
+          const foilOk = Col.isFoilUnlocked(line.id);
+          const rMeta = Prog ? Prog.getRarityMeta(line.id) : { label: 'Common', craftCost: 40 };
           const detail = document.createElement('div');
           detail.className = 'rules-card col-evo-inspector';
           const vals = `${line.stages[0].abilityVal}/${line.stages[1].abilityVal}/${line.stages[2].abilityVal}`;
-          detail.innerHTML = `<h4>${line.origin} • ${line.archetype} (${Data.FACTIONS[line.faction].name})${showFoil ? ' • ✦ FOIL' : ''}</h4><p>${Data.ABILITIES[line.ability].desc(vals)} — Owned: <strong>${formatOwned(line.id)}</strong> • Max ${Col.MAX_UNIT_COPIES}/deck</p>`;
+          detail.innerHTML = `<h4>${line.origin} • ${rMeta.label} (${Data.FACTIONS[line.faction].name})${showFoil && foilOk ? ' • ✦ FOIL' : ''}</h4><p>${Data.ABILITIES[line.ability].desc(vals)} — Owned: <strong>${formatOwned(line.id)}</strong> • Max ${Col.MAX_UNIT_COPIES}/deck</p>`;
           const row = document.createElement('div');
           row.className = 'evo-row';
           [1, 2, 3].forEach((lv, i) => {
-            row.appendChild(Art.createCardElement({ cardId: line.id, mode: 'preview', previewLevel: lv, isFoil: showFoil }));
+            row.appendChild(Art.createCardElement({ cardId: line.id, mode: 'preview', previewLevel: lv, isFoil: showFoil && foilOk }));
             if (i < 2) {
               const ar = document.createElement('span'); ar.className = 'evo-arrow'; ar.textContent = '▶'; row.appendChild(ar);
             }
           });
           detail.appendChild(row);
+          const btnRow = document.createElement('div');
+          btnRow.className = 'builder-action-row';
           if (global.DDZoom) {
             const zBtn = document.createElement('button');
             zBtn.type = 'button';
             zBtn.className = 'mini-pill-btn mini-pill-btn--gold';
-            zBtn.textContent = showFoil ? 'Inspect Full ✦ Foil' : 'Inspect Full Card';
-            zBtn.addEventListener('click', () => global.DDZoom.open({ cardId: line.id, level: 3, isFoil: showFoil }));
-            detail.appendChild(zBtn);
+            zBtn.textContent = showFoil && foilOk ? 'Inspect ✦ Foil' : 'Inspect Card';
+            zBtn.addEventListener('click', () => global.DDZoom.open({ cardId: line.id, level: 3, isFoil: showFoil && foilOk }));
+            btnRow.appendChild(zBtn);
           }
+          if (Prog && !isSandbox) {
+            if (ownedQty < Col.MAX_UNIT_COPIES) {
+              const cBtn = document.createElement('button');
+              cBtn.type = 'button';
+              cBtn.className = 'mini-pill-btn';
+              cBtn.textContent = `Craft +1 (${rMeta.craftCost} ✧)`;
+              cBtn.disabled = Prog.getProfile().shards < rMeta.craftCost;
+              cBtn.addEventListener('click', () => {
+                Audio.unlock();
+                const res = Prog.craftCard(line.id, false);
+                if (res.ok) { Audio.SFX.spellBuff(); notifyWalletChanged(); renderCardsTab(); }
+                else Audio.SFX.error();
+              });
+              btnRow.appendChild(cBtn);
+            }
+            if (!foilOk) {
+              const fBtn = document.createElement('button');
+              fBtn.type = 'button';
+              fBtn.className = 'mini-pill-btn mini-pill-btn--foil';
+              fBtn.textContent = `✦ Foil (${Prog.FOIL_CRAFT_COST} ✧)`;
+              fBtn.disabled = Prog.getProfile().shards < Prog.FOIL_CRAFT_COST;
+              fBtn.addEventListener('click', () => {
+                Audio.unlock();
+                const res = Prog.craftCard(line.id, true);
+                if (res.ok) { Audio.SFX.evolve(3); notifyWalletChanged(); renderCardsTab(); }
+                else Audio.SFX.error();
+              });
+              btnRow.appendChild(fBtn);
+            }
+          }
+          detail.appendChild(btnRow);
           dom.cardsBody.appendChild(detail);
         }
       }
@@ -179,9 +233,13 @@
       const grid = document.createElement('div');
       grid.className = 'col-grid col-grid--spells';
       catalog.spells.forEach((sp) => {
+        const ownedQty = Col.getOwnedCount(sp.id);
+        const foilOk = Col.isFoilUnlocked(sp.id);
+        const rarity = Prog ? Prog.getCardRarity(sp.id) : 'common';
+        const rMeta = Prog ? Prog.getRarityMeta(sp.id) : { craftCost: 40 };
         const tile = document.createElement('div');
-        tile.className = `col-card-tile col-card-tile--${sp.faction}`;
-        tile.appendChild(Art.createCardElement({ cardId: sp.id, mode: 'preview', isFoil: showFoil }));
+        tile.className = `col-card-tile col-card-tile--${sp.faction} col-rarity--${rarity} ${ownedQty === 0 ? 'is-unowned' : ''}`;
+        tile.appendChild(Art.createCardElement({ cardId: sp.id, mode: 'preview', isFoil: showFoil && foilOk }));
 
         const qty = document.createElement('span');
         qty.className = 'col-qty-badge';
@@ -190,11 +248,41 @@
 
         const cap = document.createElement('div');
         cap.className = 'spell-caption';
-        cap.textContent = sp.desc;
+        cap.innerHTML = `<span class="rarity-lbl rarity-lbl--${rarity}">${rarity}</span> • ${sp.desc}`;
         tile.appendChild(cap);
 
+        if (Prog && !isSandbox && (ownedQty < Col.MAX_SPELL_COPIES || !foilOk)) {
+          const craftBar = document.createElement('div');
+          craftBar.className = 'spell-craft-row';
+          if (ownedQty < Col.MAX_SPELL_COPIES) {
+            const cb = document.createElement('button');
+            cb.type = 'button'; cb.className = 'mini-pill-btn';
+            cb.textContent = `+1 (${rMeta.craftCost}✧)`;
+            cb.disabled = Prog.getProfile().shards < rMeta.craftCost;
+            cb.addEventListener('click', (e) => {
+              e.stopPropagation(); Audio.unlock();
+              const res = Prog.craftCard(sp.id, false);
+              if (res.ok) { Audio.SFX.spellBuff(); notifyWalletChanged(); renderCardsTab(); }
+            });
+            craftBar.appendChild(cb);
+          }
+          if (!foilOk) {
+            const fb = document.createElement('button');
+            fb.type = 'button'; fb.className = 'mini-pill-btn mini-pill-btn--foil';
+            fb.textContent = `✦ (${Prog.FOIL_CRAFT_COST}✧)`;
+            fb.disabled = Prog.getProfile().shards < Prog.FOIL_CRAFT_COST;
+            fb.addEventListener('click', (e) => {
+              e.stopPropagation(); Audio.unlock();
+              const res = Prog.craftCard(sp.id, true);
+              if (res.ok) { Audio.SFX.evolve(3); notifyWalletChanged(); renderCardsTab(); }
+            });
+            craftBar.appendChild(fb);
+          }
+          tile.appendChild(craftBar);
+        }
+
         tile.addEventListener('click', () => {
-          if (global.DDZoom) global.DDZoom.open({ cardId: sp.id, isFoil: showFoil });
+          if (global.DDZoom) global.DDZoom.open({ cardId: sp.id, isFoil: showFoil && foilOk });
         });
         grid.appendChild(tile);
       });
@@ -360,6 +448,13 @@
   }
 
   function toggleDraftFoil(cardId) {
+    if (!Col.isFoilUnlocked(cardId)) {
+      Audio.SFX.error();
+      builderMsg = `Unlock ${cardId} ✦ Foil from battle wins, packs, or crafting first!`;
+      builderMsgKind = 'error';
+      renderBuilderTab();
+      return;
+    }
     Audio.unlock(); Audio.SFX.select();
     if (!Array.isArray(draft.foils)) draft.foils = [];
     const idx = draft.foils.indexOf(cardId);
@@ -378,22 +473,27 @@
       safety += 1;
       const unitCount = draft.cards.filter((id) => Data.UNIT_LINES[id]).length;
       const list = unitCount < 12 ? pool.concat(spellPool) : spellPool.concat(pool);
-      const pick = list.find((id) => (counts[id] || 0) < Col.getMaxCopies(id));
+      const pick = list.find((id) => (counts[id] || 0) < getEffectiveCap(id));
       if (!pick) break;
       draft.cards.push(pick);
       counts[pick] = (counts[pick] || 0) + 1;
     }
-    builderMsg = `Auto-filled to ${draft.cards.length}/${Col.DECK_SIZE} cards!`;
+    builderMsg = draft.cards.length < Col.DECK_SIZE
+      ? `Filled to ${draft.cards.length}/${Col.DECK_SIZE} (earn more cards or enable Sandbox in Profile!).`
+      : `Auto-filled to ${draft.cards.length}/${Col.DECK_SIZE} cards!`;
     builderMsgKind = 'info';
     renderBuilderTab();
   }
 
   function addCopy(cardId) {
-    const cap = Col.getMaxCopies(cardId);
+    const cap = getEffectiveCap(cardId);
+    const deckCap = Col.getMaxCopies(cardId);
     const current = draft.cards.filter((id) => id === cardId).length;
     if (current >= cap) {
       Audio.SFX.error();
-      builderMsg = `Copy limit reached (max ${cap} per ${Data.UNIT_LINES[cardId] ? 'unit' : 'spell'}).`;
+      builderMsg = cap < deckCap
+        ? `You own ${cap} copies (win/open packs or craft more!).`
+        : `Copy limit reached (max ${deckCap} per ${Data.UNIT_LINES[cardId] ? 'unit' : 'spell'}).`;
       builderMsgKind = 'error';
       renderBuilderTab();
       return;
@@ -480,7 +580,7 @@
     meterWrap.innerHTML = `
       <div class="builder-meter-meta">
         <strong class="${isFull ? 'is-ready' : ''}">${draft.cards.length} / ${Col.DECK_SIZE} Cards</strong>
-        <span>${unitTotal} Units • ${spellTotal} Spells • ∞ Owned</span>
+        <span>${unitTotal} Units • ${spellTotal} Spells • ${Col.isUnlimited() ? '∞ Sandbox' : 'Owned'}</span>
       </div>
       <div class="builder-meter-track">
         <div class="builder-meter-fill ${isFull ? 'is-ready' : ''}" style="width:${Math.min(100, (draft.cards.length / Col.DECK_SIZE) * 100)}%"></div>
@@ -497,7 +597,7 @@
     allFoilBtn.addEventListener('click', () => {
       Audio.unlock(); Audio.SFX.select();
       const cat = Col.getFactionCardCatalog(draft.faction);
-      draft.foils = cat.units.map((u) => u.id).concat(cat.spells.map((s) => s.id));
+      draft.foils = cat.units.map((u) => u.id).concat(cat.spells.map((s) => s.id)).filter((id) => Col.isFoilUnlocked(id));
       renderBuilderTab();
     });
     const noFoilBtn = document.createElement('button');
@@ -557,20 +657,22 @@
     catalog.units.forEach((line) => {
       const st = line.stages[0];
       const cnt = counts[line.id] || 0;
-      const isFoil = foilSet.has(line.id);
+      const effCap = getEffectiveCap(line.id);
+      const foilOk = Col.isFoilUnlocked(line.id);
+      const isFoil = foilOk && foilSet.has(line.id);
       const row = document.createElement('div');
       row.className = `builder-row ${cnt > 0 ? 'has-copies' : ''} ${isFoil ? 'is-foil-row' : ''}`;
       row.innerHTML = `
         <img class="builder-thumb" src="${st.art}" alt="${line.origin}" />
         <div class="builder-row-info">
           <strong>${line.origin} <span class="builder-stats">${st.atk}/${st.hp}</span></strong>
-          <span>${Data.ABILITIES[line.ability].label(st.abilityVal)} • ${cnt}/${Col.MAX_UNIT_COPIES}</span>
+          <span>${Data.ABILITIES[line.ability].label(st.abilityVal)} • ${cnt}/${effCap}${Col.isUnlimited() ? '' : ` (own ${formatOwned(line.id)})`}</span>
         </div>
-        <button type="button" class="foil-toggle-btn ${isFoil ? 'is-active' : ''}" title="Toggle ✦ Foil finish">✦</button>
+        <button type="button" class="foil-toggle-btn ${isFoil ? 'is-active' : ''}" ${foilOk ? '' : 'disabled'} title="${foilOk ? 'Toggle ✦ Foil finish' : 'Unlock Foil first'}">✦</button>
         <div class="qty-stepper">
           <button type="button" class="qty-btn" data-op="sub" aria-label="Remove copy" ${cnt <= 0 ? 'disabled' : ''}>−</button>
           <span class="qty-val">${cnt}</span>
-          <button type="button" class="qty-btn qty-btn--add" data-op="add" aria-label="Add copy" ${cnt >= Col.MAX_UNIT_COPIES ? 'disabled' : ''}>+</button>
+          <button type="button" class="qty-btn qty-btn--add" data-op="add" aria-label="Add copy" ${cnt >= effCap ? 'disabled' : ''}>+</button>
         </div>
       `;
       row.querySelector('.foil-toggle-btn').addEventListener('click', () => toggleDraftFoil(line.id));
@@ -586,7 +688,9 @@
 
     catalog.spells.forEach((sp) => {
       const cnt = counts[sp.id] || 0;
-      const isFoil = foilSet.has(sp.id);
+      const effCap = getEffectiveCap(sp.id);
+      const foilOk = Col.isFoilUnlocked(sp.id);
+      const isFoil = foilOk && foilSet.has(sp.id);
       const row = document.createElement('div');
       row.className = `builder-row ${cnt > 0 ? 'has-copies' : ''} ${isFoil ? 'is-foil-row' : ''}`;
       const badgeClass = `builder-spell-dot builder-spell-dot--${sp.faction}`;
@@ -594,13 +698,13 @@
         <div class="${badgeClass}">${sp.shortEffect.split(' ')[0]}</div>
         <div class="builder-row-info">
           <strong>${sp.name} <span class="builder-stats">${sp.shortEffect}</span></strong>
-          <span>${sp.desc} • ${cnt}/${Col.MAX_SPELL_COPIES}</span>
+          <span>${sp.desc} • ${cnt}/${effCap}${Col.isUnlimited() ? '' : ` (own ${formatOwned(sp.id)})`}</span>
         </div>
-        <button type="button" class="foil-toggle-btn ${isFoil ? 'is-active' : ''}" title="Toggle ✦ Foil finish">✦</button>
+        <button type="button" class="foil-toggle-btn ${isFoil ? 'is-active' : ''}" ${foilOk ? '' : 'disabled'} title="${foilOk ? 'Toggle ✦ Foil finish' : 'Unlock Foil first'}">✦</button>
         <div class="qty-stepper">
           <button type="button" class="qty-btn" data-op="sub" aria-label="Remove copy" ${cnt <= 0 ? 'disabled' : ''}>−</button>
           <span class="qty-val">${cnt}</span>
-          <button type="button" class="qty-btn qty-btn--add" data-op="add" aria-label="Add copy" ${cnt >= Col.MAX_SPELL_COPIES ? 'disabled' : ''}>+</button>
+          <button type="button" class="qty-btn qty-btn--add" data-op="add" aria-label="Add copy" ${cnt >= effCap ? 'disabled' : ''}>+</button>
         </div>
       `;
       row.querySelector('.foil-toggle-btn').addEventListener('click', () => toggleDraftFoil(sp.id));
@@ -624,6 +728,12 @@
     cardFactionFilter = 'all';
     cardTypeFilter = 'all';
     expandedUnitId = null;
+    const subEl = global.document && global.document.getElementById('colModalSub');
+    if (subEl) {
+      subEl.textContent = Col.isUnlimited()
+        ? 'Sandbox Mode • All cards & foils unlocked (∞)'
+        : 'Collect, craft & build • All 8 starters free';
+    }
     if (!draft.id && draft.cards.length === 0 && initialFaction) {
       draft.faction = initialFaction;
       draft.name = initialFaction === 'dinos' ? 'New Dino Deck' : 'New Dragon Deck';
