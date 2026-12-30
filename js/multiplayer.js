@@ -359,6 +359,7 @@
     clearTimers();
     safeUnsubscribe(`${TOPIC_NS}/mm/offer/+`);
     safeUnsubscribe(`${TOPIC_NS}/mm/direct/${myId}`);
+    safeUnsubscribe(roomTopic(code, 'presence'));
     sessionMode = 'in_match';
     role = matchRole;
     roomCode = code;
@@ -539,6 +540,9 @@
     if (sessionMode === 'in_match' && roomCode) {
       const expectTopic = role === 'host' ? roomTopic(roomCode, 'to_host') : roomTopic(roomCode, 'to_guest');
       if (topic !== expectTopic) return;
+      // Ignore stray traffic from third parties sharing a public room code
+      const senderId = data.from || data.playerId || '';
+      if (peerId && senderId !== peerId) return;
       lastPeerSeen = Date.now();
 
       if (data.requestId && data.type !== 'ACK') {

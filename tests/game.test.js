@@ -308,3 +308,37 @@ test('game.js enforces matchEpoch cancellation and consistent guest matchId/deck
   assert.match(gameSrc, /matchId: currentMatchId, seq: guestSeq, view: buildGuestView\(\)/);
   assert.match(gameSrc, /renderLane\(side === 'player' \? 'rival' : 'player'\);/);
 });
+
+test('Swift lethal prevents dead defender from triggering Double Bite or Crush in AI eval', () => {
+  const context = loadBrowserScript('js/data.js');
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js/ai.js'), 'utf8'), context);
+  const AI = context.DDAI;
+
+  // Swift Lv.3 Raptor (7/6) kills Lv.1 Hydra (3/5, Double Bite 1) cleanly on first strike ->
+  // Hydra must NOT deal its 1 DMG Double Bite or 3 DMG counterattack back!
+  const state = {
+    round: 3,
+    ai: { hp: 18, maxHp: 18, hand: ['gale_raptor'], unit: { lineId: 'gale_raptor', level: 2, atk: 5, hp: 5, atkDebuff: 0, tempSwift: false } },
+    player: { hp: 18, maxHp: 18, unit: { lineId: 'twin_hydra', level: 1, atk: 3, hp: 5, atkDebuff: 0, tempSwift: false } }
+  };
+  // Use a direct lethal clash comparison: Swift AI kills Hydra -> AI HP stays 18 (even vs Double Bite 3)
+  const sim = {
+    aiUnit: { lineId: 'gale_raptor', level: 3, atk: 7, hp: 6, atkDebuff: 0, tempSwift: false },
+    plUnit: { lineId: 'twin_hydra', level: 3, atk: 6, hp: 5, atkDebuff: 0, tempSwift: false },
+    aiHp: 18,
+    plHp: 18,
+    replacedOld: false,
+    oldUnit: null
+  };
+  const scoreWithSwift = AI.evaluateOutcome(sim, state, 'gale_raptor');
+  // Without Swift, Raptor dies and takes 3 cleave + 1 excess to AI HP; with Swift it stays 18 HP and kills Hydra cleanly
+  const nonSwiftSim = { ...sim, aiUnit: { ...sim.aiUnit, lineId: 'sky_ptero', evadeReady: false } };
+  const scoreWithoutSwift = AI.evaluateOutcome(nonSwiftSim, state, 'sky_ptero');
+  assert.ok(scoreWithSwift > scoreWithoutSwift + 40, `Expected Swift lethal (${scoreWithSwift}) >> non-Swift (${scoreWithoutSwift})`);
+});
+
+test('multiplayer ignores spoofed in-match packets from wrong peerId', () => {
+  const mpSrc = fs.readFileSync(path.join(__dirname, '..', 'js/multiplayer.js'), 'utf8');
+  assert.match(mpSrc, /if \(peerId && senderId !== peerId\) return;/);
+  assert.match(mpSrc, /safeUnsubscribe\(roomTopic\(code, 'presence'\)\);/);
+});

@@ -189,12 +189,36 @@
         }
       };
 
+      const applyCleave = (defender, cleaveVal, defChilled, isPlDefender) => {
+        if (cleaveVal <= 0) return;
+        if (defender.hp > 0) {
+          const hpB = defender.hp;
+          const cr = applyDamageWithDefense(Data, defender, cleaveVal, defChilled);
+          const ex = Math.max(0, cr.dealt - hpB);
+          if (isPlDefender) plHp = Math.max(0, plHp - ex); else aiHp = Math.max(0, aiHp - ex);
+        } else {
+          if (isPlDefender) plHp = Math.max(0, plHp - cleaveVal); else aiHp = Math.max(0, aiHp - cleaveVal);
+        }
+      };
+
       if (aiSwift && !plSwift) {
         doStrike(ai, pl, plChilled, aiChilled, plThorns, true);
-        if (pl.hp > 0 && ai.hp > 0) doStrike(pl, ai, aiChilled, plChilled, aiThorns, false);
+        applyCleave(pl, aiCleave, plChilled, true);
+        if (!aiChilled && aiDef && aiDef.ability === 'crush') plHp = Math.max(0, plHp - aiSt.abilityVal);
+        if (pl.hp > 0 && ai.hp > 0) {
+          doStrike(pl, ai, aiChilled, plChilled, aiThorns, false);
+          applyCleave(ai, plCleave, aiChilled, false);
+          if (!plChilled && plDef && plDef.ability === 'crush') aiHp = Math.max(0, aiHp - plSt.abilityVal);
+        }
       } else if (plSwift && !aiSwift) {
         doStrike(pl, ai, aiChilled, plChilled, aiThorns, false);
-        if (ai.hp > 0 && pl.hp > 0) doStrike(ai, pl, plChilled, aiChilled, plThorns, true);
+        applyCleave(ai, plCleave, aiChilled, false);
+        if (!plChilled && plDef && plDef.ability === 'crush') aiHp = Math.max(0, aiHp - plSt.abilityVal);
+        if (ai.hp > 0 && pl.hp > 0) {
+          doStrike(ai, pl, plChilled, aiChilled, plThorns, true);
+          applyCleave(pl, aiCleave, plChilled, true);
+          if (!aiChilled && aiDef && aiDef.ability === 'crush') plHp = Math.max(0, plHp - aiSt.abilityVal);
+        }
       } else {
         const plHpB = pl.hp; const aiHpB = ai.hp;
         const r1 = applyDamageWithDefense(Data, pl, ai.atk, plChilled);
@@ -203,29 +227,12 @@
         aiHp = Math.max(0, aiHp - Math.max(0, r2.dealt - aiHpB));
         if (r1.dealt > 0 && plThorns > 0) applyDamageWithDefense(Data, ai, plThorns, aiChilled);
         if (r2.dealt > 0 && aiThorns > 0) applyDamageWithDefense(Data, pl, aiThorns, plChilled);
+        applyCleave(pl, aiCleave, plChilled, true);
+        applyCleave(ai, plCleave, aiChilled, false);
+        if (!aiChilled && aiDef && aiDef.ability === 'crush') plHp = Math.max(0, plHp - aiSt.abilityVal);
+        if (!plChilled && plDef && plDef.ability === 'crush') aiHp = Math.max(0, aiHp - plSt.abilityVal);
       }
 
-      if (aiCleave > 0) {
-        if (pl.hp > 0) {
-          const hpB = pl.hp;
-          const cr = applyDamageWithDefense(Data, pl, aiCleave, plChilled);
-          plHp = Math.max(0, plHp - Math.max(0, cr.dealt - hpB));
-        } else {
-          plHp = Math.max(0, plHp - aiCleave);
-        }
-      }
-      if (plCleave > 0) {
-        if (ai.hp > 0) {
-          const hpB = ai.hp;
-          const cr = applyDamageWithDefense(Data, ai, plCleave, aiChilled);
-          aiHp = Math.max(0, aiHp - Math.max(0, cr.dealt - hpB));
-        } else {
-          aiHp = Math.max(0, aiHp - plCleave);
-        }
-      }
-
-      if (!aiChilled && aiDef && aiDef.ability === 'crush') plHp = Math.max(0, plHp - aiSt.abilityVal);
-      if (!plChilled && plDef && plDef.ability === 'crush') aiHp = Math.max(0, aiHp - plSt.abilityVal);
       if (ai.hp > 0 && !aiChilled && aiDef && aiDef.ability === 'mend') aiHp = Math.min(state.ai.maxHp, aiHp + aiSt.abilityVal);
       if (pl.hp > 0 && !plChilled && plDef && plDef.ability === 'mend') plHp = Math.min(state.player.maxHp, plHp + plSt.abilityVal);
     } else if (ai && !pl) {

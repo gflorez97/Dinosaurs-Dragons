@@ -71,6 +71,7 @@
       infoCard.innerHTML = `
         <h4>${abilName}${isChilled ? ' (CHILLED — Silenced!)' : ''}</h4>
         <p>${abilDesc}</p>
+        ${unitState && unitState.tempSwift ? '<p class="zoom-status-ok">✦ First Strike active this clash (Swift!) — strikes before rival.</p>' : ''}
         ${unitState && unitState.evadeReady && !isChilled ? '<p class="zoom-status-ok">✦ Evade is armed: dodges the next hit for 0 DMG!</p>' : ''}
         ${isFoil ? '<p class="zoom-status-foil">✦ Foil Variant — Holographic finish (alt-art ready).</p>' : ''}
       `;

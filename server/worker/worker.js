@@ -91,6 +91,14 @@ export class GameRoomDO {
           return;
         }
 
+        // Prune abandoned disconnected peers older than 60s so rooms don't stay permanently locked
+        const now = Date.now();
+        for (const [id, entry] of this.peers.entries()) {
+          if (!entry.connected && entry.disconnectedAt && now - entry.disconnectedAt > 60000) {
+            this.peers.delete(id);
+          }
+        }
+
         // Enforce max 2 active players, always Dinosaurs vs Dragons
         const activePeers = Array.from(this.peers.values());
         if (activePeers.length >= 2) {
@@ -119,7 +127,7 @@ export class GameRoomDO {
           deckCards: msg.deckCards.slice(),
           deckFoils: Array.isArray(msg.deckFoils) ? msg.deckFoils.slice(0, 40) : []
         };
-        this.peers.set(playerId, { ws: server, profile, role, token, connected: true });
+        this.peers.set(playerId, { ws: server, profile, role, token, connected: true, disconnectedAt: null });
         send(server, { type: 'JOINED', role, token });
 
         if (host) {
@@ -148,6 +156,7 @@ export class GameRoomDO {
       const entry = this.peers.get(playerId);
       if (entry && entry.ws === server) {
         entry.connected = false;
+        entry.disconnectedAt = Date.now();
         this.broadcastExcept(playerId, { type: 'PEER_DISCONNECTED' });
       }
     });
@@ -190,8 +199,15 @@ export class MatchmakerDO {
       if (msg.type !== 'QUEUE' || !['dinos', 'dragons'].includes(msg.faction)) return;
       removeSelf();
       const oppFac = msg.faction === 'dinos' ? 'dragons' : 'dinos';
-      const opp = this.queues[oppFac].shift();
-      if (opp && opp.ws.readyState === 1) {
+      let opp = null;
+      while (this.queues[oppFac].length) {
+        const candidate = this.queues[oppFac].shift();
+        if (candidate && candidate.ws && candidate.ws.readyState === 1) {
+          opp = candidate;
+          break;
+        }
+      }
+      if (opp) {
         const roomCode = `CF${crypto.randomUUID().replace(/-/g, '').slice(0, 6).toUpperCase()}`;
         opp.ws.send(JSON.stringify({ type: 'MATCHED', roomCode, role: 'host' }));
         server.send(JSON.stringify({ type: 'MATCHED', roomCode, role: 'guest' }));
