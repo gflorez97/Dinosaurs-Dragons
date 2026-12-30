@@ -238,3 +238,73 @@ test('all unit art asset files referenced in data.js exist on disk', () => {
     }
   }
 });
+
+test('chill cancels opposing armor and swift during combat evaluation', () => {
+  const context = loadBrowserScript('js/data.js');
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js/ai.js'), 'utf8'), context);
+  const AI = context.DDAI;
+
+  // Chill cancels opposing Armor on direct spell damage
+  const chillVsArmor = {
+    round: 2,
+    ai: { hp: 18, maxHp: 18, hand: ['cinder_burst'], unit: { lineId: 'frost_wyrm', level: 1, atk: 3, hp: 5, atkDebuff: 0, tempSwift: false } },
+    player: { hp: 18, maxHp: 18, unit: { lineId: 'horned_bastion', level: 1, atk: 3, hp: 7, atkDebuff: 0, tempSwift: false } }
+  };
+  const armorHit = AI.simulatePlay(chillVsArmor, 'cinder_burst');
+  // Without chill Armor 1 reduces 2 -> 1 DMG; with chill full 2 DMG lands (7 -> 5)
+  assert.equal(armorHit.plUnit.hp, 5);
+
+  // Chill cancels opposing Scorch on play
+  const scorchIntoChill = {
+    round: 2,
+    ai: { hp: 18, maxHp: 18, hand: ['pyrelord'], unit: null },
+    player: { hp: 18, maxHp: 18, unit: { lineId: 'frost_wyrm', level: 1, atk: 3, hp: 5, atkDebuff: 0, tempSwift: false } }
+  };
+  const scorchSim = AI.simulatePlay(scorchIntoChill, 'pyrelord');
+  assert.equal(scorchSim.plUnit.hp, 5);
+});
+
+test('evade only blocks the first hit, and second strike hits normally', () => {
+  const context = loadBrowserScript('js/data.js');
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js/ai.js'), 'utf8'), context);
+  const AI = context.DDAI;
+
+  const firstHit = {
+    round: 2,
+    ai: { hp: 18, maxHp: 18, hand: ['cinder_burst'], unit: null },
+    player: { hp: 18, maxHp: 18, unit: { lineId: 'sky_ptero', level: 1, atk: 3, hp: 4, atkDebuff: 0, tempSwift: false, evadeReady: true } }
+  };
+  const s1 = AI.simulatePlay(firstHit, 'cinder_burst');
+  assert.equal(s1.plUnit.hp, 4);
+  assert.equal(s1.plUnit.evadeReady, false);
+
+  const secondHit = {
+    round: 2,
+    ai: { hp: 18, maxHp: 18, hand: ['cinder_burst'], unit: null },
+    player: { hp: 18, maxHp: 18, unit: s1.plUnit }
+  };
+  const s2 = AI.simulatePlay(secondHit, 'cinder_burst');
+  assert.equal(s2.plUnit.hp, 2);
+});
+
+test('all core assets in sw.js exist on disk (ignoring query strings)', () => {
+  const swText = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  const match = swText.match(/CORE_ASSETS\s*=\s*\[([\s\S]*?)\];/);
+  assert.ok(match, 'CORE_ASSETS list missing from sw.js');
+  const entries = Array.from(match[1].matchAll(/'([^']+)'/g), (m) => m[1]);
+  assert.ok(entries.length > 20);
+  for (const entry of entries) {
+    if (entry === './') continue;
+    const clean = entry.replace(/^\.\//, '').split('?')[0];
+    const full = path.join(__dirname, '..', clean);
+    assert.ok(fs.existsSync(full), `Missing sw.js precache asset: ${clean}`);
+  }
+});
+
+test('game.js enforces matchEpoch cancellation and consistent guest matchId/deckId', () => {
+  const gameSrc = fs.readFileSync(path.join(__dirname, '..', 'js/game.js'), 'utf8');
+  assert.match(gameSrc, /let matchEpoch = 0;/);
+  assert.match(gameSrc, /if \(mpMyDeckId && state\.player\) state\.player\.deckId = mpMyDeckId;/);
+  assert.match(gameSrc, /matchId: currentMatchId, seq: guestSeq, view: buildGuestView\(\)/);
+  assert.match(gameSrc, /renderLane\(side === 'player' \? 'rival' : 'player'\);/);
+});

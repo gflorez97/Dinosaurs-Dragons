@@ -293,6 +293,11 @@
       delBtn.addEventListener('click', () => {
         Audio.unlock(); Audio.SFX.select();
         Col.deleteCustomDeck(deck.id);
+        if (draft.id === deck.id) {
+          draft.id = null;
+          builderMsg = `"${deck.name}" was deleted — saving now creates a new deck.`;
+          builderMsgKind = 'info';
+        }
         if (typeof callbacks.onDecksChanged === 'function') callbacks.onDecksChanged();
         renderDecksTab();
       });
@@ -563,7 +568,7 @@
         </div>
         <button type="button" class="foil-toggle-btn ${isFoil ? 'is-active' : ''}" title="Toggle ✦ Foil finish">✦</button>
         <div class="qty-stepper">
-          <button type="button" class="qty-btn" data-op="sub" aria-label="Remove copy">−</button>
+          <button type="button" class="qty-btn" data-op="sub" aria-label="Remove copy" ${cnt <= 0 ? 'disabled' : ''}>−</button>
           <span class="qty-val">${cnt}</span>
           <button type="button" class="qty-btn qty-btn--add" data-op="add" aria-label="Add copy" ${cnt >= Col.MAX_UNIT_COPIES ? 'disabled' : ''}>+</button>
         </div>
@@ -593,7 +598,7 @@
         </div>
         <button type="button" class="foil-toggle-btn ${isFoil ? 'is-active' : ''}" title="Toggle ✦ Foil finish">✦</button>
         <div class="qty-stepper">
-          <button type="button" class="qty-btn" data-op="sub" aria-label="Remove copy">−</button>
+          <button type="button" class="qty-btn" data-op="sub" aria-label="Remove copy" ${cnt <= 0 ? 'disabled' : ''}>−</button>
           <span class="qty-val">${cnt}</span>
           <button type="button" class="qty-btn qty-btn--add" data-op="add" aria-label="Add copy" ${cnt >= Col.MAX_SPELL_COPIES ? 'disabled' : ''}>+</button>
         </div>
