@@ -24,6 +24,14 @@
   };
   let builderMsg = '';
   let builderMsgKind = '';
+  let cardsToast = '';
+  let cardsToastTimer = null;
+
+  function showCardsToast(msg) {
+    cardsToast = msg;
+    clearTimeout(cardsToastTimer);
+    cardsToastTimer = setTimeout(() => { cardsToast = ''; }, 4500);
+  }
 
   function formatOwned(cardId) {
     const qty = Col.getOwnedCount(cardId);
@@ -113,11 +121,32 @@
     const Prog = global.DDProgression;
     const isSandbox = Col.isUnlimited();
     const banner = document.createElement('div');
-    banner.className = 'col-unlimited-banner';
-    banner.textContent = isSandbox
+    banner.className = 'col-unlimited-banner col-banner-flex';
+    const bannerTxt = document.createElement('span');
+    bannerTxt.textContent = isSandbox
       ? `Sandbox Mode: All cards & ✦ Foils unlocked (∞). Caps: ${Col.MAX_UNIT_COPIES}/unit, ${Col.MAX_SPELL_COPIES}/spell.`
-      : `Win battles & open packs for cards! Shards: ${Prog ? Prog.getProfile().shards : 0} ✧ (All 8 starters free)`;
+      : `Shards: ${Prog ? Prog.getProfile().shards : 0} ✧ • All 8 starters free to play!`;
+    banner.appendChild(bannerTxt);
+    if (Prog && !isSandbox && Prog.getProfile().amber >= Prog.PACK_COSTS.dual && typeof callbacks.onOpenPacks === 'function') {
+      const pkBtn = document.createElement('button');
+      pkBtn.type = 'button';
+      pkBtn.className = 'mini-pill-btn mini-pill-btn--gold';
+      pkBtn.textContent = 'Open Pack';
+      pkBtn.addEventListener('click', () => {
+        Audio.unlock(); Audio.SFX.select();
+        dom.overlay.classList.add('hidden');
+        callbacks.onOpenPacks();
+      });
+      banner.appendChild(pkBtn);
+    }
     dom.cardsBody.appendChild(banner);
+
+    if (cardsToast) {
+      const t = document.createElement('div');
+      t.className = 'builder-msg builder-msg--ok';
+      t.textContent = cardsToast;
+      dom.cardsBody.appendChild(t);
+    }
 
     const showFoil = cardFoilFilter === 'foil';
     const previewFoilTag = cardFoilFilter === 'all' ? 'Tap card to inspect Lv.1–3 & craft missing copies' : (showFoil ? 'Showing ✦ Foil variants (alt-art ready)' : 'Showing Regular variants');
@@ -212,8 +241,14 @@
               fBtn.addEventListener('click', () => {
                 Audio.unlock();
                 const res = Prog.craftCard(line.id, true);
-                if (res.ok) { Audio.SFX.evolve(3); notifyWalletChanged(); renderCardsTab(); }
-                else Audio.SFX.error();
+                if (res.ok) {
+                  Audio.SFX.evolve(3);
+                  const bMsg = res.newAchievements && res.newAchievements.length
+                    ? ` • 🏆 ${res.newAchievements.map((a) => `${a.name} (+${a.rewardAmber}◆)`).join(', ')}`
+                    : '';
+                  showCardsToast(`Unlocked ✦ ${line.origin} Foil!${bMsg}`);
+                  notifyWalletChanged(); renderCardsTab();
+                } else Audio.SFX.error();
               });
               btnRow.appendChild(fBtn);
             }
@@ -274,7 +309,14 @@
             fb.addEventListener('click', (e) => {
               e.stopPropagation(); Audio.unlock();
               const res = Prog.craftCard(sp.id, true);
-              if (res.ok) { Audio.SFX.evolve(3); notifyWalletChanged(); renderCardsTab(); }
+              if (res.ok) {
+                Audio.SFX.evolve(3);
+                const bMsg = res.newAchievements && res.newAchievements.length
+                  ? ` • 🏆 ${res.newAchievements.map((a) => `${a.name} (+${a.rewardAmber}◆)`).join(', ')}`
+                  : '';
+                showCardsToast(`Unlocked ✦ ${sp.name} Foil!${bMsg}`);
+                notifyWalletChanged(); renderCardsTab();
+              }
             });
             craftBar.appendChild(fb);
           }
@@ -397,15 +439,29 @@
       cloneBtn.textContent = 'Clone';
       cloneBtn.addEventListener('click', () => {
         Audio.unlock(); Audio.SFX.select();
+        const cloned = [];
+        const used = {};
+        let skipped = 0;
+        deck.cards.forEach((id) => {
+          const cap = getEffectiveCap(id);
+          if ((used[id] || 0) < cap) {
+            cloned.push(id);
+            used[id] = (used[id] || 0) + 1;
+          } else {
+            skipped += 1;
+          }
+        });
         draft = {
           id: null,
           name: `${deck.name.slice(0, 16)} Copy`,
           faction: deck.faction,
           style: deck.style,
-          cards: deck.cards.slice(),
-          foils: Array.isArray(deck.foils) ? deck.foils.slice() : []
+          cards: cloned,
+          foils: Array.isArray(deck.foils) ? deck.foils.filter((id) => Col.isFoilUnlocked(id)) : []
         };
-        builderMsg = `Cloned "${deck.name}" — tweak cards & tap Save!`;
+        builderMsg = skipped > 0
+          ? `Cloned ${cloned.length}/20 owned copies — add ${skipped} more or craft missing cards! (Starters stay free to play!)`
+          : `Cloned "${deck.name}" — tweak cards & tap Save!`;
         builderMsgKind = 'info';
         setTab('builder');
       });

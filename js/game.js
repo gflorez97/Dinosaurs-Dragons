@@ -48,6 +48,10 @@
     deckBtnIcon: document.getElementById('deckBtnIcon'),
     actionFeed: document.getElementById('actionFeed'),
     actionFeedText: document.getElementById('actionFeedText'),
+    coachTipBar: document.getElementById('coachTipBar'),
+    coachTipText: document.getElementById('coachTipText'),
+    btnDismissCoach: document.getElementById('btnDismissCoach'),
+    titleDiffRow: document.getElementById('titleDiffRow'),
     btnMute: document.getElementById('btnMute'),
     btnSettings: document.getElementById('btnSettings'),
     btnTitleSettings: document.getElementById('btnTitleSettings'),
@@ -168,6 +172,30 @@
   let mpMyDeckId = '';
   let battleLog = [];
   const MATCH_HISTORY_KEY = 'dd_match_history_v1';
+  const COACH_KEY = 'dd_tips_dismissed_v1';
+  let coachDismissed = false;
+  try { coachDismissed = Boolean(global.localStorage && global.localStorage.getItem(COACH_KEY) === '1'); } catch (_e) { /* ignore */ }
+  function updateCoachTip() {
+    if (!dom.coachTipBar || !dom.coachTipText) return;
+    if (coachDismissed || !state || isOnline() || state.phase === 'game_over') {
+      dom.coachTipBar.classList.add('hidden');
+      return;
+    }
+    const p = Prog ? Prog.getProfile() : null;
+    if (p && p.stats.games >= 2) {
+      dom.coachTipBar.classList.add('hidden');
+      return;
+    }
+    const hasDup = state.player.unit && state.player.hand.some((id) => id === state.player.unit.lineId);
+    if (hasDup) {
+      dom.coachTipText.textContent = 'Tip: Same unit in hand! Play it to EVOLVE (+1 HP & stronger frame).';
+    } else if (state.round === 1) {
+      dom.coachTipText.textContent = 'Tip: Tap a card twice (or drag up) to play & end your turn!';
+    } else {
+      dom.coachTipText.textContent = 'Tip: Highest HP after R9 wins! Hold or tap a board unit to zoom.';
+    }
+    dom.coachTipBar.classList.remove('hidden');
+  }
   let matchRecorded = false;
   let currentMatchId = '';
   let matchEpoch = 0;
@@ -259,6 +287,11 @@
         b.classList.toggle('is-active', b.dataset.diff === p.aiDifficulty);
       });
     }
+    if (dom.titleDiffRow) {
+      dom.titleDiffRow.querySelectorAll('[data-diff]').forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.diff === p.aiDifficulty);
+      });
+    }
   }
   function updateProfileBar() {
     if (!Prog) return;
@@ -278,7 +311,7 @@
       const cp = Prog.getCollectionProgress();
       dom.subCollectionBtn.textContent = p.sandboxAll ? 'Sandbox (∞ All)' : `${cp.unlockedCount}/${cp.totalCards} Found`;
     }
-    if (dom.mpNameInput && !dom.mpNameInput.value) dom.mpNameInput.value = p.name;
+    if (dom.mpNameInput) dom.mpNameInput.value = p.name;
     if (ProfUI && typeof ProfUI.updateWalletHeader === 'function') ProfUI.updateWalletHeader();
   }
   function openSettingsModal() {
@@ -530,7 +563,8 @@
           renderDeckPicker();
           updateMpProfileSummary();
         },
-        onProfileChanged: updateProfileBar
+        onProfileChanged: updateProfileBar,
+        onOpenPacks: () => { if (ProfUI) ProfUI.open('packs'); }
       }
     );
     // Support ?room=CODE invite links automatically
@@ -1074,6 +1108,7 @@
     if (dom.btnEmote) dom.btnEmote.classList.toggle('hidden', !isOnline());
     if (!isOnline() && dom.emotePopover) dom.emotePopover.classList.add('hidden');
     syncTurnTimer();
+    updateCoachTip();
     scheduleGuestSync();
   }
 
@@ -1976,6 +2011,7 @@
     head.innerHTML = `
       <span class="sum-pill sum-pill--custom">+${rew.amberEarned} ◆ Amber</span>
       <span class="sum-pill">+${rew.xpEarned} XP</span>
+      ${rew.firstWinBonus > 0 ? `<span class="sum-pill end-firstwin-pill">★ Daily 1st Win (+${rew.firstWinBonus} ◆)</span>` : ''}
       ${rew.levelsGained > 0 ? `<span class="sum-pill end-lvlup-pill">★ LEVEL UP (+${rew.levelsGained * 50} ◆)</span>` : ''}
     `;
     dom.endRewards.appendChild(head);
@@ -2154,8 +2190,13 @@
   function getLocalMpProfile() {
     const deck = getDeckObj(chosenDeckId);
     const fallbackName = deck.faction === 'dragons' ? 'Dragon Lord' : 'Dino Trainer';
+    const cleanName = (dom.mpNameInput.value || '').trim() || fallbackName;
+    if (Prog && (dom.mpNameInput.value || '').trim()) {
+      Prog.setName(cleanName);
+      updateProfileBar();
+    }
     return {
-      name: (dom.mpNameInput.value || '').trim() || fallbackName,
+      name: cleanName,
       faction: deck.faction,
       deckName: deck.name,
       deckStyle: deck.style,
@@ -2357,6 +2398,20 @@
       Audio.unlock(); Audio.SFX.select();
       if (dom.emotePopover) dom.emotePopover.classList.toggle('hidden');
     });
+    if (dom.btnDismissCoach) dom.btnDismissCoach.addEventListener('click', () => {
+      coachDismissed = true;
+      try { if (global.localStorage) global.localStorage.setItem(COACH_KEY, '1'); } catch (_e) { /* ignore */ }
+      if (dom.coachTipBar) dom.coachTipBar.classList.add('hidden');
+    });
+    if (dom.titleDiffRow) {
+      dom.titleDiffRow.querySelectorAll('[data-diff]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          Audio.unlock(); Audio.SFX.select();
+          if (Prefs) Prefs.set({ aiDifficulty: btn.dataset.diff });
+          syncSettingsUI();
+        });
+      });
+    }
     dom.btnDeck.addEventListener('click', openDeckModal);
     dom.actionFeed.addEventListener('click', () => { openDeckModal(); setModalTab('log'); });
     dom.tabDeck.addEventListener('click', () => setModalTab('deck'));

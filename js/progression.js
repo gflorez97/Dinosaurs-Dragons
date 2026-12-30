@@ -14,6 +14,8 @@
   };
   const FOIL_CRAFT_COST = 220;
   const FOIL_DUST_VALUE = 120;
+  const DAILY_GIFT_AMBER = 45;
+  const FIRST_WIN_BONUS_AMBER = 35;
 
   /* Rarity mapping for all 12 unit lines and 20 action spells */
   const CARD_RARITY = {
@@ -145,8 +147,49 @@
       },
       achievements: [],
       questsDate: dateKey,
-      quests: pickDailyQuests(dateKey)
+      quests: pickDailyQuests(dateKey),
+      dailyGiftDate: '',
+      firstWinDate: '',
+      backfilledFromHistory: false
     };
+  }
+
+  function backfillStatsFromHistory(p) {
+    if (!p || p.backfilledFromHistory) return false;
+    p.backfilledFromHistory = true;
+    let history = [];
+    try {
+      const raw = global.localStorage ? global.localStorage.getItem('dd_match_history_v1') : null;
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) history = parsed;
+    } catch (_e) { return false; }
+    if (!history.length) return false;
+    // Replay oldest -> newest so streaks compute accurately
+    const chron = history.slice().reverse();
+    let streak = 0;
+    chron.forEach((m) => {
+      if (!m || typeof m !== 'object') return;
+      p.stats.games += 1;
+      p.stats.evolutions += Math.max(0, Number(m.stats && m.stats.evolutions) || 0);
+      p.stats.dmgDealt += Math.max(0, Number(m.stats && m.stats.dmgDealt) || 0);
+      if (m.outcome === 'win') {
+        p.stats.wins += 1;
+        streak += 1;
+        if (streak > p.stats.bestStreak) p.stats.bestStreak = streak;
+        if (m.mode === 'online') p.stats.onlineWins += 1;
+        if (m.deckFaction === 'dinos') p.stats.winsDinos += 1;
+        if (m.deckFaction === 'dragons') p.stats.winsDragons += 1;
+        if (m.deckId) p.stats.deckWins[m.deckId] = (p.stats.deckWins[m.deckId] || 0) + 1;
+      } else if (m.outcome === 'draw') {
+        p.stats.draws += 1;
+        streak = 0;
+      } else {
+        p.stats.losses += 1;
+        streak = 0;
+      }
+    });
+    p.stats.streak = streak;
+    return true;
   }
 
   function normalizeProfile(raw) {
@@ -167,10 +210,17 @@
     p.stats = Object.assign({}, base.stats, raw.stats || {});
     p.stats.deckWins = raw.stats && raw.stats.deckWins && typeof raw.stats.deckWins === 'object' ? Object.assign({}, raw.stats.deckWins) : {};
     p.achievements = Array.isArray(raw.achievements) ? Array.from(new Set(raw.achievements)) : [];
+    p.dailyGiftDate = typeof raw.dailyGiftDate === 'string' ? raw.dailyGiftDate : '';
+    p.firstWinDate = typeof raw.firstWinDate === 'string' ? raw.firstWinDate : '';
+    p.backfilledFromHistory = Boolean(raw.backfilledFromHistory);
     const today = getTodayKey();
     if (raw.questsDate === today && Array.isArray(raw.quests) && raw.quests.length === 3) {
       p.questsDate = today;
-      p.quests = raw.quests.map((q) => Object.assign({}, q));
+      p.quests = raw.quests.map((q) => {
+        const target = Math.max(1, Number(q && q.target) || 1);
+        const progress = Math.max(0, Math.min(target, Number(q && q.progress) || 0));
+        return Object.assign({}, q, { target, progress, claimed: Boolean(q && q.claimed) });
+      });
     } else {
       p.questsDate = today;
       p.quests = pickDailyQuests(today);
@@ -193,6 +243,9 @@
       try { return global.localStorage ? global.localStorage.getItem('dd_player_name_v1') : ''; } catch (_e) { return ''; }
     })();
     cache = createDefaultProfile(savedName || 'Duelist');
+    if (backfillStatsFromHistory(cache)) {
+      checkAchievements();
+    }
     save();
     return cache;
   }
@@ -304,6 +357,7 @@
   function rollCardId(options) {
     const opts = options || {};
     const Data = getData();
+    const p = getProfile();
     const allIds = Object.keys(Data.UNIT_LINES).concat(Object.keys(Data.SPELLS))
       .filter((id) => !opts.faction || Data.getCardDef(id).faction === opts.faction);
     const r = opts.rng ? opts.rng() : Math.random();
@@ -315,6 +369,11 @@
     }
     let pool = allIds.filter((id) => getCardRarity(id) === targetRarity);
     if (!pool.length) pool = allIds;
+    // Soft duplicate protection: favor cards the player hasn't maxed out yet!
+    if (opts.preferMissing) {
+      const missing = pool.filter((id) => (Number(p.owned[id]) || 0) < getMaxCopies(id));
+      if (missing.length) pool = missing;
+    }
     const pickIdx = Math.floor((opts.rng ? opts.rng() : Math.random()) * pool.length);
     return pool[pickIdx];
   }
@@ -363,11 +422,18 @@
     const diffMult = mode === 'online' ? 1.0 : (difficulty === 'hard' ? 1.3 : difficulty === 'easy' ? 0.8 : 1.0);
     let amberEarned = Math.round((amberBase + Math.min(9, round) * 2) * diffMult);
 
+    const today = getTodayKey();
+    let firstWinBonus = 0;
     if (outcome === 'win') {
       p.stats.wins += 1;
       p.stats.streak += 1;
       if (p.stats.streak > p.stats.bestStreak) p.stats.bestStreak = p.stats.streak;
       if (p.stats.streak >= 2) amberEarned += Math.min(25, p.stats.streak * 5);
+      if (p.firstWinDate !== today) {
+        p.firstWinDate = today;
+        firstWinBonus = FIRST_WIN_BONUS_AMBER;
+        amberEarned += firstWinBonus;
+      }
       if (mode === 'online') p.stats.onlineWins += 1;
       if (faction === 'dinos') p.stats.winsDinos += 1;
       if (faction === 'dragons') p.stats.winsDragons += 1;
@@ -401,10 +467,10 @@
       }
     });
 
-    // Random card reward on EVERY WIN (15% chance for ✦ Foil upgrade!)
+    // Random card reward on EVERY WIN (15% Foil, first win of day favors unmaxed cards!)
     let cardReward = null;
     if (outcome === 'win') {
-      const cardId = rollCardId({ rng });
+      const cardId = rollCardId({ rng, preferMissing: firstWinBonus > 0 });
       const foilRoll = (rng ? rng() : Math.random()) < 0.15;
       cardReward = grantCardDrop(cardId, foilRoll);
     }
@@ -414,6 +480,7 @@
 
     return {
       amberEarned,
+      firstWinBonus,
       xpEarned: Math.round(xpGain * diffMult),
       levelsGained,
       cardReward,
@@ -421,6 +488,38 @@
       newAchievements,
       profile: p
     };
+  }
+
+  function isDailyGiftReady() {
+    return getProfile().dailyGiftDate !== getTodayKey();
+  }
+
+  function claimDailyGift(rng) {
+    const p = getProfile();
+    const today = getTodayKey();
+    if (p.dailyGiftDate === today) return { ok: false, error: 'Already claimed today!' };
+    p.dailyGiftDate = today;
+    p.amber += DAILY_GIFT_AMBER;
+    const cardId = rollCardId({ rng, preferMissing: true });
+    const isFoil = (rng ? rng() : Math.random()) < 0.1;
+    const cardDrop = grantCardDrop(cardId, isFoil);
+    const newAchievements = checkAchievements();
+    save();
+    return { ok: true, amber: DAILY_GIFT_AMBER, cardDrop, newAchievements };
+  }
+
+  function getFavoriteFaction() {
+    const p = getProfile();
+    if (p.stats.winsDinos > p.stats.winsDragons) return 'Dinosaurs';
+    if (p.stats.winsDragons > p.stats.winsDinos) return 'Dragons';
+    return p.avatarFaction === 'dragons' ? 'Dragons' : 'Dinosaurs';
+  }
+
+  function getTopDeckId() {
+    const dw = getProfile().stats.deckWins || {};
+    let bestId = null; let bestCnt = 0;
+    Object.keys(dw).forEach((id) => { if (dw[id] > bestCnt) { bestCnt = dw[id]; bestId = id; } });
+    return bestId ? { id: bestId, wins: bestCnt } : null;
   }
 
   function claimQuest(questId) {
@@ -493,7 +592,8 @@
 
   function getUnclaimedQuestCount() {
     const p = getProfile();
-    return p.quests.filter((q) => !q.claimed && q.progress >= q.target).length;
+    const qReady = p.quests.filter((q) => !q.claimed && q.progress >= q.target).length;
+    return qReady + (p.dailyGiftDate !== getTodayKey() ? 1 : 0);
   }
 
   global.DDProgression = {
@@ -501,6 +601,8 @@
     RARITIES,
     FOIL_CRAFT_COST,
     FOIL_DUST_VALUE,
+    DAILY_GIFT_AMBER,
+    FIRST_WIN_BONUS_AMBER,
     ACHIEVEMENTS,
     getCardRarity,
     getRarityMeta,
@@ -513,6 +615,10 @@
     setName,
     setAvatarFaction,
     setTitle,
+    isDailyGiftReady,
+    claimDailyGift,
+    getFavoriteFaction,
+    getTopDeckId,
     recordMatchResult,
     claimQuest,
     openPack,

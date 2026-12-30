@@ -11,6 +11,20 @@
   let callbacks = {};
   let lastPackDrops = null;
   let revealedIdx = new Set();
+  let toastMsg = '';
+  let toastKind = 'ok';
+  let toastTimer = null;
+
+  function showToast(msg, kind) {
+    toastMsg = msg;
+    toastKind = kind || 'ok';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastMsg = ''; }, 4500);
+  }
+  function formatBadgeNotice(newAchievements) {
+    if (!newAchievements || !newAchievements.length) return '';
+    return `🏆 Unlocked: ${newAchievements.map((a) => `${a.name} (+${a.rewardAmber}◆, "${a.title}")`).join(', ')}`;
+  }
 
   function setTab(tab) {
     const tabs = { profile: dom.tabProfile, packs: dom.tabPacks, quests: dom.tabQuests, badges: dom.tabBadges };
@@ -70,8 +84,13 @@
         <button type="button" class="col-chip col-chip--dragons ${p.avatarFaction === 'dragons' ? 'is-active' : ''}" data-av="dragons">Dragon Crest</button>
       </div>
     `;
-    hero.querySelector('#profNameInput').addEventListener('change', (e) => {
+    hero.querySelector('#profNameInput').addEventListener('input', (e) => {
       Prog.setName(e.target.value);
+      if (callbacks.onProfileChanged) callbacks.onProfileChanged();
+    });
+    hero.querySelector('#profNameInput').addEventListener('blur', (e) => {
+      const saved = Prog.setName(e.target.value);
+      e.target.value = saved;
       if (callbacks.onProfileChanged) callbacks.onProfileChanged();
     });
     hero.querySelectorAll('[data-av]').forEach((btn) => {
@@ -84,6 +103,9 @@
     });
     dom.profileBody.appendChild(hero);
 
+    const favFac = Prog.getFavoriteFaction();
+    const topDeckInfo = Prog.getTopDeckId();
+    const topDeckObj = topDeckInfo && global.DDCollection ? global.DDCollection.getAnyDeck(topDeckInfo.id) : null;
     const statsCard = document.createElement('div');
     statsCard.className = 'rules-card';
     statsCard.innerHTML = `
@@ -96,8 +118,27 @@
         <div class="stat-tile"><strong>${colProg.unlockedCount}/${colProg.totalCards}</strong><span>Cards Found</span></div>
         <div class="stat-tile"><strong>${colProg.foilCount}/${colProg.totalCards}</strong><span>✦ Foils</span></div>
       </div>
+      <p class="prof-extra-meta">Favorite: <strong>${favFac}</strong>${topDeckObj ? ` • Top Deck: <strong>${topDeckObj.name}</strong> (${topDeckInfo.wins}W)` : ''} • Packs: <strong>${p.stats.packsOpened}</strong></p>
     `;
     dom.profileBody.appendChild(statsCard);
+
+    // Recent Matches mini-log (last 5 duels)
+    const hist = (global.DDMatchHistory && typeof global.DDMatchHistory.getAll === 'function') ? global.DDMatchHistory.getAll().slice(0, 5) : [];
+    if (hist.length > 0) {
+      const hCard = document.createElement('div');
+      hCard.className = 'rules-card';
+      hCard.innerHTML = '<h4>Recent Battles</h4>';
+      const list = document.createElement('div');
+      list.className = 'prof-history-list';
+      hist.forEach((m) => {
+        const row = document.createElement('div');
+        row.className = `prof-hist-row prof-hist--${m.outcome || 'draw'}`;
+        row.innerHTML = `<strong>${m.outcome === 'win' ? 'WIN' : m.outcome === 'lose' ? 'LOSS' : 'DRAW'}</strong><span>${m.deckName || 'Deck'} vs ${m.opponentDeckName || 'Rival'}</span><small>${m.finalHp}-${m.opponentFinalHp} HP • R${m.round || '?'}</small>`;
+        list.appendChild(row);
+      });
+      hCard.appendChild(list);
+      dom.profileBody.appendChild(hCard);
+    }
 
     if (p.unlockedTitles.length > 0) {
       const titleCard = document.createElement('div');
@@ -142,6 +183,13 @@
     const p = Prog.getProfile();
     updateWalletHeader();
     dom.packsBody.innerHTML = '';
+
+    if (toastMsg) {
+      const t = document.createElement('div');
+      t.className = `builder-msg builder-msg--${toastKind}`;
+      t.textContent = toastMsg;
+      dom.packsBody.appendChild(t);
+    }
 
     if (lastPackDrops) {
       const stage = document.createElement('div');
@@ -226,6 +274,8 @@
         Audio.SFX.evolve(2);
         lastPackDrops = res.drops;
         revealedIdx = new Set();
+        const badgeTxt = formatBadgeNotice(res.newAchievements);
+        if (badgeTxt) showToast(badgeTxt, 'ok');
         if (callbacks.onProfileChanged) callbacks.onProfileChanged();
         renderPacksTab();
       });
@@ -238,9 +288,51 @@
     updateWalletHeader();
     dom.questsBody.innerHTML = '';
 
+    if (toastMsg) {
+      const t = document.createElement('div');
+      t.className = `builder-msg builder-msg--${toastKind}`;
+      t.textContent = toastMsg;
+      dom.questsBody.appendChild(t);
+    }
+
+    // Free Casual Daily Gift (+Amber & 1 random card)
+    const giftReady = Prog.isDailyGiftReady();
+    const giftCard = document.createElement('div');
+    giftCard.className = `rules-card quest-card ${giftReady ? 'is-ready' : 'is-claimed'}`;
+    giftCard.innerHTML = `
+      <div class="quest-top">
+        <strong>🎁 Daily Free Gift</strong>
+        <span class="sum-pill">+${Prog.DAILY_GIFT_AMBER} ◆ + 1 Card</span>
+      </div>
+      <div class="quest-bottom">
+        <span>${giftReady ? 'Ready to claim! (10% ✦ Foil)' : 'Come back tomorrow for another gift'}</span>
+        ${giftReady ? '<button type="button" class="mini-pill-btn mini-pill-btn--gold" id="btnClaimDaily">Claim Gift</button>' : '<span class="quest-done-lbl">✓ Claimed</span>'}
+      </div>
+    `;
+    const giftBtn = giftCard.querySelector('#btnClaimDaily');
+    if (giftBtn) {
+      giftBtn.addEventListener('click', () => {
+        Audio.unlock();
+        const res = Prog.claimDailyGift();
+        if (res.ok) {
+          Audio.SFX.victory();
+          const def = Data.getCardDef(res.cardDrop.cardId);
+          const nm = def ? (def.type === 'unit' ? def.origin : def.name) : res.cardDrop.cardId;
+          const cardNote = res.cardDrop.convertedShards > 0
+            ? `${nm} (max dupe → +${res.cardDrop.convertedShards}✧)`
+            : `${nm}${res.cardDrop.isFoil ? ' ✦ FOIL!' : ''}`;
+          const bTxt = formatBadgeNotice(res.newAchievements);
+          showToast(`+${res.amber}◆ & ${cardNote}${bTxt ? ` • ${bTxt}` : ''}`, 'ok');
+          if (callbacks.onProfileChanged) callbacks.onProfileChanged();
+          renderQuestsTab();
+        }
+      });
+    }
+    dom.questsBody.appendChild(giftCard);
+
     const note = document.createElement('div');
     note.className = 'col-unlimited-banner';
-    note.textContent = `Daily Quests (${p.questsDate}) — Play battles to earn bonus Amber & XP!`;
+    note.textContent = `Daily Quests (${p.questsDate}) — First win each day grants +${Prog.FIRST_WIN_BONUS_AMBER} ◆ bonus!`;
     dom.questsBody.appendChild(note);
 
     p.quests.forEach((q) => {
@@ -268,6 +360,8 @@
           const res = Prog.claimQuest(q.id);
           if (res.ok) {
             Audio.SFX.victory();
+            const bTxt = formatBadgeNotice(res.newAchievements);
+            showToast(`Claimed +${res.amber}◆ & +${res.xp} XP${res.levelsGained ? ` • ★ LEVEL UP (+${res.levelsGained * 50}◆)!` : ''}${bTxt ? ` • ${bTxt}` : ''}`, 'ok');
             if (callbacks.onProfileChanged) callbacks.onProfileChanged();
             renderQuestsTab();
           }

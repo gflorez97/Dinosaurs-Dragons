@@ -413,3 +413,61 @@ test('progression awards Amber/XP/card on win, converts max dupes to Shards, and
   assert.ok(dupeWin.cardReward);
   assert.ok(Prog.getProfile().shards >= prevShards);
 });
+
+test('progression backfills history once, supports daily gift, first-win bonus, and clamps corrupt quests', () => {
+  const store = {
+    dd_match_history_v1: JSON.stringify([
+      { outcome: 'win', mode: 'online', deckFaction: 'dragons', deckId: 'dragons_tide', stats: { evolutions: 2, dmgDealt: 18 } },
+      { outcome: 'lose', mode: 'ai', deckFaction: 'dinos', deckId: 'dinos_aggro', stats: { evolutions: 0, dmgDealt: 7 } },
+      { outcome: 'win', mode: 'ai', deckFaction: 'dinos', deckId: 'dinos_aggro', stats: { evolutions: 1, dmgDealt: 15 } }
+    ])
+  };
+  const mockLS = {
+    getItem: (k) => (k in store ? store[k] : null),
+    setItem: (k, v) => { store[k] = String(v); },
+    removeItem: (k) => { delete store[k]; }
+  };
+  const context = loadBrowserScript('js/data.js', { localStorage: mockLS });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js/progression.js'), 'utf8'), context);
+  const Prog = context.DDProgression;
+
+  const p = Prog.getProfile();
+  assert.equal(p.stats.games, 3);
+  assert.equal(p.stats.wins, 2);
+  assert.equal(p.stats.losses, 1);
+  assert.equal(p.stats.onlineWins, 1);
+  assert.equal(p.stats.evolutions, 3);
+  assert.equal(p.stats.bestStreak, 1);
+  assert.equal(Prog.getTopDeckId().wins, 1);
+
+  // Reloading cache must NOT double-count history
+  Prog.resetCache();
+  assert.equal(Prog.getProfile().stats.games, 3);
+
+  // Daily gift grants +45 Amber + 1 card once per day
+  assert.equal(Prog.isDailyGiftReady(), true);
+  const beforeBadge = Prog.getUnclaimedQuestCount();
+  const amberBefore = Prog.getProfile().amber;
+  const g1 = Prog.claimDailyGift(() => 0.99);
+  assert.equal(g1.ok, true);
+  assert.equal(Prog.getProfile().amber, amberBefore + Prog.DAILY_GIFT_AMBER);
+  assert.equal(Prog.isDailyGiftReady(), false);
+  assert.equal(Prog.getUnclaimedQuestCount(), beforeBadge - 1);
+  assert.equal(Prog.claimDailyGift().ok, false);
+
+  // First win of day bonus applies once, not on second win
+  const w1 = Prog.recordMatchResult({ outcome: 'win', mode: 'ai', difficulty: 'normal', round: 4, faction: 'dinos', deckId: 'dinos_aggro', evolutions: 1, dmgDealt: 12, rng: () => 0.99 });
+  assert.equal(w1.firstWinBonus, Prog.FIRST_WIN_BONUS_AMBER);
+  const w2 = Prog.recordMatchResult({ outcome: 'win', mode: 'ai', difficulty: 'normal', round: 4, faction: 'dinos', deckId: 'dinos_aggro', evolutions: 1, dmgDealt: 12, rng: () => 0.99 });
+  assert.equal(w2.firstWinBonus, 0);
+
+  // Corrupted negative/overflowing quest progress clamps cleanly on load
+  const parsed = JSON.parse(store.dd_profile_v1);
+  parsed.quests[0].progress = 9999;
+  parsed.quests[1].progress = -5;
+  store.dd_profile_v1 = JSON.stringify(parsed);
+  Prog.resetCache();
+  const reloaded = Prog.getProfile();
+  assert.equal(reloaded.quests[0].progress, reloaded.quests[0].target);
+  assert.equal(reloaded.quests[1].progress, 0);
+});

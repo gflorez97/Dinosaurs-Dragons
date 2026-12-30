@@ -3234,5 +3234,96 @@ body.reduced-motion .fx-shockwave {
 .end-drop-copy strong { font-family: var(--font-display); font-size: 0.74rem; color: var(--ink); }
 .end-drop-copy small { font-size: 0.6rem; font-weight: 800; color: #128035; }
 .end-extra-note { font-size: 0.6rem; font-weight: 800; color: #6b3b18; text-align: center; }
+.end-firstwin-pill { background: #d3f9d8; border-color: #158f3e; color: #094a20; }
 .setting-row--stack { flex-direction: column; align-items: flex-start; gap: 6px; }
 .setting-row--stack .col-filter-row { width: 100%; }
+
+/* Disabled tactile arcade buttons (e.g., unaffordable booster packs) */
+.arcade-btn:disabled {
+  opacity: 0.48;
+  filter: grayscale(0.45);
+  cursor: not-allowed;
+  box-shadow: 0 2px 0 rgba(38, 18, 8, 0.35);
+}
+
+/* Title AI Difficulty Strip & Collection Banner Flex */
+.title-diff-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: -2px 0 2px;
+}
+.title-diff-lbl {
+  font-family: var(--font-arcade);
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: #6b411e;
+}
+.title-diff-row .col-chip { padding: 2px 9px; font-size: 0.58rem; }
+.col-banner-flex {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  text-align: left;
+}
+
+/* Casual First-Match Coach Tip Bar */
+.coach-tip-bar {
+  margin: 2px 10px 0;
+  padding: 4px 8px 4px 10px;
+  border-radius: 10px;
+  border: 2px solid #8a4b0c;
+  background: linear-gradient(90deg, #fff5b0, #ffe066);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  position: relative;
+  z-index: 16;
+  box-shadow: 0 2px 0 rgba(38, 18, 8, 0.32);
+}
+.coach-tip-text { font-size: 0.62rem; font-weight: 900; line-height: 1.18; }
+.coach-tip-dismiss {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1.5px solid var(--ink);
+  background: #fffdf5;
+  color: var(--ink);
+  font-family: var(--font-arcade);
+  font-size: 0.58rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Profile Recent Battles & Extra Stats */
+.prof-extra-meta {
+  margin: 2px 0 0;
+  font-size: 0.6rem;
+  color: #5c3618;
+  text-align: center;
+}
+.prof-history-list { display: grid; gap: 4px; }
+.prof-hist-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 7px;
+  border-radius: 8px;
+  background: #fffdf5;
+  border: 1.5px solid #c9a76a;
+  font-size: 0.6rem;
+}
+.prof-hist-row strong { font-family: var(--font-arcade); font-size: 0.56rem; }
+.prof-hist-row span { font-weight: 800; color: #3d210f; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prof-hist-row small { font-weight: 800; color: #6b411e; white-space: nowrap; }
+.prof-hist--win { border-left: 4px solid #1ca846; }
+.prof-hist--win strong { color: #128035; }
+.prof-hist--lose { border-left: 4px solid #d61c22; }
+.prof-hist--lose strong { color: #b8141c; }
+.prof-hist--draw { border-left: 4px solid #228be6; }
+.prof-hist--draw strong { color: #1971c2; }

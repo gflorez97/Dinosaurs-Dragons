@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=19" />
+  <link rel="stylesheet" href="styles.css?v=20" />
 </head>
 <body>
   <!-- Vivid tabletop wood backdrop for desktop -->
@@ -72,6 +72,12 @@
         <span class="action-feed-dot"></span>
         <span class="action-feed-text" id="actionFeedText">Battle start! Play 1 of 3 cards each round.</span>
       </button>
+
+      <!-- Casual First-Match Coach Tip (dismissible permanently) -->
+      <div class="coach-tip-bar hidden" id="coachTipBar" role="status" aria-live="polite">
+        <span class="coach-tip-text" id="coachTipText">Play 1 card to end your turn!</span>
+        <button class="coach-tip-dismiss" id="btnDismissCoach" type="button">Got it</button>
+      </div>
 
       <!-- Rival Unit Lane -->
       <div class="battle-lane battle-lane--rival" id="rivalLane">
@@ -203,6 +209,12 @@
               <span class="btn-rich-icon" id="iconPlayBtn" aria-hidden="true"></span>
               <span class="btn-rich-copy"><strong>PLAY VS AI</strong><small>Solo Battle • 20-Card Decks</small></span>
             </button>
+            <div class="title-diff-row" id="titleDiffRow" role="radiogroup" aria-label="Solo AI difficulty">
+              <span class="title-diff-lbl">AI:</span>
+              <button type="button" class="col-chip" data-diff="easy">Easy</button>
+              <button type="button" class="col-chip" data-diff="normal">Normal</button>
+              <button type="button" class="col-chip" data-diff="hard">Hard (+30%)</button>
+            </div>
             <div class="title-actions-row">
               <button class="arcade-btn arcade-btn--online arcade-btn--rich is-dinos" id="btnOnline" type="button">
                 <span class="btn-rich-icon" id="iconOnlineBtn" aria-hidden="true"></span>
@@ -457,18 +469,18 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
-  <script src="js/data.js?v=19"></script>
-  <script src="js/progression.js?v=19"></script>
-  <script src="js/collection.js?v=19"></script>
-  <script src="js/multiplayer.js?v=19"></script>
-  <script src="js/audio.js?v=19"></script>
-  <script src="js/prefs.js?v=19"></script>
-  <script src="js/art.js?v=19"></script>
-  <script src="js/zoom.js?v=19"></script>
-  <script src="js/profile-ui.js?v=19"></script>
-  <script src="js/collection-ui.js?v=19"></script>
-  <script src="js/ai.js?v=19"></script>
-  <script src="js/game.js?v=19"></script>
+  <script src="js/data.js?v=20"></script>
+  <script src="js/progression.js?v=20"></script>
+  <script src="js/collection.js?v=20"></script>
+  <script src="js/multiplayer.js?v=20"></script>
+  <script src="js/audio.js?v=20"></script>
+  <script src="js/prefs.js?v=20"></script>
+  <script src="js/art.js?v=20"></script>
+  <script src="js/zoom.js?v=20"></script>
+  <script src="js/profile-ui.js?v=20"></script>
+  <script src="js/collection-ui.js?v=20"></script>
+  <script src="js/ai.js?v=20"></script>
+  <script src="js/game.js?v=20"></script>
   <script>
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
       window.addEventListener('load', () => {
