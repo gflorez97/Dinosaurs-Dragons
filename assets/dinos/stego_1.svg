@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="stbg1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#c4f288"/>
+      <stop offset="52%" stop-color="#2ea348"/>
+      <stop offset="100%" stop-color="#0b4520"/>
+    </linearGradient>
+    <linearGradient id="stbody1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#52db5e"/>
+      <stop offset="100%" stop-color="#146e31"/>
+    </linearGradient>
+    <linearGradient id="plate1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff4a8"/>
+      <stop offset="100%" stop-color="#d49e1c"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" fill="url(#stbg1)"/>
+  <!-- Sunlit clearing ground -->
+  <ellipse cx="128" cy="216" rx="124" ry="44" fill="#18662e"/>
+  <ellipse cx="128" cy="222" rx="116" ry="30" fill="#0d3d1b"/>
+  <!-- Cute briar bushes -->
+  <path d="M16 196 Q36 164 60 194 Z" fill="#1c7a38"/>
+  <path d="M196 194 Q220 160 244 196 Z" fill="#1c7a38"/>
+  <!-- Back golden thorn plates -->
+  <g fill="url(#plate1)" stroke="#092b12" stroke-width="4" stroke-linejoin="round">
+    <polygon points="74,142 86,98 106,128"/>
+    <polygon points="104,124 124,72 146,118"/>
+    <polygon points="140,122 162,84 176,128"/>
+    <polygon points="168,136 188,108 194,144"/>
+  </g>
+  <!-- Spiked tail -->
+  <path d="M74 166 Q44 164 26 148 Q38 184 78 188 Z" fill="url(#stbody1)" stroke="#092b12" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="36,154 22,126 48,150" fill="#fff3a8" stroke="#092b12" stroke-width="3.5" stroke-linejoin="round"/>
+  <polygon points="50,160 44,132 62,158" fill="#fff3a8" stroke="#092b12" stroke-width="3.5" stroke-linejoin="round"/>
+  <!-- Chunky sturdy legs -->
+  <rect x="86" y="176" width="24" height="40" rx="10" fill="#156e32" stroke="#092b12" stroke-width="4"/>
+  <rect x="148" y="176" width="24" height="40" rx="10" fill="#156e32" stroke="#092b12" stroke-width="4"/>
+  <!-- Plump juvenile Stegosaurus body -->
+  <ellipse cx="132" cy="158" rx="64" ry="38" fill="url(#stbody1)" stroke="#092b12" stroke-width="4.5"/>
+  <path d="M84 172 Q132 198 182 172 Q144 182 84 172 Z" fill="#cbf277"/>
+  <!-- Friendly head -->
+  <path d="M180 154 Q206 138 228 156 Q226 178 196 182 L176 170 Z" fill="#37c954" stroke="#092b12" stroke-width="4.5" stroke-linejoin="round"/>
+  <circle cx="204" cy="156" r="6" fill="#fffce0" stroke="#092b12" stroke-width="2.5"/>
+  <circle cx="206" cy="156" r="3" fill="#0d2612"/>
+  <path d="M214 172 Q220 170 225 168" stroke="#092b12" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <!-- Small amber defense glints -->
+  <polygon points="124,52 128,60 136,64 128,68 124,76 120,68 112,64 120,60" fill="#fff8b0"/>
+</svg>

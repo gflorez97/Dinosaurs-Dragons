@@ -16,6 +16,44 @@
   const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
   const NAME_KEY = 'dd_player_name_v1';
+  const RECONNECT_KEY = 'dd_reconnect_v1';
+  const QUICK_EMOTES = [
+    { id: 'gl', label: 'Good luck!' },
+    { id: 'nice', label: 'Nice evolve!' },
+    { id: 'whoa', label: 'Whoa!' },
+    { id: 'gg', label: 'Good game!' }
+  ];
+
+  function getCustomServerUrl() {
+    try {
+      const fromWin = global.DD_SERVER_URL;
+      if (fromWin && /^wss?:\/\//i.test(fromWin)) return String(fromWin).replace(/\/+$/, '');
+      if (global.location && global.location.search) {
+        const params = new URLSearchParams(global.location.search);
+        const srv = params.get('server');
+        if (srv && /^wss?:\/\//i.test(srv)) return srv.replace(/\/+$/, '');
+      }
+    } catch (_e) { /* ignore */ }
+    return null;
+  }
+
+  function saveReconnectMeta(data) {
+    try {
+      if (global.sessionStorage) {
+        if (data) global.sessionStorage.setItem(RECONNECT_KEY, JSON.stringify(data));
+        else global.sessionStorage.removeItem(RECONNECT_KEY);
+      }
+    } catch (_e) { /* ignore */ }
+  }
+
+  function getReconnectMeta() {
+    try {
+      const raw = global.sessionStorage ? global.sessionStorage.getItem(RECONNECT_KEY) : null;
+      return raw ? JSON.parse(raw) : null;
+    } catch (_e) {
+      return null;
+    }
+  }
 
   let client = null;
   let brokerIdx = 0;
@@ -277,6 +315,7 @@
     mmLocked = false;
     declinedIds = new Set();
     pendingReliable.clear();
+    saveReconnectMeta(null);
     disconnectClientOnly();
   }
 
@@ -286,6 +325,7 @@
     }
     const check = global.DDCollection.validateDeckPayload(msg.faction, msg.deckCards);
     if (!check.ok) return check;
+    const foils = global.DDCollection.sanitizeFoils ? global.DDCollection.sanitizeFoils(msg.faction, msg.deckFoils) : [];
     return {
       ok: true,
       profile: {
@@ -294,7 +334,8 @@
         faction: msg.faction,
         deckName: String(msg.deckName || 'Custom Deck').slice(0, 22),
         deckStyle: String(msg.deckStyle || 'Custom').slice(0, 12),
-        deckCards: msg.deckCards.slice()
+        deckCards: msg.deckCards.slice(),
+        deckFoils: foils
       }
     };
   }
@@ -324,6 +365,7 @@
     peerId = oppProfile.playerId;
     peerProfile = oppProfile;
     lastPeerSeen = Date.now();
+    saveReconnectMeta({ roomCode: code, role: matchRole, myId, faction: myProfile.faction, name: myProfile.name, ts: Date.now() });
     startHeartbeat();
     if (typeof activeHandlers.onMatchReady === 'function') {
       activeHandlers.onMatchReady({
@@ -338,13 +380,14 @@
   function buildJoinPacket(type) {
     return {
       type,
-      v: 1,
+      v: 2,
       playerId: myId,
       name: myProfile.name,
       faction: myProfile.faction,
       deckName: myProfile.deckName,
       deckStyle: myProfile.deckStyle,
-      deckCards: myProfile.deckCards
+      deckCards: myProfile.deckCards,
+      deckFoils: myProfile.deckFoils || []
     };
   }
 
@@ -542,7 +585,10 @@
       faction: profile.faction,
       deckName: String(profile.deckName || 'Deck').slice(0, 22),
       deckStyle: String(profile.deckStyle || 'Custom').slice(0, 12),
-      deckCards: profile.deckCards.slice()
+      deckCards: profile.deckCards.slice(),
+      deckFoils: (global.DDCollection && global.DDCollection.sanitizeFoils)
+        ? global.DDCollection.sanitizeFoils(profile.faction, profile.deckFoils)
+        : []
     };
   }
 
@@ -697,16 +743,34 @@
     resetSession(true);
   });
 
+  function sendEmote(emoteId) {
+    const emote = QUICK_EMOTES.find((e) => e.id === emoteId);
+    if (!emote) return false;
+    return sendPacket({ type: 'EMOTE', emoteId: emote.id, text: emote.label });
+  }
+
+  function getTransportInfo() {
+    const customUrl = getCustomServerUrl();
+    return customUrl
+      ? { kind: 'worker-ws', name: 'Dedicated Worker', url: customUrl }
+      : { kind: 'mqtt-wss', name: activeBrokerName || BROKERS[0].name, url: BROKERS[brokerIdx].url };
+  }
+
   global.DDMultiplayer = {
+    QUICK_EMOTES,
     genCode: () => genToken(5),
     sanitizeCode,
     getSavedName,
     saveName,
+    getCustomServerUrl,
+    getReconnectMeta,
+    getTransportInfo,
     createRoom,
     joinRoom,
     findRandomMatch,
     sendPacket,
     sendReliable,
+    sendEmote,
     setHandlers,
     leave: () => resetSession(true),
     isActive,

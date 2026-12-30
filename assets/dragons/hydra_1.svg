@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="hybg1" cx="50%" cy="46%" r="72%">
+      <stop offset="0%" stop-color="#ffdc7a"/>
+      <stop offset="34%" stop-color="#e3361c"/>
+      <stop offset="74%" stop-color="#7a0a14"/>
+      <stop offset="100%" stop-color="#2b0308"/>
+    </radialGradient>
+    <linearGradient id="hybody1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ff6e33"/>
+      <stop offset="60%" stop-color="#c91822"/>
+      <stop offset="100%" stop-color="#5c0810"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" fill="url(#hybg1)"/>
+  <!-- Volcanic shelf -->
+  <polygon points="0,206 72,186 186,190 256,208 256,256 0,256" fill="#42060c"/>
+  <!-- Cute ember wings -->
+  <path d="M128 148 L48 82 L62 138 Z" fill="#a8121f" stroke="#260308" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M128 148 L208 82 L194 138 Z" fill="#a8121f" stroke="#260308" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Dual twisting necks -->
+  <path d="M114 168 Q88 134 78 96" fill="none" stroke="#260308" stroke-width="28" stroke-linecap="round"/>
+  <path d="M114 168 Q88 134 78 96" fill="none" stroke="url(#hybody1)" stroke-width="20" stroke-linecap="round"/>
+  <path d="M142 168 Q168 134 178 96" fill="none" stroke="#260308" stroke-width="28" stroke-linecap="round"/>
+  <path d="M142 168 Q168 134 178 96" fill="none" stroke="url(#hybody1)" stroke-width="20" stroke-linecap="round"/>
+  <!-- Plump shared base body -->
+  <ellipse cx="128" cy="182" rx="44" ry="30" fill="url(#hybody1)" stroke="#260308" stroke-width="4.5"/>
+  <path d="M106 188 Q128 206 150 188 Q128 176 106 188 Z" fill="#ffbe45"/>
+  <!-- Left head -->
+  <path d="M52 102 Q58 68 92 74 L104 98 Q82 114 58 112 Z" fill="#eb3122" stroke="#260308" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="78,72 64,46 88,70" fill="#ffd24d" stroke="#260308" stroke-width="3"/>
+  <circle cx="74" cy="88" r="5" fill="#fff7b0" stroke="#260308" stroke-width="2"/>
+  <circle cx="73" cy="88" r="2.4" fill="#2b0308"/>
+  <!-- Right head -->
+  <path d="M204 102 Q198 68 164 74 L152 98 Q174 114 198 112 Z" fill="#eb3122" stroke="#260308" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="178,72 192,46 168,70" fill="#ffd24d" stroke="#260308" stroke-width="3"/>
+  <circle cx="182" cy="88" r="5" fill="#fff7b0" stroke="#260308" stroke-width="2"/>
+  <circle cx="183" cy="88" r="2.4" fill="#2b0308"/>
+  <!-- Twin little ember puffs -->
+  <polygon points="48,106 24,96 36,114 18,120 44,120" fill="#ffe14d"/>
+  <polygon points="208,106 232,96 220,114 238,120 212,120" fill="#ffe14d"/>
+</svg>

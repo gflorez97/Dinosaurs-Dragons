@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="sky2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#c4ff8f"/>
+      <stop offset="40%" stop-color="#22a856"/>
+      <stop offset="100%" stop-color="#06361c"/>
+    </linearGradient>
+    <radialGradient id="glow2" cx="45%" cy="38%" r="54%">
+      <stop offset="0%" stop-color="#fff8ad" stop-opacity="0.78"/>
+      <stop offset="60%" stop-color="#5cf07a" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#094a24" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wing2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#a8ff75"/>
+      <stop offset="45%" stop-color="#1ca64a"/>
+      <stop offset="100%" stop-color="#084021"/>
+    </linearGradient>
+    <linearGradient id="gold2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff6ad"/>
+      <stop offset="100%" stop-color="#d49e1c"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" fill="url(#sky2)"/>
+  <rect width="256" height="256" fill="url(#glow2)"/>
+  <!-- Dynamic windswept canyon ridges -->
+  <polygon points="0,204 54,158 106,192 162,148 256,198 256,256 0,256" fill="#0d5c30" opacity="0.7"/>
+  <polygon points="0,224 72,196 144,220 208,190 256,214 256,256 0,256" fill="#052b16"/>
+  <!-- Swirling gale arcs -->
+  <path d="M10 176 Q78 148 142 166 T246 118" fill="none" stroke="#f0ffbf" stroke-width="6" stroke-linecap="round" opacity="0.62"/>
+  <path d="M18 112 Q88 94 148 108 T242 54" fill="none" stroke="#d1ff8c" stroke-width="4" stroke-linecap="round" opacity="0.5"/>
+  <!-- Swept upper wing -->
+  <path d="M116 122 L206 24 L228 32 Q196 98 158 134 Z" fill="#106b33" stroke="#062613" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M122 118 L208 28" stroke="#e4ff9e" stroke-width="3.5" opacity="0.75"/>
+  <path d="M150 94 L196 68 M140 108 L178 96" stroke="#073319" stroke-width="3"/>
+  <!-- Dominant foreground diving wing -->
+  <path d="M116 128 Q58 58 8 44 Q24 128 86 168 L128 148 Z" fill="url(#wing2)" stroke="#062613" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M114 126 L14 48" stroke="#f4ffbd" stroke-width="4" opacity="0.82"/>
+  <path d="M104 134 Q54 96 22 88" fill="none" stroke="#083d1e" stroke-width="3" opacity="0.7"/>
+  <path d="M98 146 Q62 126 38 126" fill="none" stroke="#083d1e" stroke-width="3" opacity="0.65"/>
+  <!-- Golden wingtip talons -->
+  <polygon points="106,118 82,92 104,104" fill="url(#gold2)" stroke="#062613" stroke-width="2.5"/>
+  <!-- Streamlined torso & trailing claws -->
+  <path d="M88 154 L126 122 L158 122 L126 164 Z" fill="#1fb04e" stroke="#062613" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M94 156 L58 186 L72 192 L106 162 Z" fill="#116932" stroke="#062613" stroke-width="3.5"/>
+  <path d="M114 158 L92 192 L108 194 L124 162 Z" fill="#116932" stroke="#062613" stroke-width="3.5"/>
+  <!-- Blade-like head crest -->
+  <path d="M148 118 L112 64 L164 102 Z" fill="url(#gold2)" stroke="#062613" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M138 114 L182 98 L194 118 L148 134 Z" fill="#2bd15e" stroke="#062613" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Fierce spear beak -->
+  <path d="M178 102 L246 116 L176 128 Z" fill="url(#gold2)" stroke="#062613" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M178 116 L240 116" stroke="#7a4c08" stroke-width="2.5"/>
+  <!-- Intense amber eye -->
+  <polygon points="164,107 179,103 176,113 164,113" fill="#fff799" stroke="#062613" stroke-width="2.5"/>
+  <polygon points="171,105 175,108 171,112 169,108" fill="#09210e"/>
+  <!-- Wind slash sparks -->
+  <polygon points="212,158 242,146 218,166" fill="#fffcc4"/>
+  <polygon points="38,200 72,188 46,208" fill="#e8ffad"/>
+</svg>

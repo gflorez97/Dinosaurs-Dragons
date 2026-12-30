@@ -62,14 +62,23 @@ function draw(fighter) {
   return cardId;
 }
 
-function damageUnit(fighter, rawDamage) {
-  if (!fighter.unit) return 0;
+function isChilled(fighter, opponent) {
+  if (!fighter?.unit || !opponent?.unit) return false;
+  return Data.getCardDef(opponent.unit.lineId)?.ability === 'chill';
+}
+
+function damageUnit(fighter, rawDamage, chilled) {
+  if (!fighter.unit || rawDamage <= 0) return { dealt: 0, evaded: false };
+  if (fighter.unit.evadeReady && !chilled) {
+    fighter.unit.evadeReady = false;
+    return { dealt: 0, evaded: true };
+  }
   const def = Data.getCardDef(fighter.unit.lineId);
   const stage = Data.getUnitStage(fighter.unit.lineId, fighter.unit.level);
-  const armor = def?.ability === 'armor' ? stage.abilityVal : 0;
+  const armor = (!chilled && def?.ability === 'armor') ? stage.abilityVal : 0;
   const dealt = armor ? Math.max(1, rawDamage - armor) : rawDamage;
   fighter.unit.hp -= dealt;
-  return dealt;
+  return { dealt, evaded: false };
 }
 
 function applyCard(fighter, opponent, cardId) {
@@ -87,6 +96,7 @@ function applyCard(fighter, opponent, cardId) {
         fighter.unit.atk += Data.OVERCHARGE_ATK;
         fighter.unit.hp += Data.OVERCHARGE_HP + Data.EVO_HEAL;
       }
+      if (def.ability === 'evade') fighter.unit.evadeReady = true;
     } else {
       const resolve = Data.getResolveBonus(fighter);
       const stage = Data.getUnitStage(cardId, 1);
@@ -96,17 +106,19 @@ function applyCard(fighter, opponent, cardId) {
         atk: stage.atk + resolve,
         hp: stage.hp + resolve,
         atkDebuff: 0,
-        tempSwift: false
+        tempSwift: false,
+        evadeReady: def.ability === 'evade'
       };
     }
-    if (def.ability === 'scorch' && opponent.unit) {
-      damageUnit(opponent, Data.getUnitStage(cardId, fighter.unit.level).abilityVal);
+    if (def.ability === 'scorch' && opponent.unit && !isChilled(fighter, opponent)) {
+      damageUnit(opponent, Data.getUnitStage(cardId, fighter.unit.level).abilityVal, isChilled(opponent, fighter));
     }
     fighter.discard.push(cardId);
     return;
   }
 
   fighter.discard.push(cardId);
+  const oppChilled = isChilled(opponent, fighter);
   const effect = def.effectType;
   if (effect === 'buff_hp' && fighter.unit) fighter.unit.hp += def.value;
   else if (effect === 'buff_atk' && fighter.unit) fighter.unit.atk += def.value;
@@ -131,24 +143,24 @@ function applyCard(fighter, opponent, cardId) {
   } else if (effect === 'heal_player') fighter.hp = Math.min(fighter.maxHp, fighter.hp + def.value);
   else if (effect === 'damage_enemy') {
     if (opponent.unit) {
-      damageUnit(opponent, def.value);
+      damageUnit(opponent, def.value, oppChilled);
       const drop = Math.min(opponent.unit.atk, def.weaken || 0);
       opponent.unit.atk -= drop;
       opponent.unit.atkDebuff = (opponent.unit.atkDebuff || 0) + drop;
     } else opponent.hp = Math.max(0, opponent.hp - (def.faceValue || def.value));
   } else if (effect === 'burn_both') {
-    if (opponent.unit) damageUnit(opponent, def.value);
+    if (opponent.unit) damageUnit(opponent, def.value, oppChilled);
     opponent.hp = Math.max(0, opponent.hp - def.faceValue);
   } else if (effect === 'tide_strike') {
     fighter.hp = Math.min(fighter.maxHp, fighter.hp + def.lifeValue);
     if (opponent.unit) {
-      damageUnit(opponent, def.value);
+      damageUnit(opponent, def.value, oppChilled);
       const drop = Math.min(opponent.unit.atk, def.weaken || 0);
       opponent.unit.atk -= drop;
       opponent.unit.atkDebuff = (opponent.unit.atkDebuff || 0) + drop;
     } else opponent.hp = Math.max(0, opponent.hp - def.faceValue);
   } else if (effect === 'dmg_and_buff') {
-    if (opponent.unit) damageUnit(opponent, def.value);
+    if (opponent.unit) damageUnit(opponent, def.value, oppChilled);
     else opponent.hp = Math.max(0, opponent.hp - def.faceValue);
     if (fighter.unit) fighter.unit.atk += def.atkValue;
   }
@@ -165,10 +177,22 @@ function removeDeadUnits(left, right) {
   }
 }
 
-function hasSwift(unit) {
+function hasSwift(unit, chilled) {
   if (!unit) return false;
   if (unit.tempSwift) return true;
+  if (chilled) return false;
   return Data.getCardDef(unit.lineId)?.ability === 'swift';
+}
+
+function applyCleave(attacker, defender, cleaveVal, defChilled) {
+  if (cleaveVal <= 0) return;
+  if (defender.unit && defender.unit.hp > 0) {
+    const hpB = defender.unit.hp;
+    const hit = damageUnit(defender, cleaveVal, defChilled);
+    if (!hit.evaded && hit.dealt > hpB) defender.hp = Math.max(0, defender.hp - (hit.dealt - hpB));
+  } else {
+    defender.hp = Math.max(0, defender.hp - cleaveVal);
+  }
 }
 
 function clash(left, right) {
@@ -178,74 +202,106 @@ function clash(left, right) {
     const rightDef = Data.getCardDef(right.unit.lineId);
     const leftStage = Data.getUnitStage(left.unit.lineId, left.unit.level);
     const rightStage = Data.getUnitStage(right.unit.lineId, right.unit.level);
+    const leftChilled = isChilled(left, right);
+    const rightChilled = isChilled(right, left);
 
-    if (leftDef.ability === 'riptide') {
+    if (!leftChilled && leftDef.ability === 'riptide') {
       const drop = Math.min(right.unit.atk, leftStage.abilityVal);
       right.unit.atk -= drop;
       right.unit.atkDebuff = (right.unit.atkDebuff || 0) + drop;
       left.unit.hp += leftStage.abilityVal;
     }
-    if (rightDef.ability === 'riptide') {
+    if (!rightChilled && rightDef.ability === 'riptide') {
       const drop = Math.min(left.unit.atk, rightStage.abilityVal);
       left.unit.atk -= drop;
       left.unit.atkDebuff = (left.unit.atkDebuff || 0) + drop;
       right.unit.hp += rightStage.abilityVal;
     }
 
-    const leftSwift = hasSwift(left.unit);
-    const rightSwift = hasSwift(right.unit);
+    const leftSwift = hasSwift(left.unit, leftChilled);
+    const rightSwift = hasSwift(right.unit, rightChilled);
+    const leftThorns = (!leftChilled && leftDef.ability === 'thorns') ? leftStage.abilityVal : 0;
+    const rightThorns = (!rightChilled && rightDef.ability === 'thorns') ? rightStage.abilityVal : 0;
+    const leftCleave = (!leftChilled && leftDef.ability === 'cleave') ? leftStage.abilityVal : 0;
+    const rightCleave = (!rightChilled && rightDef.ability === 'cleave') ? rightStage.abilityVal : 0;
+    const leftCrush = (!leftChilled && leftDef.ability === 'crush') ? leftStage.abilityVal : 0;
+    const rightCrush = (!rightChilled && rightDef.ability === 'crush') ? rightStage.abilityVal : 0;
+
     if (leftSwift && !rightSwift) {
       const rightHpBefore = right.unit.hp;
-      const dealt = damageUnit(right, left.unit.atk);
-      const excess = Math.max(0, dealt - rightHpBefore);
-      if (right.unit.hp > 0) {
-        const leftHpBefore = left.unit.hp;
-        const counter = damageUnit(left, right.unit.atk);
-        if (counter > leftHpBefore) left.hp = Math.max(0, left.hp - (counter - leftHpBefore));
+      const hit = damageUnit(right, left.unit.atk, rightChilled);
+      if (!hit.evaded) {
+        if (hit.dealt > rightHpBefore) right.hp = Math.max(0, right.hp - (hit.dealt - rightHpBefore));
+        if (rightThorns > 0) damageUnit(left, rightThorns, leftChilled);
       }
-      if (excess > 0) right.hp = Math.max(0, right.hp - excess);
+      applyCleave(left, right, leftCleave, rightChilled);
+      if (leftCrush > 0) right.hp = Math.max(0, right.hp - leftCrush);
+      if (right.unit.hp > 0 && left.unit.hp > 0) {
+        const leftHpBefore = left.unit.hp;
+        const rHit = damageUnit(left, right.unit.atk, leftChilled);
+        if (!rHit.evaded) {
+          if (rHit.dealt > leftHpBefore) left.hp = Math.max(0, left.hp - (rHit.dealt - leftHpBefore));
+          if (leftThorns > 0) damageUnit(right, leftThorns, rightChilled);
+        }
+        applyCleave(right, left, rightCleave, leftChilled);
+        if (rightCrush > 0) left.hp = Math.max(0, left.hp - rightCrush);
+      }
     } else if (rightSwift && !leftSwift) {
       const leftHpBefore = left.unit.hp;
-      const dealt = damageUnit(left, right.unit.atk);
-      const excess = Math.max(0, dealt - leftHpBefore);
-      if (left.unit.hp > 0) {
-        const rightHpBefore = right.unit.hp;
-        const counter = damageUnit(right, left.unit.atk);
-        if (counter > rightHpBefore) right.hp = Math.max(0, right.hp - (counter - rightHpBefore));
+      const hit = damageUnit(left, right.unit.atk, leftChilled);
+      if (!hit.evaded) {
+        if (hit.dealt > leftHpBefore) left.hp = Math.max(0, left.hp - (hit.dealt - leftHpBefore));
+        if (leftThorns > 0) damageUnit(right, leftThorns, rightChilled);
       }
-      if (excess > 0) left.hp = Math.max(0, left.hp - excess);
+      applyCleave(right, left, rightCleave, leftChilled);
+      if (rightCrush > 0) left.hp = Math.max(0, left.hp - rightCrush);
+      if (left.unit.hp > 0 && right.unit.hp > 0) {
+        const rightHpBefore = right.unit.hp;
+        const rHit = damageUnit(right, left.unit.atk, rightChilled);
+        if (!rHit.evaded) {
+          if (rHit.dealt > rightHpBefore) right.hp = Math.max(0, right.hp - (rHit.dealt - rightHpBefore));
+          if (rightThorns > 0) damageUnit(left, rightThorns, leftChilled);
+        }
+        applyCleave(left, right, leftCleave, rightChilled);
+        if (leftCrush > 0) right.hp = Math.max(0, right.hp - leftCrush);
+      }
     } else {
       const leftHpBefore = left.unit.hp;
       const rightHpBefore = right.unit.hp;
-      const leftDealt = damageUnit(right, left.unit.atk);
-      const rightDealt = damageUnit(left, right.unit.atk);
-      const leftExcess = Math.max(0, leftDealt - rightHpBefore);
-      const rightExcess = Math.max(0, rightDealt - leftHpBefore);
-      if (leftExcess) right.hp = Math.max(0, right.hp - leftExcess);
-      if (rightExcess) left.hp = Math.max(0, left.hp - rightExcess);
+      const leftHit = damageUnit(right, left.unit.atk, rightChilled);
+      const rightHit = damageUnit(left, right.unit.atk, leftChilled);
+      if (!leftHit.evaded && leftHit.dealt > rightHpBefore) right.hp = Math.max(0, right.hp - (leftHit.dealt - rightHpBefore));
+      if (!rightHit.evaded && rightHit.dealt > leftHpBefore) left.hp = Math.max(0, left.hp - (rightHit.dealt - leftHpBefore));
+      if (!leftHit.evaded && rightThorns > 0) damageUnit(left, rightThorns, leftChilled);
+      if (!rightHit.evaded && leftThorns > 0) damageUnit(right, leftThorns, rightChilled);
+      applyCleave(left, right, leftCleave, rightChilled);
+      applyCleave(right, left, rightCleave, leftChilled);
+      if (leftCrush > 0) right.hp = Math.max(0, right.hp - leftCrush);
+      if (rightCrush > 0) left.hp = Math.max(0, left.hp - rightCrush);
     }
-
-    if (leftDef.ability === 'crush' && right.unit) right.hp = Math.max(0, right.hp - leftStage.abilityVal);
-    if (rightDef.ability === 'crush' && left.unit) left.hp = Math.max(0, left.hp - rightStage.abilityVal);
   } else if (left.unit) {
-    right.hp = Math.max(0, right.hp - left.unit.atk);
+    const leftCleave = Data.getCardDef(left.unit.lineId)?.ability === 'cleave' ? Data.getUnitStage(left.unit.lineId, left.unit.level).abilityVal : 0;
+    right.hp = Math.max(0, right.hp - left.unit.atk - leftCleave);
   } else if (right.unit) {
-    left.hp = Math.max(0, left.hp - right.unit.atk);
+    const rightCleave = Data.getCardDef(right.unit.lineId)?.ability === 'cleave' ? Data.getUnitStage(right.unit.lineId, right.unit.level).abilityVal : 0;
+    left.hp = Math.max(0, left.hp - right.unit.atk - rightCleave);
   }
 
   removeDeadUnits(left, right);
   left.unit?.tempSwift && (left.unit.tempSwift = false);
   right.unit?.tempSwift && (right.unit.tempSwift = false);
-  if (left.unit && Data.getCardDef(left.unit.lineId).ability === 'mend') {
+  const leftEndChilled = isChilled(left, right);
+  const rightEndChilled = isChilled(right, left);
+  if (left.unit && !leftEndChilled && Data.getCardDef(left.unit.lineId).ability === 'mend') {
     left.hp = Math.min(left.maxHp, left.hp + Data.getUnitStage(left.unit.lineId, left.unit.level).abilityVal);
   }
-  if (right.unit && Data.getCardDef(right.unit.lineId).ability === 'mend') {
+  if (right.unit && !rightEndChilled && Data.getCardDef(right.unit.lineId).ability === 'mend') {
     right.hp = Math.min(right.maxHp, right.hp + Data.getUnitStage(right.unit.lineId, right.unit.level).abilityVal);
   }
-  if (left.unit && Data.getCardDef(left.unit.lineId).ability === 'grow') {
+  if (left.unit && !leftEndChilled && Data.getCardDef(left.unit.lineId).ability === 'grow') {
     left.unit.atk += Data.getUnitStage(left.unit.lineId, left.unit.level).abilityVal;
   }
-  if (right.unit && Data.getCardDef(right.unit.lineId).ability === 'grow') {
+  if (right.unit && !rightEndChilled && Data.getCardDef(right.unit.lineId).ability === 'grow') {
     right.unit.atk += Data.getUnitStage(right.unit.lineId, right.unit.level).abilityVal;
   }
 }

@@ -1,4 +1,4 @@
-/* Dinosaurs & Dragons — 6 Deep 20-Card Starter Decks, 8 Evolution Lines, 20 Action Spells */
+/* Dinosaurs & Dragons — 8 Deep 20-Card Starter Decks, 12 Evolution Lines, 20 Action Spells */
 (function (global) {
   'use strict';
 
@@ -67,10 +67,31 @@
       key: 'riptide',
       label: (v) => `Riptide ${v}`,
       desc: (v) => `On clash vs unit: weakens enemy -${v} ATK & gains +${v} HP (no cap).`
+    },
+    evade: {
+      key: 'evade',
+      label: () => 'Evade',
+      desc: () => 'Dodges the 1st hit after summon or evolve (0 DMG).'
+    },
+    thorns: {
+      key: 'thorns',
+      label: (v) => `Thorns ${v}`,
+      desc: (v) => `When struck by a unit in combat, reflects ${v} DMG back.`
+    },
+    chill: {
+      key: 'chill',
+      label: () => 'Chill',
+      desc: () => 'While in play, cancels opposing unit\'s printed ability.'
+    },
+    cleave: {
+      key: 'cleave',
+      label: (v) => `Double Bite ${v}`,
+      desc: (v) => `In combat, strikes a 2nd time for ${v} extra DMG (excess hits rival).`
     }
   };
 
-  /* 8 Complete 3-Stage Evolution Lines (4 Dragons, 4 Dinosaurs — ALL painted JPGs!) */
+  /* 12 Complete 3-Stage Evolution Lines (6 Dragons, 6 Dinosaurs)
+   * Every stage accepts optional `altArt` so alternate foil artwork can drop in cleanly later. */
   const UNIT_LINES = {
     /* ==================== DRAGONS (RED) ==================== */
     pyrelord: {
@@ -120,9 +141,35 @@
       archetype: 'Tidal',
       ability: 'riptide',
       stages: [
-        { level: 1, name: 'Coral Ryu', atk: 2, hp: 6, abilityVal: 1, art: 'assets/dragons/ryujin_1.jpg' },
-        { level: 2, name: 'Crimson Ryu', atk: 4, hp: 7, abilityVal: 1, art: 'assets/dragons/japanese_2.jpg' },
+        { level: 1, name: 'Coral Ryu', atk: 2, hp: 5, abilityVal: 1, art: 'assets/dragons/ryujin_1.jpg' },
+        { level: 2, name: 'Crimson Ryu', atk: 4, hp: 6, abilityVal: 1, art: 'assets/dragons/japanese_2.jpg' },
         { level: 3, name: 'Emperor Ryujin', atk: 6, hp: 8, abilityVal: 2, art: 'assets/dragons/ryujin_3.jpg' }
+      ]
+    },
+    frost_wyrm: {
+      id: 'frost_wyrm',
+      faction: 'dragons',
+      type: 'unit',
+      origin: 'Ashfrost',
+      archetype: 'Disruptor',
+      ability: 'chill',
+      stages: [
+        { level: 1, name: 'Pale-Cinder Wyrm', atk: 3, hp: 5, abilityVal: 1, art: 'assets/dragons/frost_1.svg', altArt: null },
+        { level: 2, name: 'Ashfrost Drake', atk: 4, hp: 7, abilityVal: 1, art: 'assets/dragons/frost_2.svg', altArt: null },
+        { level: 3, name: 'Glacier-Pyre Lord', atk: 6, hp: 9, abilityVal: 1, art: 'assets/dragons/frost_3.svg', altArt: null }
+      ]
+    },
+    twin_hydra: {
+      id: 'twin_hydra',
+      faction: 'dragons',
+      type: 'unit',
+      origin: 'Hydra',
+      archetype: 'Relentless',
+      ability: 'cleave',
+      stages: [
+        { level: 1, name: 'Two-Fang Wyvern', atk: 3, hp: 5, abilityVal: 1, art: 'assets/dragons/hydra_1.svg', altArt: null },
+        { level: 2, name: 'Twin-Maw Drake', atk: 4, hp: 7, abilityVal: 2, art: 'assets/dragons/hydra_2.svg', altArt: null },
+        { level: 3, name: 'Ember Hydra', atk: 6, hp: 9, abilityVal: 3, art: 'assets/dragons/hydra_3.svg', altArt: null }
       ]
     },
 
@@ -175,8 +222,34 @@
       ability: 'swift',
       stages: [
         { level: 1, name: 'Fern Raptor', atk: 3, hp: 3, abilityVal: 1, art: 'assets/dinos/raptor_1.jpg' },
-        { level: 2, name: 'Gale Slasher', atk: 5, hp: 4, abilityVal: 1, art: 'assets/dinos/raptor_2.jpg' },
+        { level: 2, name: 'Gale Slasher', atk: 5, hp: 5, abilityVal: 1, art: 'assets/dinos/raptor_2.jpg' },
         { level: 3, name: 'Tempest Alpha', atk: 7, hp: 6, abilityVal: 1, art: 'assets/dinos/raptor_3.jpg' }
+      ]
+    },
+    sky_ptero: {
+      id: 'sky_ptero',
+      faction: 'dinos',
+      type: 'unit',
+      origin: 'Pterosaur',
+      archetype: 'Evasive',
+      ability: 'evade',
+      stages: [
+        { level: 1, name: 'Glide Hatchling', atk: 3, hp: 4, abilityVal: 1, art: 'assets/dinos/ptero_1.svg', altArt: null },
+        { level: 2, name: 'Gale Wing', atk: 4, hp: 6, abilityVal: 1, art: 'assets/dinos/ptero_2.svg', altArt: null },
+        { level: 3, name: 'Sky Quetzal', atk: 7, hp: 8, abilityVal: 1, art: 'assets/dinos/ptero_3.svg', altArt: null }
+      ]
+    },
+    spike_stego: {
+      id: 'spike_stego',
+      faction: 'dinos',
+      type: 'unit',
+      origin: 'Stegosaurus',
+      archetype: 'Counter',
+      ability: 'thorns',
+      stages: [
+        { level: 1, name: 'Briar Stego', atk: 2, hp: 6, abilityVal: 1, art: 'assets/dinos/stego_1.svg', altArt: null },
+        { level: 2, name: 'Thornback', atk: 4, hp: 8, abilityVal: 2, art: 'assets/dinos/stego_2.svg', altArt: null },
+        { level: 3, name: 'Ironclad Stego', atk: 6, hp: 10, abilityVal: 3, art: 'assets/dinos/stego_3.svg', altArt: null }
       ]
     }
   };
@@ -292,7 +365,7 @@
     return Array(count).fill(cardId);
   }
 
-  /* 6 Deep 20-Card Starter Decks (12 units = 6x + 6x, 8 spells = 4 unique x2) */
+  /* 8 Deep 20-Card Starter Decks (all honor custom deck caps: max 6/unit, max 3/spell) */
   const DECKS = {
     dragons_aggro: {
       id: 'dragons_aggro', faction: 'dragons', name: 'Inferno Blitz', style: 'Aggro',
@@ -310,8 +383,8 @@
       id: 'dragons_defense', faction: 'dragons', name: 'Imperial Citadel', style: 'Defense',
       tagline: 'Mend HP • Shield • Outlast',
       cards: [
-        ...makeCopies('imperial_lung', 5),
-        ...makeCopies('pyrelord', 7),
+        ...makeCopies('imperial_lung', 6),
+        ...makeCopies('pyrelord', 6),
         ...makeCopies('phoenix_tonic', 2),
         ...makeCopies('searing_roar', 2),
         ...makeCopies('ember_aegis', 2),
@@ -328,6 +401,18 @@
         ...makeCopies('tidal_surge', 2),
         ...makeCopies('pearl_of_deep', 2),
         ...makeCopies('searing_roar', 2)
+      ]
+    },
+    dragons_disrupt: {
+      id: 'dragons_disrupt', faction: 'dragons', name: 'Twin Tempest', style: 'Control',
+      tagline: 'Chill • Double Bite',
+      cards: [
+        ...makeCopies('frost_wyrm', 6),
+        ...makeCopies('twin_hydra', 6),
+        ...makeCopies('ryus_fury', 2),
+        ...makeCopies('cinder_burst', 2),
+        ...makeCopies('searing_roar', 2),
+        ...makeCopies('ember_aegis', 2)
       ]
     },
 
@@ -347,10 +432,10 @@
       id: 'dinos_defense', faction: 'dinos', name: 'Iron Bastion', style: 'Defense',
       tagline: 'Armor • Grow • Heal',
       cards: [
-        ...makeCopies('horned_bastion', 7),
-        ...makeCopies('thorn_ankylo', 5),
-        ...makeCopies('amber_nectar', 1),
-        ...makeCopies('tangle_vines', 4),
+        ...makeCopies('horned_bastion', 6),
+        ...makeCopies('thorn_ankylo', 6),
+        ...makeCopies('amber_nectar', 2),
+        ...makeCopies('tangle_vines', 3),
         ...makeCopies('stone_shell', 3)
       ]
     },
@@ -365,6 +450,18 @@
         ...makeCopies('razor_wind', 2),
         ...makeCopies('tailwind', 2),
         ...makeCopies('raptors_fury', 2)
+      ]
+    },
+    dinos_counter: {
+      id: 'dinos_counter', faction: 'dinos', name: 'Canopy Spikes', style: 'Counter',
+      tagline: 'Evade • Thorns Reflect',
+      cards: [
+        ...makeCopies('spike_stego', 6),
+        ...makeCopies('sky_ptero', 6),
+        ...makeCopies('primeval_bark', 2),
+        ...makeCopies('tangle_vines', 2),
+        ...makeCopies('stone_shell', 2),
+        ...makeCopies('tailwind', 2)
       ]
     }
   };
@@ -381,6 +478,16 @@
     const line = UNIT_LINES[lineId];
     if (!line) return null;
     return line.stages[Math.max(1, Math.min(3, level)) - 1];
+  }
+  function getCardArtUrl(cardId, level, isFoil) {
+    const def = getCardDef(cardId);
+    if (!def) return null;
+    if (def.type === 'unit') {
+      const stage = getUnitStage(cardId, level || 1);
+      if (!stage) return null;
+      return (isFoil && stage.altArt) ? stage.altArt : stage.art;
+    }
+    return (isFoil && def.altArt) ? def.altArt : null;
   }
   function getUnitAbilityLabel(lineId, level) {
     const line = UNIT_LINES[lineId];
@@ -416,7 +523,7 @@
   global.DDData = {
     STARTING_HP, MAX_ROUNDS, HAND_SIZE, EVO_HEAL, OVERCHARGE_ATK, OVERCHARGE_HP,
     RESOLVE_STEP_HP, MAX_RESOLVE_BONUS, FACTIONS, ABILITIES, UNIT_LINES, SPELLS, DECKS,
-    getResolveBonus, getCardDef, getUnitStage, getUnitAbilityLabel, getUnitAbilityDesc,
+    getResolveBonus, getCardDef, getUnitStage, getCardArtUrl, getUnitAbilityLabel, getUnitAbilityDesc,
     getDeck, getDecksByFaction, getDeckUniqueUnits, getDeckUniqueSpells
   };
 })(window);

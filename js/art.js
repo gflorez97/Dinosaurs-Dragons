@@ -12,8 +12,15 @@
     upArrow: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3l8 9h-5v9H9v-9H4l8-9z"/></svg>`,
     wave: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 14c2.4-2.8 4.8-2.8 7.2 0s4.8 2.8 7.2 0 4-2.8 5.6-1.4v3.2c-1.6-1.4-3.2-1.4-5.6 1.4s-4.8 2.8-7.2 0-4.8-2.8-7.2 0V14zm0-6c2.4-2.8 4.8-2.8 7.2 0s4.8 2.8 7.2 0 4-2.8 5.6-1.4v3.2c-1.6-1.4-3.2-1.4-5.6 1.4s-4.8 2.8-7.2 0-4.8-2.8-7.2 0V8z"/></svg>`,
     wind: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-2.8-4M3 13h15a2.5 2.5 0 1 1-2.3 3.4M3 18h8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>`,
-    dragonCrest: `<img class="crest-img" src="assets/crest_dragons.png?v=14" alt="Dragons crest" draggable="false" />`,
-    dinoCrest: `<img class="crest-img" src="assets/crest_dinos.png?v=14" alt="Dinosaurs crest" draggable="false" />`,
+    feather: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.6 3.4c-3.9-.3-8.5 1.8-11.9 5.3L4.8 12.6l-.8 7.4 7.4-.8 3.9-3.9c3.5-3.4 5.6-8 5.3-11.9zm-8.9 12.4l-3.9.4.4-3.9 5.2-5.2c1.8-1.7 3.8-2.6 5.4-2.8-.2 1.6-1.1 3.6-2.8 5.4l-4.3 6.1z"/></svg>`,
+    spikes: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l3.2 8.2L22 9l-5 6.4L19 22l-7-3.4L5 22l2-6.6L2 9l6.8 1.2L12 2z"/></svg>`,
+    snowflake: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1M12 5l-2-2m2 2l2-2M12 19l-2 2m2-2l2 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+    twinFang: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 4h6l-1.5 12L5 20 3.5 16 3 4zm12 0h6l-.5 12L19 20l-2.5-4L15 4z"/></svg>`,
+    settings: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1c.5.4 1.1.7 1.7 1l.4 2.7h4l.4-2.7c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.4-2.3-1.6zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>`,
+    emote: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm4.5 6.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm3.5 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm3.5 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg>`,
+    zoom: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>`,
+    dragonCrest: `<img class="crest-img" src="assets/crest_dragons.png?v=16" alt="Dragons crest" draggable="false" />`,
+    dinoCrest: `<img class="crest-img" src="assets/crest_dinos.png?v=16" alt="Dinosaurs crest" draggable="false" />`,
     deck: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="13" height="16" rx="2" fill="currentColor"/><path d="M18 7v10.5a3 3 0 0 1-3 3H7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`,
     soundOn: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9.5v5h3.8L11.5 19V5L6.8 9.5H3z"/><path d="M15.2 8.6a5 5 0 0 1 0 6.8M18.3 5.7a9 9 0 0 1 0 12.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`,
     soundOff: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9.5v5h3.8L11.5 19V5L6.8 9.5H3z"/><path d="M15.5 9l5.5 6M21 9l-5.5 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>`,
@@ -356,13 +363,18 @@
     if (abilityKey === 'mend') return ICONS.heart;
     if (abilityKey === 'swift') return ICONS.wind;
     if (abilityKey === 'riptide') return ICONS.wave;
+    if (abilityKey === 'evade') return ICONS.feather;
+    if (abilityKey === 'thorns') return ICONS.spikes;
+    if (abilityKey === 'chill') return ICONS.snowflake;
+    if (abilityKey === 'cleave') return ICONS.twinFang;
     return ICONS.upArrow;
   }
 
   function createCardElement(options) {
     const {
       cardId, mode = 'hand', previewLevel = 1, unitState = null,
-      tagText = null, tagKind = null, disabled = false, selected = false
+      tagText = null, tagKind = null, disabled = false, selected = false,
+      isFoil = false, isChilled = false
     } = options;
 
     const def = global.DDData.getCardDef(cardId);
@@ -372,6 +384,7 @@
     const isUnit = def.type === 'unit';
     const faction = def.faction;
     const level = isUnit ? (unitState ? unitState.level : Math.max(1, Math.min(3, previewLevel))) : 1;
+    const foil = Boolean(isFoil || (unitState && unitState.isFoil));
 
     el.className = [
       'dd-card',
@@ -379,6 +392,8 @@
       `dd-card--${isUnit ? 'unit' : 'spell'}`,
       `dd-card--${mode}`,
       isUnit ? `dd-card--lv${level}` : `dd-spell--${def.effectType}`,
+      foil ? 'dd-card--foil' : '',
+      isChilled ? 'is-chilled' : '',
       tagKind ? `has-tag-${tagKind}` : '',
       disabled ? 'is-disabled' : '',
       selected ? 'is-selected' : ''
@@ -386,15 +401,17 @@
 
     if (isUnit) {
       const stage = global.DDData.getUnitStage(def.id, level);
+      const artUrl = (foil && stage.altArt) ? stage.altArt : stage.art;
       const atk = unitState ? unitState.atk : stage.atk;
       const hp = unitState ? unitState.hp : stage.hp;
       const atkBuffed = unitState && unitState.atk > stage.atk;
       const hpBuffed = unitState && unitState.hp > stage.hp;
       const hpDamaged = unitState && unitState.hp < stage.hp;
       const hasTempSwift = unitState && unitState.tempSwift;
-      const abilLabel = hasTempSwift ? 'Swift!' : global.DDData.getUnitAbilityLabel(def.id, level);
-      const abilKey = hasTempSwift ? 'swift' : def.ability;
-      const abilIcon = getAbilityIcon(abilKey);
+      const evadeReady = Boolean(unitState && unitState.evadeReady && !isChilled);
+      const abilLabel = isChilled ? 'Chilled' : (hasTempSwift ? 'Swift!' : global.DDData.getUnitAbilityLabel(def.id, level));
+      const abilKey = isChilled ? 'chilled' : (hasTempSwift ? 'swift' : def.ability);
+      const abilIcon = isChilled ? ICONS.snowflake : getAbilityIcon(abilKey);
 
       el.innerHTML = `
         <div class="card-outer-bevel">
@@ -406,20 +423,23 @@
             </div>
             <div class="card-origin-strip">${def.origin}</div>
             <div class="card-art-window">
-              <img class="card-art-img" src="${stage.art}" alt="${stage.name}" draggable="false" />
+              <img class="card-art-img" src="${artUrl}" alt="${stage.name}" draggable="false" />
+              ${evadeReady ? `<span class="evade-ready-badge" title="Dodge Ready">${ICONS.feather}<span>DODGE</span></span>` : ''}
               <div class="card-art-sheen"></div>
+              ${foil ? '<div class="card-foil-layer" aria-hidden="true"></div>' : ''}
             </div>
             <div class="card-name-ribbon">
               <span class="card-name-text">${stage.name}</span>
             </div>
             <div class="ability-bar-row">
-              <span class="ability-chip ability-chip--${abilKey}">
+              <span class="ability-chip ability-chip--${abilKey}" ${isChilled ? 'title="Ability silenced by Chill"' : ''}>
                 <span class="ability-icon">${abilIcon}</span>
                 <span>${abilLabel}</span>
               </span>
             </div>
             <div class="card-bottom-spacer"></div>
           </div>
+          ${foil ? '<span class="card-foil-badge" title="Foil Variant" aria-hidden="true">✦</span>' : ''}
         </div>
         ${getEvoFrameDecorSVG(faction, level)}
         <div class="card-stat-badge card-stat-atk ${atkBuffed ? 'is-buffed' : ''}" title="Power">
@@ -433,7 +453,8 @@
         ${tagText ? `<div class="card-action-tag card-action-tag--${tagKind || 'info'}">${tagText}</div>` : ''}
       `;
     } else {
-      const artContent = SPELL_SVG_ART[def.svgArt] || '';
+      const altUrl = foil && def.altArt ? `<img class="card-art-img" src="${def.altArt}" alt="${def.name}" draggable="false" />` : '';
+      const artContent = altUrl || SPELL_SVG_ART[def.svgArt] || '';
       const effectIcon = getSpellEffectIcon(def.effectType);
       const targetTxt = def.target === 'ally_unit' ? 'Your Unit' : def.target === 'self_player' ? 'Your Life / Unit' : 'Enemy / Rival';
 
@@ -447,6 +468,7 @@
             <div class="card-art-window card-art-window--spell">
               ${artContent}
               <div class="card-art-sheen"></div>
+              ${foil ? '<div class="card-foil-layer" aria-hidden="true"></div>' : ''}
             </div>
             <div class="card-name-ribbon card-name-ribbon--spell">
               <span class="card-name-text">${def.name}</span>
@@ -459,6 +481,7 @@
               <span class="spell-effect-target">${targetTxt}</span>
             </div>
           </div>
+          ${foil ? '<span class="card-foil-badge card-foil-badge--spell" title="Foil Variant" aria-hidden="true">✦</span>' : ''}
         </div>
         ${tagText ? `<div class="card-action-tag card-action-tag--${tagKind || 'info'}">${tagText}</div>` : ''}
       `;

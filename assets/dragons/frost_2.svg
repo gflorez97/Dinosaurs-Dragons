@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="frbg2" cx="50%" cy="34%" r="74%">
+      <stop offset="0%" stop-color="#fff0e8"/>
+      <stop offset="30%" stop-color="#e32222"/>
+      <stop offset="68%" stop-color="#7a0a16"/>
+      <stop offset="100%" stop-color="#210308"/>
+    </radialGradient>
+    <linearGradient id="frwing2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff8566"/>
+      <stop offset="48%" stop-color="#c91220"/>
+      <stop offset="100%" stop-color="#4d060e"/>
+    </linearGradient>
+    <linearGradient id="ice2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#ffcbd4"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" fill="url(#frbg2)"/>
+  <!-- Swirling blizzard-ash storm rings -->
+  <path d="M10 156 Q82 110 156 146 T250 96" fill="none" stroke="#fff2f5" stroke-width="5" stroke-linecap="round" opacity="0.5"/>
+  <path d="M6 76 Q74 114 148 76 T252 132" fill="none" stroke="#ffbfb8" stroke-width="3.5" stroke-linecap="round" opacity="0.45"/>
+  <!-- Left & right sharp crystalline-crimson wings -->
+  <path d="M116 120 L18 42 L34 106 L72 114 L54 144 L108 140 Z" fill="url(#frwing2)" stroke="#240207" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M114 120 L22 46" stroke="#fff7fa" stroke-width="4"/>
+  <path d="M140 120 L238 42 L222 106 L184 114 L202 144 L148 140 Z" fill="url(#frwing2)" stroke="#240207" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M142 120 L234 46" stroke="#fff7fa" stroke-width="4"/>
+  <!-- Frosted crimson crystalline tail -->
+  <path d="M112 164 Q82 204 128 232 Q178 212 146 164 Z" fill="#9c0e1a" stroke="#240207" stroke-width="4.5" stroke-linejoin="round"/>
+  <polygon points="128,232 108,210 128,200 148,210" fill="url(#ice2)" stroke="#240207" stroke-width="3"/>
+  <!-- Armored torso with pale frost chest crystal -->
+  <polygon points="96,120 128,100 160,120 150,176 106,176" fill="#c91822" stroke="#240207" stroke-width="5"/>
+  <polygon points="116,122 128,112 140,122 134,158 122,158" fill="url(#ice2)" stroke="#240207" stroke-width="3"/>
+  <!-- Fierce drake head with swept pale-ash horns -->
+  <polygon points="128,74 96,28 118,86" fill="url(#ice2)" stroke="#240207" stroke-width="4" stroke-linejoin="miter"/>
+  <polygon points="128,74 160,28 138,86" fill="url(#ice2)" stroke="#240207" stroke-width="4" stroke-linejoin="miter"/>
+  <polygon points="104,88 128,70 152,88 142,126 114,126" fill="#e62922" stroke="#240207" stroke-width="4.5"/>
+  <!-- Glowing white-gold eyes -->
+  <polygon points="108,94 124,99 121,106 109,103" fill="#fffef5" stroke="#240207" stroke-width="2"/>
+  <polygon points="148,94 132,99 135,106 147,103" fill="#fffef5" stroke="#240207" stroke-width="2"/>
+  <!-- Sharp ashfrost crystal shards exploding around -->
+  <g fill="#fff5f7" stroke="#b8121f" stroke-width="2.5">
+    <polygon points="48,186 58,158 68,186 58,208"/>
+    <polygon points="190,180 200,152 210,180 200,202"/>
+    <polygon points="128,22 134,36 128,50 122,36"/>
+  </g>
+</svg>

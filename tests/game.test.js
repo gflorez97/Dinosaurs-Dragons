@@ -27,7 +27,9 @@ function loadBrowserScript(file, globals = {}) {
 test('starter decks contain 20 faction-correct cards', () => {
   const context = loadBrowserScript('js/data.js');
   const Data = context.DDData;
-  assert.equal(Object.keys(Data.DECKS).length, 6);
+  assert.equal(Object.keys(Data.DECKS).length, 8);
+  assert.equal(Data.getDecksByFaction('dinos').length, 4);
+  assert.equal(Data.getDecksByFaction('dragons').length, 4);
   for (const deck of Object.values(Data.DECKS)) {
     assert.equal(deck.cards.length, 20);
     assert.ok(deck.cards.every((id) => Data.getCardDef(id)?.faction === deck.faction));
@@ -112,4 +114,127 @@ test('Ryujin final stage is correctly toned down', () => {
   const Data = context.DDData;
   assert.equal(Data.getUnitStage('ryujin', 3).hp, 8);
   assert.equal(Data.getUnitStage('ryujin', 3).abilityVal, 2);
+});
+
+test('custom deck copy limits and starter legality are enforced', () => {
+  const context = loadBrowserScript('js/data.js');
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js/collection.js'), 'utf8'), context);
+  const Data = context.DDData;
+  const Col = context.DDCollection;
+
+  // Every starter deck must pass custom deck validation (max 6/unit, max 3/spell)
+  for (const deck of Object.values(Data.DECKS)) {
+    const res = Col.validateDeckPayload(deck.faction, deck.cards);
+    assert.equal(res.ok, true, `${deck.id} failed validation: ${res.error}`);
+  }
+
+  // Reject 7+ copies of a unit
+  const tooManyUnits = [...Array(7).fill('apex_rex'), ...Array(6).fill('thorn_ankylo'), ...Array(7).fill('horned_bastion')].slice(0, 20);
+  tooManyUnits[19] = 'raptors_fury';
+  const badUnit = Col.validateDeckPayload('dinos', tooManyUnits);
+  assert.equal(badUnit.ok, false);
+  assert.match(badUnit.error, /Max 6/i);
+
+  // Reject 4+ copies of a spell
+  const badSpellCards = [
+    ...Array(6).fill('apex_rex'),
+    ...Array(6).fill('thorn_ankylo'),
+    ...Array(4).fill('raptors_fury'),
+    ...Array(4).fill('primeval_bark')
+  ];
+  const badSpell = Col.validateDeckPayload('dinos', badSpellCards);
+  assert.equal(badSpell.ok, false);
+  assert.match(badSpell.error, /Max 3/i);
+});
+
+test('foil variants sanitize by faction and persist in custom decks', () => {
+  const store = {};
+  const mockLS = {
+    getItem: (k) => (k in store ? store[k] : null),
+    setItem: (k, v) => { store[k] = String(v); }
+  };
+  const context = loadBrowserScript('js/data.js', { localStorage: mockLS });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js/collection.js'), 'utf8'), context);
+  const Data = context.DDData;
+  const Col = context.DDCollection;
+
+  const cleaned = Col.sanitizeFoils('dinos', ['apex_rex', 'apex_rex', 'pyrelord', 'unknown_card', 'raptors_fury']);
+  assert.deepEqual(Array.from(cleaned), ['apex_rex', 'raptors_fury']);
+
+  const saved = Col.saveCustomDeck({
+    name: 'Shiny Dinos',
+    faction: 'dinos',
+    style: 'Counter',
+    cards: Data.DECKS.dinos_counter.cards.slice(),
+    foils: ['spike_stego', 'pyrelord', 'tailwind']
+  });
+  assert.equal(saved.ok, true);
+  assert.deepEqual(Array.from(saved.deck.foils), ['spike_stego', 'tailwind']);
+  assert.equal(Col.getCustomDeck(saved.deck.id).foils.length, 2);
+});
+
+test('new abilities evade, thorns, chill, and cleave simulate accurately', () => {
+  const context = loadBrowserScript('js/data.js');
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js/ai.js'), 'utf8'), context);
+  const AI = context.DDAI;
+
+  // Evade dodges first hit (Scorch / spell) and re-arms on evolve
+  const pteroState = {
+    round: 2,
+    ai: { hp: 18, maxHp: 18, hand: ['sky_ptero'], unit: null },
+    player: { hp: 18, maxHp: 18, unit: { lineId: 'sky_ptero', level: 1, atk: 2, hp: 4, atkDebuff: 0, tempSwift: false, evadeReady: true } }
+  };
+  const scorchedPtero = AI.simulatePlay(pteroState, 'pyrelord');
+  assert.equal(scorchedPtero.plUnit.hp, 4);
+  assert.equal(scorchedPtero.plUnit.evadeReady, false);
+
+  const evolvePteroState = {
+    round: 3,
+    ai: { hp: 18, maxHp: 18, hand: ['sky_ptero'], unit: { lineId: 'sky_ptero', level: 1, atk: 2, hp: 4, atkDebuff: 0, tempSwift: false, evadeReady: false } },
+    player: { hp: 18, maxHp: 18, unit: null }
+  };
+  const evolvedPtero = AI.simulatePlay(evolvePteroState, 'sky_ptero');
+  assert.equal(evolvedPtero.aiUnit.level, 2);
+  assert.equal(evolvedPtero.aiUnit.evadeReady, true);
+
+  // Chill cancels opposing unit's evade & Scorch
+  const chillBlocksEvade = {
+    round: 2,
+    ai: { hp: 18, maxHp: 18, hand: ['cinder_burst'], unit: { lineId: 'frost_wyrm', level: 1, atk: 3, hp: 5, atkDebuff: 0, tempSwift: false } },
+    player: { hp: 18, maxHp: 18, unit: { lineId: 'sky_ptero', level: 1, atk: 2, hp: 4, atkDebuff: 0, tempSwift: false, evadeReady: true } }
+  };
+  const chilledHit = AI.simulatePlay(chillBlocksEvade, 'cinder_burst');
+  assert.equal(chilledHit.plUnit.hp, 2);
+
+  // Thorns vs Cleave evaluation doesn't throw and prefers evolving/living
+  const thornsVsHydra = {
+    round: 3,
+    ai: { hp: 18, maxHp: 18, hand: ['twin_hydra'], unit: { lineId: 'twin_hydra', level: 1, atk: 2, hp: 5, atkDebuff: 0, tempSwift: false } },
+    player: { hp: 18, maxHp: 18, unit: { lineId: 'spike_stego', level: 2, atk: 4, hp: 8, atkDebuff: 0, tempSwift: false } }
+  };
+  const idx = AI.chooseCardIndex(thornsVsHydra);
+  assert.equal(idx, 0);
+});
+
+test('multiplayer helpers sanitize codes and expose quick emotes', () => {
+  const context = loadBrowserScript('js/data.js');
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js/collection.js'), 'utf8'), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js/multiplayer.js'), 'utf8'), context);
+  const MP = context.DDMultiplayer;
+
+  assert.equal(MP.sanitizeCode('ab-c 12!34567890'), 'ABC123456789');
+  assert.ok(MP.genCode().length === 5);
+  assert.ok(Array.isArray(MP.QUICK_EMOTES) && MP.QUICK_EMOTES.length >= 4);
+  assert.equal(MP.getTransportInfo().kind, 'mqtt-wss');
+});
+
+test('all unit art asset files referenced in data.js exist on disk', () => {
+  const context = loadBrowserScript('js/data.js');
+  const Data = context.DDData;
+  for (const line of Object.values(Data.UNIT_LINES)) {
+    for (const stage of line.stages) {
+      const fullPath = path.join(__dirname, '..', stage.art);
+      assert.ok(fs.existsSync(fullPath), `Missing unit art: ${stage.art}`);
+    }
+  }
 });

@@ -1,0 +1,13 @@
+name = "dinosaurs-dragons-server"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[durable_objects]
+bindings = [
+  { name = "GAME_ROOMS", class_name = "GameRoomDO" },
+  { name = "MATCHMAKER", class_name = "MatchmakerDO" }
+]
+
+[[migrations]]
+tag = "v1"
+new_classes = ["GameRoomDO", "MatchmakerDO"]

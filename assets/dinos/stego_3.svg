@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="stbg3" cx="50%" cy="38%" r="72%">
+      <stop offset="0%" stop-color="#ffffc7"/>
+      <stop offset="30%" stop-color="#5cf273"/>
+      <stop offset="68%" stop-color="#0f7836"/>
+      <stop offset="100%" stop-color="#032110"/>
+    </radialGradient>
+    <linearGradient id="stbody3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#69f076"/>
+      <stop offset="45%" stop-color="#189140"/>
+      <stop offset="100%" stop-color="#06361a"/>
+    </linearGradient>
+    <linearGradient id="blade3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffed"/>
+      <stop offset="38%" stop-color="#ffe047"/>
+      <stop offset="100%" stop-color="#a86208"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" fill="url(#stbg3)"/>
+  <!-- Radiating thorn aura -->
+  <polygon points="128,136 86,0 112,0" fill="#fff7b0" opacity="0.28"/>
+  <polygon points="128,136 144,0 172,0" fill="#fff7b0" opacity="0.28"/>
+  <polygon points="128,136 0,54 24,22" fill="#e8ff99" opacity="0.22"/>
+  <polygon points="128,136 256,54 232,22" fill="#e8ff99" opacity="0.22"/>
+  <!-- Cracked stone bastion platform -->
+  <polygon points="0,214 58,196 196,196 256,214 256,256 0,256" fill="#0d4a22"/>
+  <polygon points="22,206 128,220 234,206 234,256 22,256" fill="#072e15"/>
+  <!-- Colossal cathedral row of razor thorn monolith plates -->
+  <g fill="url(#blade3)" stroke="#072611" stroke-width="4.5" stroke-linejoin="miter">
+    <polygon points="48,142 36,64 82,114"/>
+    <polygon points="74,118 88,20 124,104"/>
+    <polygon points="116,104 136,12 166,106"/>
+    <polygon points="154,114 188,36 202,126"/>
+    <polygon points="186,136 222,78 214,148"/>
+  </g>
+  <path d="M54 118 L46 80 M94 102 L94 40 M136 96 L138 30 M176 112 L186 56" stroke="#ffffff" stroke-width="3.5" opacity="0.85"/>
+  <!-- Emerald-gold blazing tail thagomizer -->
+  <path d="M74 166 Q32 166 8 124 Q14 196 76 196 Z" fill="url(#stbody3)" stroke="#072611" stroke-width="5" stroke-linejoin="round"/>
+  <g fill="url(#blade3)" stroke="#072611" stroke-width="3.5" stroke-linejoin="miter">
+    <polygon points="18,132 0,72 34,124"/>
+    <polygon points="36,144 26,88 54,140"/>
+    <polygon points="20,162 0,166 26,180"/>
+  </g>
+  <!-- Armored pillar legs -->
+  <polygon points="68,176 106,176 110,232 64,232" fill="#0f6b2e" stroke="#072611" stroke-width="5"/>
+  <polygon points="146,176 184,176 192,232 146,232" fill="#0f6b2e" stroke="#072611" stroke-width="5"/>
+  <!-- Ironclad armored body -->
+  <path d="M56 164 Q102 96 172 110 Q204 118 206 160 Q196 198 128 202 Q72 200 56 164 Z" fill="url(#stbody3)" stroke="#072611" stroke-width="5.5" stroke-linejoin="round"/>
+  <!-- Gleaming golden shield-scutes along flank -->
+  <polygon points="78,158 100,136 118,158 100,180" fill="url(#blade3)" stroke="#072611" stroke-width="3"/>
+  <polygon points="114,154 138,128 158,154 138,180" fill="url(#blade3)" stroke="#072611" stroke-width="3"/>
+  <polygon points="154,158 174,136 192,158 174,180" fill="url(#blade3)" stroke="#072611" stroke-width="3"/>
+  <!-- Crowned dreadnought head -->
+  <path d="M188 148 L228 134 L250 166 L218 190 L182 176 Z" fill="#29cc58" stroke="#072611" stroke-width="5" stroke-linejoin="round"/>
+  <polygon points="200,140 218,112 224,140" fill="url(#blade3)" stroke="#072611" stroke-width="3"/>
+  <polygon points="216,154 234,148 232,162 216,162" fill="#fffcd6" stroke="#072611" stroke-width="2.5"/>
+  <!-- Diamond glint sparks -->
+  <polygon points="88,18 93,26 88,34 83,26" fill="#fffef0"/>
+  <polygon points="136,2 141,10 136,18 131,10" fill="#fffef0"/>
+  <polygon points="196,26 201,34 196,42 191,34" fill="#fffef0"/>
+</svg>

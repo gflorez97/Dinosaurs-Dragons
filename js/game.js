@@ -1,4 +1,4 @@
-/* Dinosaurs & Dragons — Core Loop, 6 Deep 20-Card Decks, Swift/Riptide & 9-Round Limit */
+/* Dinosaurs & Dragons — Core Loop, 8 Deep 20-Card Decks, 11 Abilities, Foils, Zoom & Online Polish */
 (function (global) {
   'use strict';
 
@@ -8,6 +8,8 @@
   const ColUI = global.DDCollectionUI;
   const Art = global.DDArt;
   const Audio = global.DDAudio;
+  const Prefs = global.DDPrefs;
+  const Zoom = global.DDZoom;
   const AI = global.DDAI;
 
   const dom = {
@@ -45,7 +47,20 @@
     actionFeed: document.getElementById('actionFeed'),
     actionFeedText: document.getElementById('actionFeedText'),
     btnMute: document.getElementById('btnMute'),
+    btnSettings: document.getElementById('btnSettings'),
+    btnTitleSettings: document.getElementById('btnTitleSettings'),
+    btnEmote: document.getElementById('btnEmote'),
+    emotePopover: document.getElementById('emotePopover'),
+    emoteBubbleRival: document.getElementById('emoteBubbleRival'),
+    emoteBubblePlayer: document.getElementById('emoteBubblePlayer'),
+    turnTimer: document.getElementById('turnTimer'),
     btnHome: document.getElementById('btnHome'),
+    settingsOverlay: document.getElementById('settingsOverlay'),
+    btnCloseSettings: document.getElementById('btnCloseSettings'),
+    btnCloseZoom: document.getElementById('btnCloseZoom'),
+    prefSound: document.getElementById('prefSound'),
+    prefReducedMotion: document.getElementById('prefReducedMotion'),
+    prefHaptics: document.getElementById('prefHaptics'),
     btnCloseDeck: document.getElementById('btnCloseDeck'),
     tabDeck: document.getElementById('tabDeck'),
     tabLog: document.getElementById('tabLog'),
@@ -132,6 +147,91 @@
   let terminalPacket = null;
   let terminalAck = false;
   let terminalRetryTimer = null;
+  let turnTimerInterval = null;
+  let turnTimerLeft = 30;
+  let turnTimerPhaseKey = '';
+  let emoteTimers = { player: null, rival: null };
+  let laneLongPressTimer = null;
+  let laneZoomOpened = false;
+  const TURN_LIMIT_SEC = 30;
+
+  function haptic(pattern) {
+    if (Prefs && typeof Prefs.haptic === 'function') Prefs.haptic(pattern);
+  }
+  function isSideChilled(side) {
+    if (!state) return false;
+    const mine = state[side]?.unit;
+    const opp = state[side === 'player' ? 'ai' : 'player']?.unit;
+    if (!mine || !opp) return false;
+    const oppDef = Data.getCardDef(opp.lineId);
+    return Boolean(oppDef && oppDef.ability === 'chill');
+  }
+  function isFoilCard(fighter, cardId) {
+    return Boolean(fighter && Array.isArray(fighter.foils) && fighter.foils.includes(cardId));
+  }
+  function showEmoteBubble(side, text) {
+    const el = side === 'player' ? dom.emoteBubblePlayer : dom.emoteBubbleRival;
+    if (!el) return;
+    el.textContent = text;
+    el.classList.remove('hidden');
+    clearTimeout(emoteTimers[side]);
+    emoteTimers[side] = setTimeout(() => el.classList.add('hidden'), 2600);
+  }
+  function stopTurnTimer() {
+    if (turnTimerInterval) { clearInterval(turnTimerInterval); turnTimerInterval = null; }
+    turnTimerPhaseKey = '';
+    if (dom.turnTimer) {
+      dom.turnTimer.classList.add('hidden');
+      dom.turnTimer.classList.remove('is-urgent');
+    }
+  }
+  function syncTurnTimer() {
+    if (!dom.turnTimer) return;
+    if (!isOnline() || !state || (state.phase !== 'player_turn' && state.phase !== 'ai_turn')) {
+      stopTurnTimer();
+      return;
+    }
+    const key = `${state.round}_${state.phase}_${state.actedThisRound.player}_${state.actedThisRound.ai}`;
+    if (key === turnTimerPhaseKey) return;
+    stopTurnTimer();
+    turnTimerPhaseKey = key;
+    turnTimerLeft = TURN_LIMIT_SEC;
+    dom.turnTimer.textContent = `${turnTimerLeft}s`;
+    dom.turnTimer.classList.remove('hidden');
+    turnTimerInterval = setInterval(() => {
+      if (!isOnline() || !state || (state.phase !== 'player_turn' && state.phase !== 'ai_turn')) {
+        stopTurnTimer();
+        return;
+      }
+      turnTimerLeft = Math.max(0, turnTimerLeft - 1);
+      dom.turnTimer.textContent = `${turnTimerLeft}s`;
+      dom.turnTimer.classList.toggle('is-urgent', turnTimerLeft <= 8);
+      if (turnTimerLeft <= 0) {
+        stopTurnTimer();
+        if (state.phase === 'player_turn') {
+          const playIdx = state.player.hand.findIndex((id) => isCardPlayable(state.player, id));
+          if (playIdx >= 0) {
+            showCallout('TIME UP — AUTO PLAY!', 'red');
+            playPlayerCard(playIdx);
+          } else {
+            handleCyclePass();
+          }
+        }
+      }
+    }, 1000);
+  }
+  function syncSettingsUI() {
+    if (!Prefs) return;
+    const p = Prefs.get();
+    if (dom.prefSound) dom.prefSound.checked = !p.muted;
+    if (dom.prefReducedMotion) dom.prefReducedMotion.checked = Boolean(p.reducedMotion);
+    if (dom.prefHaptics) dom.prefHaptics.checked = Boolean(p.haptics);
+  }
+  function openSettingsModal() {
+    Audio.unlock(); Audio.SFX.select();
+    syncSettingsUI();
+    if (dom.settingsOverlay) dom.settingsOverlay.classList.remove('hidden');
+  }
 
   function resetBattleLog(startMsg, color) {
     battleLog = [];
@@ -283,9 +383,10 @@
     return arr;
   }
 
-  function hasSwift(u) {
+  function hasSwift(u, side) {
     if (!u) return false;
     if (u.tempSwift) return true;
+    if (side && isSideChilled(side)) return false;
     const def = Data.getCardDef(u.lineId);
     return Boolean(def && def.ability === 'swift');
   }
@@ -298,11 +399,32 @@
     dom.iconOnlineBtn.innerHTML = Art.ICONS.globe;
     dom.iconCollectionBtn.innerHTML = Art.ICONS.deck;
     dom.btnHome.innerHTML = Art.ICONS.home;
+    if (dom.btnSettings) dom.btnSettings.innerHTML = Art.ICONS.settings;
+    if (dom.btnEmote) dom.btnEmote.innerHTML = Art.ICONS.emote;
+    if (dom.btnCloseSettings) dom.btnCloseSettings.innerHTML = Art.ICONS.close;
+    if (dom.btnCloseZoom) dom.btnCloseZoom.innerHTML = Art.ICONS.close;
+    if (dom.emotePopover && MP.QUICK_EMOTES) {
+      dom.emotePopover.innerHTML = '';
+      MP.QUICK_EMOTES.forEach((em) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'emote-option';
+        b.textContent = em.label;
+        b.addEventListener('click', () => {
+          Audio.unlock(); Audio.SFX.select();
+          MP.sendEmote(em.id);
+          showEmoteBubble('player', em.label);
+          dom.emotePopover.classList.add('hidden');
+        });
+        dom.emotePopover.appendChild(b);
+      });
+    }
     dom.btnCloseDeck.innerHTML = Art.ICONS.close;
     dom.btnCloseMp.innerHTML = Art.ICONS.close;
     dom.btnCloseCol.innerHTML = Art.ICONS.close;
     dom.mpNameInput.value = MP.getSavedName() || '';
     dom.mpCodeInput.value = MP.genCode();
+    syncSettingsUI();
     updateMuteIcon();
     updateFactionCounts();
     setFactionUI(chosenFaction);
@@ -347,10 +469,12 @@
   function updateFactionCounts() {
     const dinoAll = Col.getAllDecksByFaction('dinos');
     const drgAll = Col.getAllDecksByFaction('dragons');
+    const dStart = dinoAll.filter((d) => !d.isCustom).length;
+    const gStart = drgAll.filter((d) => !d.isCustom).length;
     const dCust = dinoAll.filter((d) => d.isCustom).length;
     const gCust = drgAll.filter((d) => d.isCustom).length;
-    dom.fcDescDinos.textContent = dCust > 0 ? `3 Starters + ${dCust} Custom` : '3 Starter Decks';
-    dom.fcDescDragons.textContent = gCust > 0 ? `3 Starters + ${gCust} Custom` : '3 Starter Decks';
+    dom.fcDescDinos.textContent = dCust > 0 ? `${dStart} Starters + ${dCust} Custom` : `${dStart} Starter Decks`;
+    dom.fcDescDragons.textContent = gCust > 0 ? `${gStart} Starters + ${gCust} Custom` : `${gStart} Starter Decks`;
   }
   function setFactionUI(fac) {
     chosenFaction = fac;
@@ -401,7 +525,8 @@
       ownerName: ownerName || '',
       hp: Data.STARTING_HP, maxHp: Data.STARTING_HP,
       deck: shuffle(deckObj.cards), discard: [], hand: [], unit: null,
-      rawCards: deckObj.cards.slice()
+      rawCards: deckObj.cards.slice(),
+      foils: Array.isArray(deckObj.foils) ? deckObj.foils.slice() : []
     };
   }
   function drawCard(fighter) {
@@ -464,8 +589,8 @@
     guestSeq = 0;
     const me = info.me; const opp = info.opponent;
     mpMyName = me.name; mpOpponentProfile = opp;
-    const pDeck = { id: chosenDeckId, name: me.deckName, style: me.deckStyle, faction: me.faction, cards: me.deckCards };
-    const oDeck = { id: 'online_opp', name: opp.deckName, style: opp.deckStyle, faction: opp.faction, cards: opp.deckCards };
+    const pDeck = { id: chosenDeckId, name: me.deckName, style: me.deckStyle, faction: me.faction, cards: me.deckCards, foils: me.deckFoils || [] };
+    const oDeck = { id: 'online_opp', name: opp.deckName, style: opp.deckStyle, faction: opp.faction, cards: opp.deckCards, foils: opp.deckFoils || [] };
     const hostFirst = swapFirst ? (state && state.firstActor !== 'player') : (Math.random() < 0.5);
 
     state = {
@@ -524,6 +649,7 @@
         faction: state.ai.faction, ownerName: state.ai.ownerName,
         hp: state.ai.hp, maxHp: state.ai.maxHp,
         rawCards: (state.ai.rawCards || []).slice(),
+        foils: (state.ai.foils || []).slice(),
         deckCount: state.ai.deck.length, deck: Array(state.ai.deck.length).fill(null),
         hand: state.ai.hand.slice(), unit: state.ai.unit ? Object.assign({}, state.ai.unit) : null
       },
@@ -532,6 +658,7 @@
         faction: state.player.faction, ownerName: state.player.ownerName,
         hp: state.player.hp, maxHp: state.player.maxHp,
         rawCards: (state.player.rawCards || []).slice(),
+        foils: (state.player.foils || []).slice(),
         deckCount: state.player.deck.length, deck: Array(state.player.deck.length).fill(null),
         hand: Array(state.player.hand.length).fill(null), unit: state.player.unit ? Object.assign({}, state.player.unit) : null
       },
@@ -828,16 +955,34 @@
 
   function damageUnit(side, rawDmg) {
     const fighter = state[side];
-    if (!fighter.unit || rawDmg <= 0) return { dealt: 0, blocked: 0 };
+    if (!fighter.unit || rawDmg <= 0) return { dealt: 0, blocked: 0, evaded: false };
+    const chilled = isSideChilled(side);
+    if (fighter.unit.evadeReady && !chilled) {
+      fighter.unit.evadeReady = false;
+      const slot = getSlotEl(side === 'player' ? 'player' : 'rival');
+      spawnSparks(slot, ['#e8ffad', '#ffffff', '#63e6be'], 12, false, true);
+      spawnFloatNumber(slot, 'EVADED!', 'buff', -22);
+      Audio.SFX.swiftStrike(); emitGuestFx({ kind: 'sfx', name: 'swiftStrike' });
+      logAction(`${side === 'player' ? 'Your' : 'Rival'} unit evaded ${rawDmg} DMG!`, 'green');
+      renderLane(side === 'player' ? 'player' : 'rival');
+      return { dealt: 0, blocked: 0, evaded: true };
+    }
     const def = Data.getCardDef(fighter.unit.lineId);
     const stage = Data.getUnitStage(fighter.unit.lineId, fighter.unit.level);
-    const armor = def && def.ability === 'armor' ? stage.abilityVal : 0;
+    const armor = (!chilled && def && def.ability === 'armor') ? stage.abilityVal : 0;
     const dealt = armor > 0 ? Math.max(1, rawDmg - armor) : rawDmg;
     fighter.unit.hp -= dealt;
-    return { dealt, blocked: rawDmg - dealt };
+    return { dealt, blocked: rawDmg - dealt, evaded: false };
   }
 
-  function renderAll() { if (!state) return; renderHud(); renderLane('rival'); renderLane('player'); renderHand(); renderSelectionBar(); scheduleGuestSync(); }
+  function renderAll() {
+    if (!state) return;
+    renderHud(); renderLane('rival'); renderLane('player'); renderHand(); renderSelectionBar();
+    if (dom.btnEmote) dom.btnEmote.classList.toggle('hidden', !isOnline());
+    if (!isOnline() && dom.emotePopover) dom.emotePopover.classList.add('hidden');
+    syncTurnTimer();
+    scheduleGuestSync();
+  }
 
   function renderHud() {
     const pl = state.player; const ai = state.ai;
@@ -880,7 +1025,13 @@
     slot.classList.remove('is-target-summon', 'is-target-evolve', 'is-target-damage');
     if (fighter.unit) {
       slot.innerHTML = '';
-      slot.appendChild(Art.createCardElement({ cardId: fighter.unit.lineId, mode: 'board', unitState: fighter.unit }));
+      slot.appendChild(Art.createCardElement({
+        cardId: fighter.unit.lineId,
+        mode: 'board',
+        unitState: fighter.unit,
+        isFoil: isFoilCard(fighter, fighter.unit.lineId),
+        isChilled: isSideChilled(side === 'rival' ? 'ai' : side)
+      }));
     } else {
       const crest = fighter.faction === 'dragons' ? Art.ICONS.dragonCrest : Art.ICONS.dinoCrest;
       slot.innerHTML = `<div class="slot-empty-ring"><span class="slot-crest">${crest}</span><span class="slot-label">${side === 'player' ? 'Your Lane' : 'Rival Lane'}</span></div>`;
@@ -927,7 +1078,11 @@
       if (!meta.playable) wrap.classList.add('is-disabled');
       if (state.selectedIdx === idx) wrap.classList.add('is-selected');
       if (newlyDrawnSlot === idx) wrap.classList.add('is-entering');
-      wrap.appendChild(Art.createCardElement({ cardId, mode: 'hand', previewLevel: meta.previewLevel, tagText: meta.tagText, tagKind: meta.tagKind, disabled: !meta.playable, selected: state.selectedIdx === idx }));
+      wrap.appendChild(Art.createCardElement({
+        cardId, mode: 'hand', previewLevel: meta.previewLevel, tagText: meta.tagText, tagKind: meta.tagKind,
+        disabled: !meta.playable, selected: state.selectedIdx === idx,
+        isFoil: isFoilCard(state.player, cardId)
+      }));
       attachCardPointerHandlers(wrap, idx, cardId, meta.playable);
       dom.handFan.appendChild(wrap);
     });
@@ -1018,20 +1173,43 @@
   }
 
   function attachCardPointerHandlers(wrap, idx, cardId, playable) {
+    let longPressTimer = null;
+    const clearLP = () => { if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; } };
+
+    wrap.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      clearLP();
+      if (Zoom) {
+        const meta = getHandCardPreviewMeta(state.player, cardId);
+        Zoom.open({ cardId, level: meta.previewLevel, isFoil: isFoilCard(state.player, cardId) });
+      }
+    });
     wrap.addEventListener('pointerdown', (e) => {
-      if (state.phase !== 'player_turn') return;
+      if (e.button === 2) return;
       Audio.unlock();
+      if (Zoom) {
+        longPressTimer = setTimeout(() => {
+          longPressTimer = null;
+          if (dragState && dragState.moved) return;
+          if (dragState) { dragState.zoomed = true; }
+          const meta = getHandCardPreviewMeta(state.player, cardId);
+          Zoom.open({ cardId, level: meta.previewLevel, isFoil: isFoilCard(state.player, cardId) });
+        }, 430);
+      }
+      if (state.phase !== 'player_turn') return;
       if (!playable) { Audio.SFX.error(); showCallout('SUMMON A UNIT FIRST', 'red'); return; }
       e.preventDefault(); wrap.setPointerCapture(e.pointerId);
-      dragState = { pointerId: e.pointerId, idx, cardId, startX: e.clientX, startY: e.clientY, moved: false, ghost: null, wrapEl: wrap };
+      dragState = { pointerId: e.pointerId, idx, cardId, startX: e.clientX, startY: e.clientY, moved: false, zoomed: false, ghost: null, wrapEl: wrap };
     });
     wrap.addEventListener('pointermove', (e) => {
       if (!dragState || dragState.pointerId !== e.pointerId) return;
+      if (Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY) > 10) clearLP();
+      if (dragState.zoomed) return;
       if (!dragState.moved && Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY) > 12) {
         dragState.moved = true; state.selectedIdx = idx; renderLane('player'); renderLane('rival'); renderSelectionBar();
         wrap.classList.add('is-dragging');
         const meta = getHandCardPreviewMeta(state.player, cardId);
-        const ghost = Art.createCardElement({ cardId, mode: 'hand', previewLevel: meta.previewLevel, tagText: meta.tagText, tagKind: meta.tagKind });
+        const ghost = Art.createCardElement({ cardId, mode: 'hand', previewLevel: meta.previewLevel, tagText: meta.tagText, tagKind: meta.tagKind, isFoil: isFoilCard(state.player, cardId) });
         ghost.classList.add('drag-ghost'); dom.dragGhostLayer.appendChild(ghost); dragState.ghost = ghost;
       }
       if (dragState.moved && dragState.ghost) {
@@ -1043,10 +1221,12 @@
       }
     });
     const endDrag = (e) => {
+      clearLP();
       if (!dragState || dragState.pointerId !== e.pointerId) return;
       const info = dragState; dragState = null;
       dom.playerSlot.classList.remove('is-drop-hover'); dom.rivalSlot.classList.remove('is-drop-hover');
       if (info.ghost) info.ghost.remove(); info.wrapEl.classList.remove('is-dragging');
+      if (info.zoomed) return;
       const sr = dom.shell.getBoundingClientRect();
       if (info.moved) { if (e.clientY < sr.top + sr.height * 0.68) playPlayerCard(info.idx); else renderAll(); }
       else { if (state.selectedIdx === info.idx) playPlayerCard(info.idx); else { Audio.SFX.select(); state.selectedIdx = info.idx; renderAll(); } }
@@ -1152,9 +1332,15 @@
 
   async function triggerScorchIfPresent(side, lineId, level) {
     const def = Data.getCardDef(lineId); if (!def || def.ability !== 'scorch') return;
+    if (isSideChilled(side)) {
+      logAction('Scorch was silenced by Chill!', 'gold');
+      return;
+    }
     const oppSide = side === 'player' ? 'ai' : 'player';
     if (!state[oppSide].unit) return;
-    const { dealt, blocked } = damageUnit(oppSide, Data.getUnitStage(lineId, level).abilityVal);
+    const hit = damageUnit(oppSide, Data.getUnitStage(lineId, level).abilityVal);
+    if (hit.evaded) { await wait(340); return; }
+    const { dealt, blocked } = hit;
     const oppSlot = getSlotEl(oppSide === 'player' ? 'player' : 'rival');
     Audio.SFX.spellDamage('dragons');
     spawnSparks(oppSlot, ['#ffd24d', '#ff5a1f', '#cc141c'], 16);
@@ -1187,12 +1373,14 @@
           actor.unit.level += 1;
           actor.unit.atk = Math.max(0, actor.unit.atk + (nxt.atk - cur.atk));
           actor.unit.hp += (nxt.hp - cur.hp) + Data.EVO_HEAL;
+          if (def.ability === 'evade') actor.unit.evadeReady = true;
           if (side === 'player') state.stats.evolutions += 1;
           else if (state.rivalStats) state.rivalStats.evolutions += 1;
           const isLv3 = actor.unit.level >= 3;
           renderLane(side === 'player' ? 'player' : 'rival'); scheduleGuestSync();
           Audio.SFX.evolve(actor.unit.level); emitGuestFx({ kind: 'sfx', name: 'evolve', arg: actor.unit.level });
           if (isLv3) {
+            haptic([35, 40, 75]);
             pulseAnim(actorSlot, 'anim-evolve-epic', 1020);
             shakeScreen(true);
             spawnScreenFlash(actor.faction === 'dragons' ? 'rgba(255,190,60,0.85)' : 'rgba(220,255,120,0.82)', true);
@@ -1215,6 +1403,7 @@
         }
         actor.unit.atk += Data.OVERCHARGE_ATK;
         actor.unit.hp += Data.OVERCHARGE_HP + Data.EVO_HEAL;
+        if (def.ability === 'evade') actor.unit.evadeReady = true;
         renderLane(side === 'player' ? 'player' : 'rival'); scheduleGuestSync();
         Audio.SFX.evolve(3); emitGuestFx({ kind: 'sfx', name: 'evolve', arg: 3 });
         pulseAnim(actorSlot, 'anim-evolve-epic', 960);
@@ -1232,7 +1421,7 @@
       }
       if (actor.unit) actor.discard.push(actor.unit.lineId);
       const s1 = Data.getUnitStage(def.id, 1); const resolve = Data.getResolveBonus(actor);
-      actor.unit = { lineId: def.id, level: 1, atk: s1.atk + resolve, hp: s1.hp + resolve, atkDebuff: 0, tempSwift: false };
+      actor.unit = { lineId: def.id, level: 1, atk: s1.atk + resolve, hp: s1.hp + resolve, atkDebuff: 0, tempSwift: false, evadeReady: def.ability === 'evade' };
       renderLane(side === 'player' ? 'player' : 'rival');
       Audio.SFX.summon(actor.faction); emitGuestFx({ kind: 'sfx', name: 'summon', arg: actor.faction }); pulseAnim(actorSlot, 'anim-enter', 400);
       spawnSparks(actorSlot, resolve > 0 ? ['#fff5b0', '#ffcf3d', ...colors] : colors, resolve > 0 ? 18 : 12);
@@ -1301,15 +1490,20 @@
         if (g > 0) spawnFloatNumber(side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge, `+${g} LIFE`, 'heal', 8);
       }
       if (opponent.unit) {
-        const { dealt, blocked } = damageUnit(oppSide, def.value);
+        const hit = damageUnit(oppSide, def.value);
+        const { dealt, blocked, evaded } = hit;
         const wk = def.weaken || 0;
         if (wk > 0) {
           const drop = Math.min(opponent.unit.atk, wk);
           opponent.unit.atk -= drop; opponent.unit.atkDebuff = (opponent.unit.atkDebuff || 0) + drop;
         }
-        spawnSparks(oppSlot, colors, 18);
-        spawnFloatNumber(oppSlot, `-${dealt}${wk > 0 ? ` / -${wk} ATK` : ''}${blocked > 0 ? ` (🛡${blocked})` : ''}`, 'dmg', -12);
-        pulseAnim(oppSlot, 'anim-hit', 360); shakeScreen(false);
+        if (!evaded) {
+          spawnSparks(oppSlot, colors, 18);
+          spawnFloatNumber(oppSlot, `-${dealt}${wk > 0 ? ` / -${wk} ATK` : ''}${blocked > 0 ? ` (🛡${blocked})` : ''}`, 'dmg', -12);
+          pulseAnim(oppSlot, 'anim-hit', 360); shakeScreen(false);
+        } else if (wk > 0) {
+          spawnFloatNumber(oppSlot, `-${wk} ATK`, 'note', 4);
+        }
         if (side === 'player') state.stats.dmgDealt += dealt;
         else if (state.rivalStats) state.rivalStats.dmgDealt += dealt;
         if (ef === 'burn_both') { applyPlayerDamage(oppSide, def.faceValue, 'spell'); if (side === 'player') state.stats.dmgDealt += def.faceValue; else if (state.rivalStats) state.rivalStats.dmgDealt += def.faceValue; }
@@ -1322,6 +1516,7 @@
         const face = def.faceValue || def.value;
         applyPlayerDamage(oppSide, face, 'spell');
         if (side === 'player') state.stats.dmgDealt += face;
+        else if (state.rivalStats) state.rivalStats.dmgDealt += face;
         if (ef === 'dmg_and_buff' && actor.unit) { actor.unit.atk += def.atkValue; spawnFloatNumber(actorSlot, `+${def.atkValue} ATK`, 'buff', -14); }
       }
     }
@@ -1342,12 +1537,51 @@
     state[side].hp = Math.max(0, state[side].hp - amount);
     const badge = side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge;
     pulseAnim(getAvatarEl(side === 'player' ? 'player' : 'rival'), 'is-hit', 420);
-    const lbl = reason === 'excess' ? `-${amount} EXCESS` : reason === 'crush' ? `-${amount} CRUSH` : `-${amount}`;
-    spawnFloatNumber(badge, lbl, reason === 'excess' || reason === 'crush' ? 'excess' : 'dmg', 8);
+    const lbl = reason === 'excess' ? `-${amount} EXCESS` : reason === 'crush' ? `-${amount} CRUSH` : reason === 'cleave' ? `-${amount} 2ND BITE` : `-${amount}`;
+    spawnFloatNumber(badge, lbl, reason === 'excess' || reason === 'crush' || reason === 'cleave' ? 'excess' : 'dmg', 8);
     spawnSparks(getAvatarEl(side === 'player' ? 'player' : 'rival'), ['#ff4733', '#ffd266', '#fff'], 12);
     const who = side === 'player' ? 'You' : (isOnline() ? (state.ai.ownerName || 'Rival') : 'Rival');
     logAction(`${who} took ${amount} ${reason || ''} DMG (${state[side].hp} HP left)`, side === 'player' ? 'red' : 'green');
     Audio.SFX.excessHit(); emitGuestFx({ kind: 'sfx', name: 'excessHit' }); shakeScreen(amount >= 5);
+    haptic(amount >= 5 ? [28, 20, 40] : 20);
+  }
+
+  async function triggerThorns(attackerSide, defenderSide, thornsVal) {
+    if (thornsVal <= 0 || !state[attackerSide].unit) return;
+    const hit = damageUnit(attackerSide, thornsVal);
+    if (!hit.evaded && hit.dealt > 0) {
+      const slot = getSlotEl(attackerSide === 'player' ? 'player' : 'rival');
+      spawnFloatNumber(slot, `THORNS -${hit.dealt}`, 'dmg', -28);
+      spawnSparks(slot, ['#fff099', '#54e37c', '#ffffff'], 10, false, true);
+      logAction(`Thorns reflected ${hit.dealt} DMG back to ${attackerSide === 'player' ? 'your unit' : 'rival unit'}!`, 'green');
+      if (defenderSide === 'player') state.stats.dmgDealt += hit.dealt;
+      else if (state.rivalStats) state.rivalStats.dmgDealt += hit.dealt;
+      renderLane(attackerSide === 'player' ? 'player' : 'rival');
+    }
+  }
+
+  async function triggerCleave(attackerSide, defenderSide, cleaveVal) {
+    if (cleaveVal <= 0) return;
+    const defUnit = state[defenderSide].unit;
+    const defSlot = getSlotEl(defenderSide === 'player' ? 'player' : 'rival');
+    if (defUnit && defUnit.hp > 0) {
+      const hpB = defUnit.hp;
+      const hit = damageUnit(defenderSide, cleaveVal);
+      if (!hit.evaded) {
+        const ex = Math.max(0, hit.dealt - hpB);
+        spawnSlashFX(defSlot, '#ff9933');
+        spawnFloatNumber(defSlot, `2ND BITE -${hit.dealt}`, 'dmg', -30);
+        logAction(`Double Bite struck ${defenderSide === 'player' ? 'your unit' : 'rival unit'} for ${hit.dealt} DMG!`, 'red');
+        if (attackerSide === 'player') state.stats.dmgDealt += hit.dealt + ex;
+        else if (state.rivalStats) state.rivalStats.dmgDealt += hit.dealt + ex;
+        renderLane(defenderSide === 'player' ? 'player' : 'rival');
+        if (ex > 0) applyPlayerDamage(defenderSide, ex, 'excess');
+      }
+    } else {
+      applyPlayerDamage(defenderSide, cleaveVal, 'cleave');
+      if (attackerSide === 'player') state.stats.dmgDealt += cleaveVal;
+      else if (state.rivalStats) state.rivalStats.dmgDealt += cleaveVal;
+    }
   }
 
   async function resolveCombatPhase() {
@@ -1360,10 +1594,18 @@
       const plDef = Data.getCardDef(plUnit.lineId); const aiDef = Data.getCardDef(aiUnit.lineId);
       const plSt = Data.getUnitStage(plUnit.lineId, plUnit.level);
       const aiSt = Data.getUnitStage(aiUnit.lineId, aiUnit.level);
+      const plChilled = isSideChilled('player');
+      const aiChilled = isSideChilled('ai');
 
-      // Riptide triggers on clash: weakens enemy ATK & heals self!
+      if (plChilled || aiChilled) {
+        if (plChilled) { spawnFloatNumber(dom.playerSlot, 'CHILLED!', 'note', -32); logAction('Chill silenced your unit ability!', 'red'); }
+        if (aiChilled) { spawnFloatNumber(dom.rivalSlot, 'CHILLED!', 'note', -32); logAction('Chill silenced rival unit ability!', 'red'); }
+        await wait(240);
+      }
+
+      // Riptide triggers on clash: weakens enemy ATK & heals self (unless chilled)!
       let tideFired = false;
-      if (plDef.ability === 'riptide') {
+      if (!plChilled && plDef.ability === 'riptide') {
         const drop = Math.min(aiUnit.atk, plSt.abilityVal);
         aiUnit.atk -= drop; aiUnit.atkDebuff = (aiUnit.atkDebuff || 0) + drop;
         plUnit.hp += plSt.abilityVal;
@@ -1373,7 +1615,7 @@
         logAction(`Riptide weakened rival -${drop} ATK & gave self +${plSt.abilityVal} HP`, 'red');
         tideFired = true;
       }
-      if (aiDef.ability === 'riptide') {
+      if (!aiChilled && aiDef.ability === 'riptide') {
         const drop = Math.min(plUnit.atk, aiSt.abilityVal);
         plUnit.atk -= drop; plUnit.atkDebuff = (plUnit.atkDebuff || 0) + drop;
         aiUnit.hp += aiSt.abilityVal;
@@ -1385,106 +1627,149 @@
       }
       if (tideFired) { renderLane('player'); renderLane('rival'); await wait(340); }
 
-      const plSwift = hasSwift(plUnit); const aiSwift = hasSwift(aiUnit);
-      const plCrush = plDef.ability === 'crush' ? plSt.abilityVal : 0;
-      const aiCrush = aiDef.ability === 'crush' ? aiSt.abilityVal : 0;
+      const plSwift = hasSwift(plUnit, 'player'); const aiSwift = hasSwift(aiUnit, 'ai');
+      const plCrush = (!plChilled && plDef.ability === 'crush') ? plSt.abilityVal : 0;
+      const aiCrush = (!aiChilled && aiDef.ability === 'crush') ? aiSt.abilityVal : 0;
+      const plThorns = (!plChilled && plDef.ability === 'thorns') ? plSt.abilityVal : 0;
+      const aiThorns = (!aiChilled && aiDef.ability === 'thorns') ? aiSt.abilityVal : 0;
+      const plCleave = (!plChilled && plDef.ability === 'cleave') ? plSt.abilityVal : 0;
+      const aiCleave = (!aiChilled && aiDef.ability === 'cleave') ? aiSt.abilityVal : 0;
 
       if (plSwift && !aiSwift) {
         showCallout('FIRST STRIKE!', 'green');
         Audio.SFX.swiftStrike(); emitGuestFx({ kind: 'sfx', name: 'swiftStrike' });
         pulseAnim(dom.playerSlot, 'anim-lunge-up', 380); await wait(160);
         spawnSlashFX(dom.rivalSlot, '#7ef051');
-        Audio.SFX.clash(); emitGuestFx({ kind: 'sfx', name: 'clash' }); shakeScreen(false);
+        Audio.SFX.clash(); emitGuestFx({ kind: 'sfx', name: 'clash' }); shakeScreen(false); haptic(24);
         const aiHpB = aiUnit.hp; const hit = damageUnit('ai', plUnit.atk);
-        const ex = Math.max(0, hit.dealt - aiHpB);
-        spawnSparks(dom.rivalSlot, ['#e8ff99', '#49e075', '#fff'], 16, false, true);
-        spawnFloatNumber(dom.rivalSlot, `-${hit.dealt}`, 'dmg', -12);
-        logAction(`FIRST STRIKE hit rival for ${hit.dealt} DMG!`, 'green');
-        state.stats.dmgDealt += hit.dealt + ex + plCrush;
+        const ex = hit.evaded ? 0 : Math.max(0, hit.dealt - aiHpB);
+        if (!hit.evaded) {
+          spawnSparks(dom.rivalSlot, ['#e8ff99', '#49e075', '#fff'], 16, false, true);
+          spawnFloatNumber(dom.rivalSlot, `-${hit.dealt}`, 'dmg', -12);
+          logAction(`FIRST STRIKE hit rival for ${hit.dealt} DMG!`, 'green');
+          state.stats.dmgDealt += hit.dealt + ex;
+          await triggerThorns('player', 'ai', aiThorns);
+        }
         renderLane('rival');
         if (ex > 0) applyPlayerDamage('ai', ex, 'excess');
-        if (plCrush > 0) applyPlayerDamage('ai', plCrush, 'crush');
+        if (plCleave > 0) await triggerCleave('player', 'ai', plCleave);
+        if (plCrush > 0) { applyPlayerDamage('ai', plCrush, 'crush'); state.stats.dmgDealt += plCrush; }
         renderHud(); await wait(320);
         if (aiUnit.hp <= 0) { logAction(`Rival defeated before hitting back!`, 'gold'); await destroyUnit('ai'); }
-        else {
+        else if (plUnit.hp > 0) {
           pulseAnim(dom.rivalSlot, 'anim-lunge-down', 380); await wait(180);
           Audio.SFX.clash(); emitGuestFx({ kind: 'sfx', name: 'clash' });
           const plHpB = plUnit.hp; const rHit = damageUnit('player', aiUnit.atk);
-          const rEx = Math.max(0, rHit.dealt - plHpB);
-          spawnFloatNumber(dom.playerSlot, `-${rHit.dealt}`, 'dmg', -12);
-          if (state.rivalStats) state.rivalStats.dmgDealt += rHit.dealt + rEx + aiCrush;
+          const rEx = rHit.evaded ? 0 : Math.max(0, rHit.dealt - plHpB);
+          if (!rHit.evaded) {
+            spawnFloatNumber(dom.playerSlot, `-${rHit.dealt}`, 'dmg', -12);
+            if (state.rivalStats) state.rivalStats.dmgDealt += rHit.dealt + rEx;
+            await triggerThorns('ai', 'player', plThorns);
+          }
           renderLane('player');
           if (rEx > 0) applyPlayerDamage('player', rEx, 'excess');
-          if (aiCrush > 0) applyPlayerDamage('player', aiCrush, 'crush');
+          if (aiCleave > 0) await triggerCleave('ai', 'player', aiCleave);
+          if (aiCrush > 0) { applyPlayerDamage('player', aiCrush, 'crush'); if (state.rivalStats) state.rivalStats.dmgDealt += aiCrush; }
           renderHud(); await wait(280);
-          if (plUnit.hp <= 0) await destroyUnit('player');
         }
+        const deaths = [];
+        if (state.player.unit && state.player.unit.hp <= 0) deaths.push(destroyUnit('player'));
+        if (state.ai.unit && state.ai.unit.hp <= 0) deaths.push(destroyUnit('ai'));
+        if (deaths.length) await Promise.all(deaths);
       } else if (aiSwift && !plSwift) {
         showCallout('FIRST STRIKE!', 'red');
         Audio.SFX.swiftStrike(); emitGuestFx({ kind: 'sfx', name: 'swiftStrike' });
         pulseAnim(dom.rivalSlot, 'anim-lunge-down', 380); await wait(160);
         spawnSlashFX(dom.playerSlot, '#ff9c33');
-        Audio.SFX.clash(); emitGuestFx({ kind: 'sfx', name: 'clash' }); shakeScreen(false);
+        Audio.SFX.clash(); emitGuestFx({ kind: 'sfx', name: 'clash' }); shakeScreen(false); haptic(24);
         const plHpB = plUnit.hp; const hit = damageUnit('player', aiUnit.atk);
-        const ex = Math.max(0, hit.dealt - plHpB);
-        spawnSparks(dom.playerSlot, ['#ffe07d', '#ff5722', '#fff'], 16, false, true);
-        spawnFloatNumber(dom.playerSlot, `-${hit.dealt}`, 'dmg', -12);
-        logAction(`Rival FIRST STRIKE hit you for ${hit.dealt} DMG!`, 'red');
-        if (state.rivalStats) state.rivalStats.dmgDealt += hit.dealt + ex + aiCrush;
+        const ex = hit.evaded ? 0 : Math.max(0, hit.dealt - plHpB);
+        if (!hit.evaded) {
+          spawnSparks(dom.playerSlot, ['#ffe07d', '#ff5722', '#fff'], 16, false, true);
+          spawnFloatNumber(dom.playerSlot, `-${hit.dealt}`, 'dmg', -12);
+          logAction(`Rival FIRST STRIKE hit you for ${hit.dealt} DMG!`, 'red');
+          if (state.rivalStats) state.rivalStats.dmgDealt += hit.dealt + ex;
+          await triggerThorns('ai', 'player', plThorns);
+        }
         renderLane('player');
         if (ex > 0) applyPlayerDamage('player', ex, 'excess');
-        if (aiCrush > 0) applyPlayerDamage('player', aiCrush, 'crush');
+        if (aiCleave > 0) await triggerCleave('ai', 'player', aiCleave);
+        if (aiCrush > 0) { applyPlayerDamage('player', aiCrush, 'crush'); if (state.rivalStats) state.rivalStats.dmgDealt += aiCrush; }
         renderHud(); await wait(320);
         if (plUnit.hp <= 0) { logAction(`Your unit fell before hitting back!`, 'red'); await destroyUnit('player'); }
-        else {
+        else if (aiUnit.hp > 0) {
           pulseAnim(dom.playerSlot, 'anim-lunge-up', 380); await wait(180);
           Audio.SFX.clash(); emitGuestFx({ kind: 'sfx', name: 'clash' });
           const aiHpB = aiUnit.hp; const rHit = damageUnit('ai', plUnit.atk);
-          const rEx = Math.max(0, rHit.dealt - aiHpB);
-          spawnFloatNumber(dom.rivalSlot, `-${rHit.dealt}`, 'dmg', -12);
-          state.stats.dmgDealt += rHit.dealt + rEx + plCrush;
+          const rEx = rHit.evaded ? 0 : Math.max(0, rHit.dealt - aiHpB);
+          if (!rHit.evaded) {
+            spawnFloatNumber(dom.rivalSlot, `-${rHit.dealt}`, 'dmg', -12);
+            state.stats.dmgDealt += rHit.dealt + rEx;
+            await triggerThorns('player', 'ai', aiThorns);
+          }
           renderLane('rival');
           if (rEx > 0) applyPlayerDamage('ai', rEx, 'excess');
-          if (plCrush > 0) applyPlayerDamage('ai', plCrush, 'crush');
+          if (plCleave > 0) await triggerCleave('player', 'ai', plCleave);
+          if (plCrush > 0) { applyPlayerDamage('ai', plCrush, 'crush'); state.stats.dmgDealt += plCrush; }
           renderHud(); await wait(280);
-          if (aiUnit.hp <= 0) await destroyUnit('ai');
         }
+        const deaths = [];
+        if (state.player.unit && state.player.unit.hp <= 0) deaths.push(destroyUnit('player'));
+        if (state.ai.unit && state.ai.unit.hp <= 0) deaths.push(destroyUnit('ai'));
+        if (deaths.length) await Promise.all(deaths);
       } else {
         pulseAnim(dom.playerSlot, 'anim-lunge-up', 420);
         pulseAnim(dom.rivalSlot, 'anim-lunge-down', 420);
-        await wait(190); Audio.SFX.clash(); emitGuestFx({ kind: 'sfx', name: 'clash' }); shakeScreen(true);
+        await wait(190); Audio.SFX.clash(); emitGuestFx({ kind: 'sfx', name: 'clash' }); shakeScreen(true); haptic(28);
         const aiHpB = aiUnit.hp; const plHpB = plUnit.hp;
         const plHit = damageUnit('ai', plUnit.atk); const aiHit = damageUnit('player', aiUnit.atk);
-        const exAi = Math.max(0, plHit.dealt - aiHpB); const exPl = Math.max(0, aiHit.dealt - plHpB);
-        spawnSparks(dom.rivalSlot, ['#ffe07d', '#ff5722', '#fff'], 14);
-        spawnSparks(dom.playerSlot, ['#ffe07d', '#4ce07a', '#fff'], 14);
-        spawnFloatNumber(dom.rivalSlot, plHit.blocked > 0 ? `-${plHit.dealt} (🛡${plHit.blocked})` : `-${plHit.dealt}`, 'dmg', -12);
-        spawnFloatNumber(dom.playerSlot, aiHit.blocked > 0 ? `-${aiHit.dealt} (🛡${aiHit.blocked})` : `-${aiHit.dealt}`, 'dmg', -12);
-        logAction(`Clash! You dealt ${plHit.dealt}${plHit.blocked > 0 ? ` (${plHit.blocked} blk)` : ''} • Rival dealt ${aiHit.dealt}${aiHit.blocked > 0 ? ` (${aiHit.blocked} blk)` : ''}`, 'gold');
-        state.stats.dmgDealt += plHit.dealt + exAi + plCrush;
-        if (state.rivalStats) state.rivalStats.dmgDealt += aiHit.dealt + exPl + aiCrush;
+        const exAi = plHit.evaded ? 0 : Math.max(0, plHit.dealt - aiHpB);
+        const exPl = aiHit.evaded ? 0 : Math.max(0, aiHit.dealt - plHpB);
+        if (!plHit.evaded) {
+          spawnSparks(dom.rivalSlot, ['#ffe07d', '#ff5722', '#fff'], 14);
+          spawnFloatNumber(dom.rivalSlot, plHit.blocked > 0 ? `-${plHit.dealt} (🛡${plHit.blocked})` : `-${plHit.dealt}`, 'dmg', -12);
+          state.stats.dmgDealt += plHit.dealt + exAi;
+        }
+        if (!aiHit.evaded) {
+          spawnSparks(dom.playerSlot, ['#ffe07d', '#4ce07a', '#fff'], 14);
+          spawnFloatNumber(dom.playerSlot, aiHit.blocked > 0 ? `-${aiHit.dealt} (🛡${aiHit.blocked})` : `-${aiHit.dealt}`, 'dmg', -12);
+          if (state.rivalStats) state.rivalStats.dmgDealt += aiHit.dealt + exPl;
+        }
+        logAction(`Clash! You dealt ${plHit.evaded ? '0 (EVADE)' : plHit.dealt}${plHit.blocked > 0 ? ` (${plHit.blocked} blk)` : ''} • Rival dealt ${aiHit.evaded ? '0 (EVADE)' : aiHit.dealt}${aiHit.blocked > 0 ? ` (${aiHit.blocked} blk)` : ''}`, 'gold');
+        if (!plHit.evaded && aiThorns > 0) await triggerThorns('player', 'ai', aiThorns);
+        if (!aiHit.evaded && plThorns > 0) await triggerThorns('ai', 'player', plThorns);
         renderLane('rival'); renderLane('player'); await wait(340);
         if (exAi > 0) applyPlayerDamage('ai', exAi, 'excess');
         if (exPl > 0) applyPlayerDamage('player', exPl, 'excess');
-        if (plCrush > 0) applyPlayerDamage('ai', plCrush, 'crush');
-        if (aiCrush > 0) applyPlayerDamage('player', aiCrush, 'crush');
+        if (plCleave > 0) await triggerCleave('player', 'ai', plCleave);
+        if (aiCleave > 0) await triggerCleave('ai', 'player', aiCleave);
+        if (plCrush > 0) { applyPlayerDamage('ai', plCrush, 'crush'); state.stats.dmgDealt += plCrush; }
+        if (aiCrush > 0) { applyPlayerDamage('player', aiCrush, 'crush'); if (state.rivalStats) state.rivalStats.dmgDealt += aiCrush; }
         renderHud();
         const deaths = [];
-        if (aiUnit.hp <= 0) deaths.push(destroyUnit('ai'));
-        if (plUnit.hp <= 0) deaths.push(destroyUnit('player'));
+        if (state.ai.unit && state.ai.unit.hp <= 0) deaths.push(destroyUnit('ai'));
+        if (state.player.unit && state.player.unit.hp <= 0) deaths.push(destroyUnit('player'));
         if (deaths.length) await Promise.all(deaths); else await wait(240);
       }
       if (state.player.unit) state.player.unit.tempSwift = false;
       if (state.ai.unit) state.ai.unit.tempSwift = false;
     } else if (plUnit && !aiUnit && plUnit.atk > 0) {
+      const plDef = Data.getCardDef(plUnit.lineId);
+      const plCleave = plDef && plDef.ability === 'cleave' ? Data.getUnitStage(plUnit.lineId, plUnit.level).abilityVal : 0;
       pulseAnim(dom.playerSlot, 'anim-lunge-up', 420); await wait(180);
-      state.stats.dmgDealt += plUnit.atk; showCallout('DIRECT HIT!', 'green');
-      applyPlayerDamage('ai', plUnit.atk, 'direct'); renderHud();
+      state.stats.dmgDealt += plUnit.atk + plCleave; showCallout('DIRECT HIT!', 'green');
+      applyPlayerDamage('ai', plUnit.atk, 'direct');
+      if (plCleave > 0) applyPlayerDamage('ai', plCleave, 'cleave');
+      renderHud();
       plUnit.tempSwift = false; await wait(440);
     } else if (aiUnit && !plUnit && aiUnit.atk > 0) {
+      const aiDef = Data.getCardDef(aiUnit.lineId);
+      const aiCleave = aiDef && aiDef.ability === 'cleave' ? Data.getUnitStage(aiUnit.lineId, aiUnit.level).abilityVal : 0;
       pulseAnim(dom.rivalSlot, 'anim-lunge-down', 420); await wait(180);
-      if (state.rivalStats) state.rivalStats.dmgDealt += aiUnit.atk;
-      showCallout('DIRECT HIT!', 'red'); applyPlayerDamage('player', aiUnit.atk, 'direct'); renderHud();
+      if (state.rivalStats) state.rivalStats.dmgDealt += aiUnit.atk + aiCleave;
+      showCallout('DIRECT HIT!', 'red'); applyPlayerDamage('player', aiUnit.atk, 'direct');
+      if (aiCleave > 0) applyPlayerDamage('player', aiCleave, 'cleave');
+      renderHud();
       aiUnit.tempSwift = false; await wait(440);
     }
   }
@@ -1493,6 +1778,7 @@
     let triggered = false;
     for (const side of ['player', 'ai']) {
       const fighter = state[side]; if (!fighter.unit) continue;
+      if (isSideChilled(side)) continue;
       const def = Data.getCardDef(fighter.unit.lineId);
       const st = Data.getUnitStage(fighter.unit.lineId, fighter.unit.level);
       if (def.ability === 'mend') {
@@ -1533,8 +1819,10 @@
     return true;
   }
   function showEndScreen(outcome, subtitle, overrideStats) {
+    stopTurnTimer();
     if (state) state.phase = 'game_over';
     recordMatch(outcome);
+    if (outcome === 'win') haptic([30, 40, 60]);
     renderHud(); renderSelectionBar();
     const isWin = outcome === 'win'; const isDraw = outcome === 'draw';
     const plFac = state ? state.player.faction : chosenFaction;
@@ -1583,6 +1871,10 @@
           <div class="abil-gloss-row"><span class="ability-chip ability-chip--armor"><span class="ability-icon">${Art.ICONS.shield}</span>Armor</span><span>Reduces hit damage from combat &amp; spells (min 1).</span></div>
           <div class="abil-gloss-row"><span class="ability-chip ability-chip--mend"><span class="ability-icon">${Art.ICONS.heart}</span>Mend</span><span>Heals player HP after surviving each round.</span></div>
           <div class="abil-gloss-row"><span class="ability-chip ability-chip--grow"><span class="ability-icon">${Art.ICONS.upArrow}</span>Grow</span><span>Starts low ATK, gains Attack every round in play.</span></div>
+          <div class="abil-gloss-row"><span class="ability-chip ability-chip--evade"><span class="ability-icon">${Art.ICONS.feather}</span>Evade</span><span>Dodges the 1st hit after summon or evolve (0 DMG).</span></div>
+          <div class="abil-gloss-row"><span class="ability-chip ability-chip--thorns"><span class="ability-icon">${Art.ICONS.spikes}</span>Thorns</span><span>When struck in combat, reflects damage back to attacker.</span></div>
+          <div class="abil-gloss-row"><span class="ability-chip ability-chip--chill"><span class="ability-icon">${Art.ICONS.snowflake}</span>Chill</span><span>While in play, cancels opposing unit's printed ability.</span></div>
+          <div class="abil-gloss-row"><span class="ability-chip ability-chip--cleave"><span class="ability-icon">${Art.ICONS.twinFang}</span>Double Bite</span><span>Strikes a 2nd time in combat for extra DMG.</span></div>
         </div>
       </div>
     `;
@@ -1651,7 +1943,8 @@
       faction: deck.faction,
       deckName: deck.name,
       deckStyle: deck.style,
-      deckCards: deck.cards.slice()
+      deckCards: deck.cards.slice(),
+      deckFoils: Array.isArray(deck.foils) ? deck.foils.slice() : []
     };
   }
   function openMultiplayerModal(tab, prefillCode) {
@@ -1730,6 +2023,8 @@
       renderAll();
     } else if (pkt.type === 'FX' && isGuest()) {
       handleRemoteFx(pkt.fx);
+    } else if (pkt.type === 'EMOTE') {
+      if (pkt.text) showEmoteBubble('rival', String(pkt.text).slice(0, 24));
     } else if (pkt.type === 'END' && isGuest()) {
       MP.sendPacket({ type: 'END_ACK', matchId: pkt.matchId });
       showEndScreen(pkt.outcome, pkt.subtitle, pkt.stats);
@@ -1748,13 +2043,17 @@
     }
   }
   function leaveToMenu() {
+    stopTurnTimer();
     if (isOnline()) MP.leave();
     else MP.leave();
     matchMode = 'ai';
     localRematchReady = false; remoteRematchReady = false;
+    if (dom.btnEmote) dom.btnEmote.classList.add('hidden');
+    if (dom.emotePopover) dom.emotePopover.classList.add('hidden');
     dom.endOverlay.classList.add('hidden');
     dom.multiplayerOverlay.classList.add('hidden');
     dom.collectionOverlay.classList.add('hidden');
+    if (dom.settingsOverlay) dom.settingsOverlay.classList.add('hidden');
     dom.titleOverlay.classList.remove('hidden');
   }
 
@@ -1782,7 +2081,35 @@
     });
     dom.btnSwitchSide.addEventListener('click', leaveToMenu);
     dom.btnHome.addEventListener('click', leaveToMenu);
-    dom.btnMute.addEventListener('click', () => { Audio.setMuted(!Audio.isMuted()); updateMuteIcon(); if (!Audio.isMuted()) Audio.SFX.select(); });
+    dom.btnMute.addEventListener('click', () => {
+      const next = !Audio.isMuted();
+      if (Prefs) Prefs.set({ muted: next });
+      else Audio.setMuted(next);
+      syncSettingsUI();
+      updateMuteIcon();
+      if (!Audio.isMuted()) Audio.SFX.select();
+    });
+    if (dom.btnSettings) dom.btnSettings.addEventListener('click', openSettingsModal);
+    if (dom.btnTitleSettings) dom.btnTitleSettings.addEventListener('click', openSettingsModal);
+    if (dom.btnCloseSettings) dom.btnCloseSettings.addEventListener('click', () => dom.settingsOverlay.classList.add('hidden'));
+    if (dom.settingsOverlay) dom.settingsOverlay.addEventListener('click', (e) => { if (e.target === dom.settingsOverlay) dom.settingsOverlay.classList.add('hidden'); });
+    if (dom.prefSound) dom.prefSound.addEventListener('change', () => {
+      if (Prefs) Prefs.set({ muted: !dom.prefSound.checked });
+      updateMuteIcon();
+      if (dom.prefSound.checked) Audio.SFX.select();
+    });
+    if (dom.prefReducedMotion) dom.prefReducedMotion.addEventListener('change', () => {
+      if (Prefs) Prefs.set({ reducedMotion: dom.prefReducedMotion.checked });
+      Audio.SFX.select();
+    });
+    if (dom.prefHaptics) dom.prefHaptics.addEventListener('change', () => {
+      if (Prefs) Prefs.set({ haptics: dom.prefHaptics.checked });
+      haptic(18);
+    });
+    if (dom.btnEmote) dom.btnEmote.addEventListener('click', () => {
+      Audio.unlock(); Audio.SFX.select();
+      if (dom.emotePopover) dom.emotePopover.classList.toggle('hidden');
+    });
     dom.btnDeck.addEventListener('click', openDeckModal);
     dom.actionFeed.addEventListener('click', () => { openDeckModal(); setModalTab('log'); });
     dom.tabDeck.addEventListener('click', () => setModalTab('deck'));
@@ -1790,8 +2117,46 @@
     dom.tabRules.addEventListener('click', () => setModalTab('rules'));
     dom.btnCloseDeck.addEventListener('click', () => dom.deckOverlay.classList.add('hidden'));
     dom.deckOverlay.addEventListener('click', (e) => { if (e.target === dom.deckOverlay) dom.deckOverlay.classList.add('hidden'); });
-    dom.playerSlot.addEventListener('click', () => handleLaneClick('player'));
-    dom.rivalSlot.addEventListener('click', () => handleLaneClick('rival'));
+    const attachLaneInspect = (slotEl, side) => {
+      const openUnit = () => {
+        if (!state) return;
+        const f = state[side === 'rival' ? 'ai' : 'player'];
+        if (!f || !f.unit || !Zoom) return;
+        Zoom.open({
+          cardId: f.unit.lineId,
+          unitState: f.unit,
+          isFoil: isFoilCard(f, f.unit.lineId),
+          isChilled: isSideChilled(side === 'rival' ? 'ai' : 'player')
+        });
+      };
+      slotEl.addEventListener('contextmenu', (e) => {
+        const f = state && state[side === 'rival' ? 'ai' : 'player'];
+        if (f && f.unit) { e.preventDefault(); openUnit(); }
+      });
+      slotEl.addEventListener('pointerdown', () => {
+        laneZoomOpened = false;
+        if (laneLongPressTimer) clearTimeout(laneLongPressTimer);
+        laneLongPressTimer = setTimeout(() => {
+          laneLongPressTimer = null;
+          const f = state && state[side === 'rival' ? 'ai' : 'player'];
+          if (f && f.unit) { laneZoomOpened = true; openUnit(); }
+        }, 430);
+      });
+      const cancelLP = () => { if (laneLongPressTimer) { clearTimeout(laneLongPressTimer); laneLongPressTimer = null; } };
+      slotEl.addEventListener('pointerup', cancelLP);
+      slotEl.addEventListener('pointercancel', cancelLP);
+      slotEl.addEventListener('pointerleave', cancelLP);
+      slotEl.addEventListener('click', () => {
+        if (laneZoomOpened) { laneZoomOpened = false; return; }
+        if (side === 'rival' && state && state.phase === 'player_turn' && state.selectedIdx < 0 && state.ai.unit) {
+          openUnit();
+          return;
+        }
+        handleLaneClick(side);
+      });
+    };
+    attachLaneInspect(dom.playerSlot, 'player');
+    attachLaneInspect(dom.rivalSlot, 'rival');
 
     // Online Modal events
     dom.btnCloseMp.addEventListener('click', () => { MP.leave(); dom.multiplayerOverlay.classList.add('hidden'); });

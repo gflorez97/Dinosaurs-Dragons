@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="frbg1" cx="50%" cy="38%" r="72%">
+      <stop offset="0%" stop-color="#ffe8d6"/>
+      <stop offset="32%" stop-color="#d92b2b"/>
+      <stop offset="72%" stop-color="#780c17"/>
+      <stop offset="100%" stop-color="#2b040a"/>
+    </radialGradient>
+    <linearGradient id="frbody1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff6a45"/>
+      <stop offset="56%" stop-color="#c91822"/>
+      <stop offset="100%" stop-color="#5c0810"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" fill="url(#frbg1)"/>
+  <!-- Crimson mountain peak with pale-white frost cap -->
+  <polygon points="0,256 0,186 64,132 128,196 202,126 256,188 256,256" fill="#4f0710"/>
+  <polygon points="64,132 84,158 50,162" fill="#ffeef2" opacity="0.62"/>
+  <polygon points="202,126 220,152 184,156" fill="#ffeef2" opacity="0.62"/>
+  <!-- Crisp floating white frost-ember shards -->
+  <polygon points="38,56 48,74 38,92 28,74" fill="#fff5f7" stroke="#ff5e3a" stroke-width="2.5"/>
+  <polygon points="214,48 224,66 214,84 204,66" fill="#fff5f7" stroke="#ff5e3a" stroke-width="2.5"/>
+  <polygon points="184,186 190,196 184,206 178,196" fill="#ffd9de"/>
+  <!-- Coiled juvenile Ashfrost Wyrm -->
+  <path d="M56 178 Q50 112 114 96 Q172 82 178 134 Q182 178 128 190 Q96 196 86 172" fill="none" stroke="#260308" stroke-width="40" stroke-linecap="round"/>
+  <path d="M56 178 Q50 112 114 96 Q172 82 178 134 Q182 178 128 190 Q96 196 86 172" fill="none" stroke="url(#frbody1)" stroke-width="31" stroke-linecap="round"/>
+  <!-- White frost dorsal spikes -->
+  <g fill="#fff5f7" stroke="#36050c" stroke-width="3" stroke-linejoin="miter">
+    <polygon points="74,114 66,86 90,104"/>
+    <polygon points="104,98 106,68 126,92"/>
+    <polygon points="140,94 156,66 164,98"/>
+  </g>
+  <!-- Cute ember-white tiny wings -->
+  <path d="M108 116 L54 68 L74 118 Z" fill="#b8121f" stroke="#260308" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M104 112 L62 76" stroke="#fff5f7" stroke-width="3"/>
+  <!-- Head & white-ice horns -->
+  <path d="M126 112 Q148 92 176 102 L194 128 Q166 144 134 138 Z" fill="#e62922" stroke="#260308" stroke-width="4.5" stroke-linejoin="round"/>
+  <polygon points="144,98 126,64 158,92" fill="#fff5f7" stroke="#36050c" stroke-width="3"/>
+  <polygon points="164,98 164,62 178,96" fill="#ffe6e9" stroke="#36050c" stroke-width="3"/>
+  <!-- Icy glowing eye & frost breath puff -->
+  <polygon points="154,112 172,108 168,120 156,120" fill="#ffffff" stroke="#260308" stroke-width="2.5"/>
+  <circle cx="164" cy="114" r="3" fill="#b8121f"/>
+  <polygon points="196,128 232,118 220,136 242,142 204,148" fill="#fff5f7" opacity="0.88"/>
+</svg>

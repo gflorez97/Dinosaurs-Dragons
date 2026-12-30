@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="hybg2" cx="50%" cy="38%" r="74%">
+      <stop offset="0%" stop-color="#fff099"/>
+      <stop offset="32%" stop-color="#ff4818"/>
+      <stop offset="68%" stop-color="#8c0d18"/>
+      <stop offset="100%" stop-color="#210207"/>
+    </radialGradient>
+    <linearGradient id="hybody2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff8533"/>
+      <stop offset="48%" stop-color="#d61822"/>
+      <stop offset="100%" stop-color="#4d060d"/>
+    </linearGradient>
+    <linearGradient id="hygold2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff8bf"/>
+      <stop offset="100%" stop-color="#c9720c"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" fill="url(#hybg2)"/>
+  <!-- Volcanic rim & rising flame tongues -->
+  <polygon points="0,208 66,184 190,184 256,208 256,256 0,256" fill="#38040a"/>
+  <polygon points="28,196 52,134 72,188" fill="#ff9e2b" opacity="0.6"/>
+  <polygon points="184,188 204,132 228,196" fill="#ff9e2b" opacity="0.6"/>
+  <!-- Fierce swept dragon wings -->
+  <path d="M126 146 L14 48 L26 116 L70 124 L56 154 L116 152 Z" fill="#9e0e18" stroke="#210207" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M130 146 L242 48 L230 116 L186 124 L200 154 L140 152 Z" fill="#9e0e18" stroke="#210207" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M118 140 L20 56 M138 140 L236 56" stroke="#ffcf54" stroke-width="3.5" opacity="0.8"/>
+  <!-- Muscular twin serpentine necks -->
+  <path d="M114 178 Q80 130 68 80" fill="none" stroke="#210207" stroke-width="34" stroke-linecap="round"/>
+  <path d="M114 178 Q80 130 68 80" fill="none" stroke="url(#hybody2)" stroke-width="25" stroke-linecap="round"/>
+  <path d="M142 178 Q176 130 188 80" fill="none" stroke="#210207" stroke-width="34" stroke-linecap="round"/>
+  <path d="M142 178 Q176 130 188 80" fill="none" stroke="url(#hybody2)" stroke-width="25" stroke-linecap="round"/>
+  <!-- Broad chest & golden plates -->
+  <polygon points="88,162 128,144 168,162 158,218 98,218" fill="url(#hybody2)" stroke="#210207" stroke-width="5" stroke-linejoin="round"/>
+  <polygon points="108,168 128,158 148,168 140,208 116,208" fill="url(#hygold2)" stroke="#210207" stroke-width="3"/>
+  <!-- Left snarling horned head -->
+  <polygon points="34,92 50,52 96,58 106,88 78,108 42,108" fill="#eb2822" stroke="#210207" stroke-width="4.5" stroke-linejoin="round"/>
+  <polygon points="62,54 44,20 76,50" fill="url(#hygold2)" stroke="#210207" stroke-width="3.5"/>
+  <polygon points="82,56 84,22 96,54" fill="url(#hygold2)" stroke="#210207" stroke-width="3.5"/>
+  <polygon points="48,74 68,72 64,82 49,82" fill="#fff899" stroke="#210207" stroke-width="2"/>
+  <polygon points="36,98 48,108 58,98" fill="#fffbe0"/>
+  <!-- Right snarling horned head -->
+  <polygon points="222,92 206,52 160,58 150,88 178,108 214,108" fill="#eb2822" stroke="#210207" stroke-width="4.5" stroke-linejoin="round"/>
+  <polygon points="194,54 212,20 180,50" fill="url(#hygold2)" stroke="#210207" stroke-width="3.5"/>
+  <polygon points="174,56 172,22 160,54" fill="url(#hygold2)" stroke="#210207" stroke-width="3.5"/>
+  <polygon points="208,74 188,72 192,82 207,82" fill="#fff899" stroke="#210207" stroke-width="2"/>
+  <polygon points="220,98 208,108 198,98" fill="#fffbe0"/>
+  <!-- Double fang slash sparks -->
+  <polygon points="16,132 52,118 28,142" fill="#fff4a8"/>
+  <polygon points="240,132 204,118 228,142" fill="#fff4a8"/>
+</svg>

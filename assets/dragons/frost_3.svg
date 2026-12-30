@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="frbg3" cx="50%" cy="32%" r="76%">
+      <stop offset="0%" stop-color="#fff8f5"/>
+      <stop offset="28%" stop-color="#ff4b33"/>
+      <stop offset="62%" stop-color="#9c0e1c"/>
+      <stop offset="100%" stop-color="#1f0207"/>
+    </radialGradient>
+    <linearGradient id="frwing3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff0ed"/>
+      <stop offset="30%" stop-color="#ff472b"/>
+      <stop offset="72%" stop-color="#a80d1b"/>
+      <stop offset="100%" stop-color="#36030a"/>
+    </linearGradient>
+    <linearGradient id="frostCrown" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="56%" stop-color="#ffd4db"/>
+      <stop offset="100%" stop-color="#ff664d"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" fill="url(#frbg3)"/>
+  <!-- Starburst crystalline halo -->
+  <polygon points="128,94 114,0 142,0" fill="#fff5f7" opacity="0.45"/>
+  <polygon points="128,94 0,24 22,0" fill="#fff5f7" opacity="0.32"/>
+  <polygon points="128,94 256,24 234,0" fill="#fff5f7" opacity="0.32"/>
+  <polygon points="128,94 0,148 0,118" fill="#ffd9de" opacity="0.28"/>
+  <polygon points="128,94 256,148 256,118" fill="#ffd9de" opacity="0.28"/>
+  <!-- Sovereign jagged crimson-frost wings spanning full card -->
+  <path d="M122 122 L2 14 L18 76 L0 94 L46 112 L34 146 L78 136 L72 162 L120 146 Z" fill="url(#frwing3)" stroke="#240207" stroke-width="5" stroke-linejoin="miter"/>
+  <path d="M134 122 L254 14 L238 76 L256 94 L210 112 L222 146 L178 136 L184 162 L136 146 Z" fill="url(#frwing3)" stroke="#240207" stroke-width="5" stroke-linejoin="miter"/>
+  <!-- Glowing white bone spars on wings -->
+  <path d="M118 118 L8 22 M106 128 L26 88 M138 118 L248 22 M150 128 L230 88" stroke="#fff7fa" stroke-width="4"/>
+  <!-- Glacier-pyre core body -->
+  <polygon points="94,116 128,92 162,116 154,186 128,224 102,186" fill="#c91420" stroke="#240207" stroke-width="5" stroke-linejoin="miter"/>
+  <polygon points="110,122 128,108 146,122 138,184 128,204 118,184" fill="url(#frostCrown)" stroke="#240207" stroke-width="3"/>
+  <!-- Towering crystalline crown & lordly horns -->
+  <g fill="url(#frostCrown)" stroke="#240207" stroke-width="4" stroke-linejoin="miter">
+    <polygon points="104,76 74,10 116,64"/>
+    <polygon points="152,76 182,10 140,64"/>
+    <polygon points="116,68 128,8 140,68"/>
+  </g>
+  <polygon points="98,86 128,62 158,86 144,126 112,126" fill="#e62222" stroke="#240207" stroke-width="5"/>
+  <!-- Fierce diamond white eyes -->
+  <polygon points="104,90 124,96 120,104 106,100" fill="#ffffff" stroke="#240207" stroke-width="2.5"/>
+  <polygon points="152,90 132,96 136,104 150,100" fill="#ffffff" stroke="#240207" stroke-width="2.5"/>
+  <!-- Frozen crimson ground spikes -->
+  <polygon points="22,256 44,174 68,256" fill="url(#frostCrown)" stroke="#5c0810" stroke-width="3.5"/>
+  <polygon points="188,256 212,174 234,256" fill="url(#frostCrown)" stroke="#5c0810" stroke-width="3.5"/>
+  <polygon points="74,256 96,196 118,256" fill="#ffe6eb" stroke="#5c0810" stroke-width="3"/>
+  <polygon points="138,256 160,196 182,256" fill="#ffe6eb" stroke="#5c0810" stroke-width="3"/>
+</svg>

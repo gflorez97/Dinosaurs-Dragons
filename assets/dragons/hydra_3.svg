@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="hybg3" cx="50%" cy="32%" r="76%">
+      <stop offset="0%" stop-color="#fff8bf"/>
+      <stop offset="30%" stop-color="#ff5e1a"/>
+      <stop offset="64%" stop-color="#a80d1b"/>
+      <stop offset="100%" stop-color="#1f0207"/>
+    </radialGradient>
+    <linearGradient id="hybody3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff9933"/>
+      <stop offset="40%" stop-color="#e01f26"/>
+      <stop offset="100%" stop-color="#4d050c"/>
+    </linearGradient>
+    <linearGradient id="hygold3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fffde0"/>
+      <stop offset="45%" stop-color="#ffd23d"/>
+      <stop offset="100%" stop-color="#9e4d08"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" fill="url(#hybg3)"/>
+  <!-- Blazing golden solar eruption behind Emperor Hydra -->
+  <polygon points="128,116 96,0 160,0" fill="#fff599" opacity="0.34"/>
+  <polygon points="128,116 0,20 34,0" fill="#ffd254" opacity="0.28"/>
+  <polygon points="128,116 256,20 222,0" fill="#ffd254" opacity="0.28"/>
+  <!-- Towering inferno wings -->
+  <path d="M120 144 L2 14 L18 82 L2 104 L48 122 L38 158 L86 146 L84 174 L120 158 Z" fill="#9c0c18" stroke="#210207" stroke-width="5" stroke-linejoin="miter"/>
+  <path d="M136 144 L254 14 L238 82 L254 104 L208 122 L218 158 L170 146 L172 174 L136 158 Z" fill="#9c0c18" stroke="#210207" stroke-width="5" stroke-linejoin="miter"/>
+  <path d="M116 138 L8 22 M104 146 L28 96 M140 138 L248 22 M152 146 L228 96" stroke="#fff099" stroke-width="4.5"/>
+  <!-- Three-fold royal flame crest (Center ember horn + twin hydra heads!) -->
+  <path d="M108 184 Q66 132 58 68" fill="none" stroke="#210207" stroke-width="36" stroke-linecap="round"/>
+  <path d="M108 184 Q66 132 58 68" fill="none" stroke="url(#hybody3)" stroke-width="26" stroke-linecap="round"/>
+  <path d="M148 184 Q190 132 198 68" fill="none" stroke="#210207" stroke-width="36" stroke-linecap="round"/>
+  <path d="M148 184 Q190 132 198 68" fill="none" stroke="url(#hybody3)" stroke-width="26" stroke-linecap="round"/>
+  <!-- Central flaming hydra crest spine -->
+  <path d="M128 168 L128 84" stroke="#210207" stroke-width="30" stroke-linecap="round"/>
+  <path d="M128 168 L128 84" stroke="url(#hybody3)" stroke-width="22" stroke-linecap="round"/>
+  <!-- Colossal armored torso -->
+  <polygon points="82,162 128,136 174,162 162,232 94,232" fill="url(#hybody3)" stroke="#210207" stroke-width="5.5" stroke-linejoin="miter"/>
+  <polygon points="104,164 128,148 152,164 142,218 114,218" fill="url(#hygold3)" stroke="#210207" stroke-width="3.5"/>
+  <!-- Center Crowned Alpha Head -->
+  <polygon points="100,66 128,20 156,66 144,104 112,104" fill="#ff361f" stroke="#210207" stroke-width="5" stroke-linejoin="miter"/>
+  <polygon points="116,42 128,4 140,42" fill="url(#hygold3)" stroke="#210207" stroke-width="3.5"/>
+  <polygon points="108,64 122,68 120,76 109,72" fill="#fffde0" stroke="#210207" stroke-width="2"/>
+  <polygon points="148,64 134,68 136,76 147,72" fill="#fffde0" stroke="#210207" stroke-width="2"/>
+  <!-- Left Alpha Head -->
+  <polygon points="20,86 38,44 82,52 94,84 66,106 30,104" fill="#eb2822" stroke="#210207" stroke-width="4.5" stroke-linejoin="miter"/>
+  <polygon points="48,48 28,12 64,44" fill="url(#hygold3)" stroke="#210207" stroke-width="3.5"/>
+  <polygon points="36,68 58,66 54,76 37,76" fill="#fffde0" stroke="#210207" stroke-width="2"/>
+  <polygon points="24,96 36,106 46,96" fill="#fffde0"/>
+  <!-- Right Alpha Head -->
+  <polygon points="236,86 218,44 174,52 162,84 190,106 226,104" fill="#eb2822" stroke="#210207" stroke-width="4.5" stroke-linejoin="miter"/>
+  <polygon points="208,48 228,12 192,44" fill="url(#hygold3)" stroke="#210207" stroke-width="3.5"/>
+  <polygon points="220,68 198,66 202,76 219,76" fill="#fffde0" stroke="#210207" stroke-width="2"/>
+  <polygon points="232,96 220,106 210,96" fill="#fffde0"/>
+  <!-- Lava crown ember sparks -->
+  <polygon points="24,160 30,170 24,180 18,170" fill="#fffde0"/>
+  <polygon points="232,160 238,170 232,180 226,170" fill="#fffde0"/>
+</svg>

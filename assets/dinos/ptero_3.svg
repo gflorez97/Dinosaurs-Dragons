@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="sky3" cx="50%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#fffcc2"/>
+      <stop offset="32%" stop-color="#5cf278"/>
+      <stop offset="68%" stop-color="#0f7d3e"/>
+      <stop offset="100%" stop-color="#042616"/>
+    </radialGradient>
+    <linearGradient id="wing3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#d8ff8a"/>
+      <stop offset="40%" stop-color="#22bd54"/>
+      <stop offset="78%" stop-color="#0b6e47"/>
+      <stop offset="100%" stop-color="#042b1c"/>
+    </linearGradient>
+    <linearGradient id="royalGold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fffbe0"/>
+      <stop offset="52%" stop-color="#ffd23d"/>
+      <stop offset="100%" stop-color="#a8680a"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" fill="url(#sky3)"/>
+  <!-- Radiant sunburst behind Quetzal monarch -->
+  <polygon points="128,88 94,0 162,0" fill="#fff9b0" opacity="0.28"/>
+  <polygon points="128,88 214,0 256,42" fill="#e8ff99" opacity="0.24"/>
+  <polygon points="128,88 0,42 42,0" fill="#e8ff99" opacity="0.24"/>
+  <!-- Cloud-piercing golden emerald peaks -->
+  <polygon points="0,256 0,192 52,148 98,208 164,136 222,196 256,162 256,256" fill="#084026"/>
+  <polygon points="52,148 68,172 34,178" fill="#ffe68a" opacity="0.5"/>
+  <polygon points="164,136 184,162 146,168" fill="#ffe68a" opacity="0.5"/>
+  <!-- Swirling gale halo -->
+  <path d="M12 146 Q68 186 138 166 Q204 148 248 98" fill="none" stroke="#fff7b8" stroke-width="6" stroke-linecap="round" opacity="0.65"/>
+  <path d="M6 108 Q72 204 188 180 Q232 170 250 132" fill="none" stroke="#a6ff8c" stroke-width="4" stroke-linecap="round" opacity="0.55"/>
+  <!-- Left titanic spread wing -->
+  <path d="M128 118 L2 28 L18 86 L46 92 L38 118 L82 126 L78 148 L124 142 Z" fill="url(#wing3)" stroke="#052112" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M124 118 L8 34" stroke="#fff6a8" stroke-width="5"/>
+  <path d="M114 124 L26 78 M104 130 L48 108" stroke="url(#royalGold)" stroke-width="3" opacity="0.8"/>
+  <!-- Right titanic spread wing -->
+  <path d="M128 118 L254 28 L238 86 L210 92 L218 118 L174 126 L178 148 L132 142 Z" fill="url(#wing3)" stroke="#052112" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M132 118 L248 34" stroke="#fff6a8" stroke-width="5"/>
+  <path d="M142 124 L230 78 M152 130 L208 108" stroke="url(#royalGold)" stroke-width="3" opacity="0.8"/>
+  <!-- Feathered emerald tail plumes -->
+  <polygon points="118,154 98,218 122,202 128,236 136,202 158,218 138,154" fill="url(#royalGold)" stroke="#052112" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="122,158 112,206 128,194 144,206 134,158" fill="#1ac455"/>
+  <!-- Sovereign body & golden chest gorget -->
+  <polygon points="104,126 128,108 152,126 144,164 112,164" fill="#1da84f" stroke="#052112" stroke-width="4.5" stroke-linejoin="round"/>
+  <polygon points="114,126 128,118 142,126 136,152 120,152" fill="url(#royalGold)" stroke="#052112" stroke-width="2.5"/>
+  <!-- Towering feathered crest & regal head -->
+  <polygon points="128,20 144,64 166,46 152,88 128,108 104,88 90,46 112,64" fill="url(#royalGold)" stroke="#052112" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="128,34 138,72 128,90 118,72" fill="#2ee069"/>
+  <polygon points="110,94 128,78 146,94 136,118 120,118" fill="#32db65" stroke="#052112" stroke-width="4"/>
+  <!-- Iconic javelin beak plunging forward -->
+  <polygon points="116,102 128,176 140,102" fill="url(#royalGold)" stroke="#052112" stroke-width="4.5" stroke-linejoin="round"/>
+  <line x1="128" y1="104" x2="128" y2="170" stroke="#7d4a08" stroke-width="2.5"/>
+  <!-- Glowing jade-gold eyes -->
+  <polygon points="112,96 123,98 121,105 113,103" fill="#fffce0" stroke="#052112" stroke-width="2"/>
+  <polygon points="144,96 133,98 135,105 143,103" fill="#fffce0" stroke="#052112" stroke-width="2"/>
+  <!-- Golden wind diamond sparks -->
+  <polygon points="56,164 62,174 56,184 50,174" fill="#fffcc2"/>
+  <polygon points="200,156 206,166 200,176 194,166" fill="#fffcc2"/>
+  <polygon points="128,6 133,15 128,24 123,15" fill="#fffef0"/>
+</svg>

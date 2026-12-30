@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#9cf7b3"/>
+      <stop offset="48%" stop-color="#2fbf68"/>
+      <stop offset="100%" stop-color="#0b4d29"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="62%" cy="28%" r="42%">
+      <stop offset="0%" stop-color="#fff8b0" stop-opacity="0.95"/>
+      <stop offset="55%" stop-color="#c9f56c" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#c9f56c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8cf071"/>
+      <stop offset="58%" stop-color="#1c9e47"/>
+      <stop offset="100%" stop-color="#094a24"/>
+    </linearGradient>
+    <linearGradient id="belly" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f2f799"/>
+      <stop offset="100%" stop-color="#7ccf55"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" fill="url(#sky)"/>
+  <rect width="256" height="256" fill="url(#sun)"/>
+  <!-- Distant jungle canopy silhouettes -->
+  <path d="M0 198 Q38 176 74 196 T154 188 T256 196 L256 256 L0 256 Z" fill="#106636" opacity="0.65"/>
+  <path d="M0 218 Q48 192 98 214 T198 206 T256 218 L256 256 L0 256 Z" fill="#083d1f"/>
+  <!-- Soft breeze ribbons -->
+  <path d="M24 146 Q74 128 118 140" fill="none" stroke="#e9ffba" stroke-width="5" stroke-linecap="round" opacity="0.5"/>
+  <path d="M148 76 Q192 62 232 74" fill="none" stroke="#e9ffba" stroke-width="4" stroke-linecap="round" opacity="0.45"/>
+  <!-- Back wing -->
+  <path d="M126 122 Q166 78 228 62 Q204 106 168 128 Q148 138 132 132 Z" fill="#147338" stroke="#083018" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M132 122 L214 70" stroke="#a6f07e" stroke-width="2.5" opacity="0.6"/>
+  <!-- Tiny tucked feet & tail -->
+  <path d="M114 146 L94 176 L104 178 L122 152 Z" fill="#18803c" stroke="#083018" stroke-width="3"/>
+  <!-- Front sweeping wing -->
+  <path d="M122 120 Q82 72 22 68 Q46 118 92 142 Q112 150 128 138 Z" fill="url(#wing)" stroke="#083018" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M118 120 L34 74" stroke="#e3ffa8" stroke-width="3" opacity="0.7"/>
+  <path d="M110 126 Q72 104 42 98" fill="none" stroke="#0f5c2d" stroke-width="2.5" opacity="0.6"/>
+  <path d="M112 134 Q86 124 68 122" fill="none" stroke="#0f5c2d" stroke-width="2.5" opacity="0.55"/>
+  <!-- Cute juvenile body -->
+  <ellipse cx="132" cy="134" rx="28" ry="20" transform="rotate(-14 132 134)" fill="url(#wing)" stroke="#083018" stroke-width="4"/>
+  <path d="M112 140 Q130 152 152 140 Q142 130 120 132 Z" fill="url(#belly)"/>
+  <!-- Head & crest -->
+  <path d="M144 122 Q156 96 176 92 Q190 90 198 102 L166 128 Z" fill="#29b853" stroke="#083018" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M168 94 L144 74 L162 102 Z" fill="#f0d948" stroke="#083018" stroke-width="3.5" stroke-linejoin="round"/>
+  <!-- Beak -->
+  <path d="M180 96 L222 106 L176 114 Z" fill="#f5c942" stroke="#083018" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M182 105 L218 106" stroke="#8c5a08" stroke-width="2"/>
+  <!-- Big expressive eye -->
+  <ellipse cx="171" cy="103" rx="6.5" ry="7" fill="#fffce6" stroke="#083018" stroke-width="2.5"/>
+  <circle cx="173" cy="103" r="3.4" fill="#102914"/>
+  <circle cx="171.5" cy="101" r="1.4" fill="#fff"/>
+  <!-- Rim sparkles -->
+  <polygon points="62,48 66,56 74,60 66,64 62,72 58,64 50,60 58,56" fill="#fffcc2" opacity="0.8"/>
+  <polygon points="208,142 211,148 217,151 211,154 208,160 205,154 199,151 205,148" fill="#d9ff8c" opacity="0.7"/>
+</svg>

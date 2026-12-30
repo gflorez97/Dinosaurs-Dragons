@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="stbg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e3ff94"/>
+      <stop offset="46%" stop-color="#1ca147"/>
+      <stop offset="100%" stop-color="#052b14"/>
+    </linearGradient>
+    <linearGradient id="stbody2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#48d45c"/>
+      <stop offset="65%" stop-color="#127332"/>
+      <stop offset="100%" stop-color="#083d1b"/>
+    </linearGradient>
+    <linearGradient id="thorn2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fffce0"/>
+      <stop offset="48%" stop-color="#ffd23d"/>
+      <stop offset="100%" stop-color="#b56c07"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" fill="url(#stbg2)"/>
+  <!-- Mossy rocky forest floor -->
+  <polygon points="0,204 70,190 162,202 256,184 256,256 0,256" fill="#0d4a21"/>
+  <polygon points="0,224 96,214 192,226 256,210 256,256 0,256" fill="#062912"/>
+  <!-- Sharp dorsal thorn plates (double row!) -->
+  <g fill="url(#thorn2)" stroke="#082912" stroke-width="4" stroke-linejoin="miter">
+    <polygon points="62,140 70,76 96,120"/>
+    <polygon points="90,120 112,42 138,112"/>
+    <polygon points="126,112 152,46 174,116"/>
+    <polygon points="160,122 186,74 196,132"/>
+  </g>
+  <!-- Glowing central veins on plates -->
+  <path d="M74 126 L73 92 M112 110 L112 58 M150 112 L151 62 M180 124 L184 90" stroke="#fff8c4" stroke-width="3" stroke-linecap="round"/>
+  <!-- Flailing spiked tail club (thagomizer!) -->
+  <path d="M78 164 Q36 164 14 134 Q24 188 78 192 Z" fill="url(#stbody2)" stroke="#082912" stroke-width="4.5" stroke-linejoin="round"/>
+  <g fill="url(#thorn2)" stroke="#082912" stroke-width="3.5" stroke-linejoin="miter">
+    <polygon points="24,140 8,96 36,134"/>
+    <polygon points="40,148 34,104 56,144"/>
+    <polygon points="28,162 4,166 28,176"/>
+  </g>
+  <!-- Armored flank spikes & heavy legs -->
+  <polygon points="74,174 96,174 102,222 72,222" fill="#146e31" stroke="#082912" stroke-width="4.5" stroke-linejoin="round"/>
+  <polygon points="146,174 176,174 182,222 146,222" fill="#146e31" stroke="#082912" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M62 162 Q108 104 166 116 Q198 124 202 158 Q192 192 128 196 Q78 196 62 162 Z" fill="url(#stbody2)" stroke="#082912" stroke-width="5" stroke-linejoin="round"/>
+  <!-- Protective ridge thorns across side -->
+  <polygon points="94,158 108,144 116,162" fill="#fff099" stroke="#082912" stroke-width="2.5"/>
+  <polygon points="124,156 138,140 148,160" fill="#fff099" stroke="#082912" stroke-width="2.5"/>
+  <polygon points="154,158 168,144 176,162" fill="#fff099" stroke="#082912" stroke-width="2.5"/>
+  <!-- Fierce lowered charging head -->
+  <path d="M188 152 L224 140 L244 166 L216 184 L184 174 Z" fill="#2cc252" stroke="#082912" stroke-width="4.5" stroke-linejoin="round"/>
+  <polygon points="212,154 228,150 225,160 212,160" fill="#fff89e" stroke="#082912" stroke-width="2.5"/>
+  <polygon points="218,153 222,156 218,159 216,156" fill="#09210e"/>
+  <path d="M222 172 L240 166" stroke="#082912" stroke-width="3"/>
+</svg>

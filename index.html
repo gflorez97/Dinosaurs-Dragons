@@ -4,12 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Dinosaurs &amp; Dragons</title>
-  <link rel="icon" type="image/png" href="assets/favicon.png?v=14" />
-  <link rel="apple-touch-icon" href="assets/favicon.png?v=14" />
+  <meta name="theme-color" content="#185e2e" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="assets/favicon.png?v=16" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=14" />
+  <link rel="stylesheet" href="styles.css?v=16" />
 </head>
 <body>
   <!-- Vivid tabletop wood backdrop for desktop -->
@@ -58,6 +60,8 @@
             <span class="deck-btn-icon" id="deckBtnIcon"></span>
             <span class="deck-btn-label">DECK</span>
           </button>
+          <button class="icon-btn hidden" id="btnEmote" type="button" title="Quick Emotes" aria-label="Quick Emotes"></button>
+          <button class="icon-btn" id="btnSettings" type="button" title="Settings" aria-label="Settings"></button>
           <button class="icon-btn" id="btnMute" type="button" title="Toggle Sound" aria-label="Toggle Sound"></button>
           <button class="icon-btn" id="btnHome" type="button" title="Change Faction" aria-label="Change Faction"></button>
         </div>
@@ -86,9 +90,15 @@
           <span class="turn-round" id="roundLabel">R1/9</span>
           <span class="turn-sep">▸</span>
           <span class="turn-text" id="turnText">YOUR TURN</span>
+          <span class="turn-timer hidden" id="turnTimer">30s</span>
         </div>
         <div class="divider-rail"></div>
       </div>
+
+      <!-- Quick Emote Popover (Online only) -->
+      <div class="emote-popover hidden" id="emotePopover" role="menu" aria-label="Quick emotes"></div>
+      <div class="emote-bubble hidden" id="emoteBubbleRival" aria-live="polite"></div>
+      <div class="emote-bubble emote-bubble--player hidden" id="emoteBubblePlayer" aria-live="polite"></div>
 
       <!-- Player Unit Lane -->
       <div class="battle-lane battle-lane--player" id="playerLane">
@@ -159,7 +169,7 @@
               <div class="faction-choice-overlay">
                 <span class="fc-badge">GREEN</span>
                 <strong class="fc-name">Dinosaurs</strong>
-                <span class="fc-desc" id="fcDescDinos">3 Starter Decks</span>
+                <span class="fc-desc" id="fcDescDinos">4 Starter Decks</span>
               </div>
             </button>
 
@@ -168,7 +178,7 @@
               <div class="faction-choice-overlay">
                 <span class="fc-badge">RED</span>
                 <strong class="fc-name">Dragons</strong>
-                <span class="fc-desc" id="fcDescDragons">3 Starter Decks</span>
+                <span class="fc-desc" id="fcDescDragons">4 Starter Decks</span>
               </div>
             </button>
           </div>
@@ -193,10 +203,11 @@
           </div>
 
           <ul class="quick-rules quick-rules--compact">
-            <li><span class="rule-pip rule-pip--gold">1</span><span><strong>9 Rounds • 18 HP:</strong> 20-card decks; higher HP at R9 wins!</span></li>
-            <li><span class="rule-pip rule-pip--red">2</span><span><strong>7 Abilities:</strong> Swift, Riptide, Scorch, Crush, Armor, Mend &amp; Grow.</span></li>
-            <li><span class="rule-pip rule-pip--green">3</span><span><strong>Unlimited Cards:</strong> Build custom decks &amp; duel friends or randoms!</span></li>
+            <li><span class="rule-pip rule-pip--gold">1</span><span><strong>9 Rounds • 18 HP:</strong> 8 starter decks; higher HP at R9 wins!</span></li>
+            <li><span class="rule-pip rule-pip--red">2</span><span><strong>11 Abilities:</strong> +Evade, Thorns, Chill &amp; Double Bite!</span></li>
+            <li><span class="rule-pip rule-pip--green">3</span><span><strong>✦ Foil &amp; Zoom:</strong> Hold any card to inspect; toggle foils in Builder.</span></li>
           </ul>
+          <button class="mini-pill-btn title-settings-btn" id="btnTitleSettings" type="button">⚙ Settings</button>
         </div>
       </div>
     </div>
@@ -333,18 +344,85 @@
       </div>
     </div>
 
+    <!-- ============ CARD ZOOM INSPECTOR MODAL ============ -->
+    <div class="overlay overlay--modal hidden" id="zoomOverlay" role="dialog" aria-modal="true" aria-labelledby="zoomTitle">
+      <div class="wood-frame-panel modal-shell">
+        <div class="parchment-panel modal-parchment">
+          <header class="modal-header">
+            <div>
+              <h3 class="modal-title" id="zoomTitle">Card Preview</h3>
+              <p class="modal-sub" id="zoomSub"></p>
+            </div>
+            <button class="icon-btn icon-btn--close" id="btnCloseZoom" type="button" aria-label="Close Card Preview"></button>
+          </header>
+          <div class="modal-body" id="zoomBody"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ SETTINGS & ACCESSIBILITY MODAL ============ -->
+    <div class="overlay overlay--modal hidden" id="settingsOverlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="wood-frame-panel modal-shell">
+        <div class="parchment-panel modal-parchment">
+          <header class="modal-header">
+            <div>
+              <h3 class="modal-title" id="settingsTitle">Settings</h3>
+              <p class="modal-sub">Accessibility &amp; Gameplay Preferences</p>
+            </div>
+            <button class="icon-btn icon-btn--close" id="btnCloseSettings" type="button" aria-label="Close Settings"></button>
+          </header>
+          <div class="modal-body settings-body">
+            <label class="setting-row">
+              <div>
+                <strong>Sound Effects</strong>
+                <span>Battle clashes, evolutions &amp; spell SFX</span>
+              </div>
+              <input type="checkbox" id="prefSound" class="setting-toggle" />
+            </label>
+            <label class="setting-row">
+              <div>
+                <strong>Reduced Motion</strong>
+                <span>Calms screen shake, flashes, god-rays &amp; foil shimmer</span>
+              </div>
+              <input type="checkbox" id="prefReducedMotion" class="setting-toggle" />
+            </label>
+            <label class="setting-row">
+              <div>
+                <strong>Mobile Haptics</strong>
+                <span>Subtle vibration on clashes &amp; Lv.3 evolves</span>
+              </div>
+              <input type="checkbox" id="prefHaptics" class="setting-toggle" />
+            </label>
+            <div class="rules-card">
+              <h4>Tip: Inspect Any Card</h4>
+              <p><strong>Hold (long-press)</strong> or <strong>right-click</strong> any card in hand or on the board to zoom in and read its stats &amp; all evolution stages without playing it.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Drag ghost layer -->
     <div class="drag-ghost-layer" id="dragGhostLayer" aria-hidden="true"></div>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
-  <script src="js/data.js?v=15"></script>
-  <script src="js/collection.js?v=15"></script>
-  <script src="js/multiplayer.js?v=15"></script>
-  <script src="js/audio.js?v=15"></script>
-  <script src="js/art.js?v=15"></script>
-  <script src="js/collection-ui.js?v=15"></script>
-  <script src="js/ai.js?v=15"></script>
-  <script src="js/game.js?v=15"></script>
+  <script src="js/data.js?v=16"></script>
+  <script src="js/collection.js?v=16"></script>
+  <script src="js/multiplayer.js?v=16"></script>
+  <script src="js/audio.js?v=16"></script>
+  <script src="js/prefs.js?v=16"></script>
+  <script src="js/art.js?v=16"></script>
+  <script src="js/zoom.js?v=16"></script>
+  <script src="js/collection-ui.js?v=16"></script>
+  <script src="js/ai.js?v=16"></script>
+  <script src="js/game.js?v=16"></script>
+  <script>
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html>

@@ -6,9 +6,34 @@
 
   const STORAGE_KEY = 'dd_custom_decks_v1';
   const DECK_SIZE = 20;
-  const VALID_STYLES = ['Aggro', 'Defense', 'Speed', 'Control'];
+  const MAX_UNIT_COPIES = 6;
+  const MAX_SPELL_COPIES = 3;
+  const VALID_STYLES = ['Aggro', 'Defense', 'Speed', 'Control', 'Counter'];
 
   function getData() { return global.DDData; }
+
+  function getMaxCopies(cardId) {
+    const def = getData().getCardDef(cardId);
+    if (!def) return 0;
+    return def.type === 'unit' ? MAX_UNIT_COPIES : MAX_SPELL_COPIES;
+  }
+
+  function sanitizeFoils(faction, foils) {
+    const Data = getData();
+    if (!Array.isArray(foils)) return [];
+    const out = [];
+    const seen = new Set();
+    for (let i = 0; i < foils.length; i++) {
+      const id = String(foils[i] || '');
+      if (!id || seen.has(id)) continue;
+      const def = Data.getCardDef(id);
+      if (def && (!faction || def.faction === faction)) {
+        seen.add(id);
+        out.push(id);
+      }
+    }
+    return out;
+  }
 
   // Swap this return value later when real inventory/progression is introduced.
   function getOwnedCount(_cardId) {
@@ -54,10 +79,17 @@
     if (!Array.isArray(cards) || cards.length !== DECK_SIZE) {
       return { ok: false, error: `Deck must contain exactly ${DECK_SIZE} cards.` };
     }
+    const counts = {};
     for (let i = 0; i < cards.length; i++) {
-      const def = Data.getCardDef(cards[i]);
-      if (!def) return { ok: false, error: `Unknown card: ${cards[i]}` };
+      const id = cards[i];
+      const def = Data.getCardDef(id);
+      if (!def) return { ok: false, error: `Unknown card: ${id}` };
       if (def.faction !== faction) return { ok: false, error: `${def.name || def.origin} does not belong to ${faction}.` };
+      counts[id] = (counts[id] || 0) + 1;
+      const cap = def.type === 'unit' ? MAX_UNIT_COPIES : MAX_SPELL_COPIES;
+      if (counts[id] > cap) {
+        return { ok: false, error: `Max ${cap} copies of ${def.name || def.origin} (${def.type}).` };
+      }
     }
     return { ok: true, error: null };
   }
@@ -75,6 +107,7 @@
       style: VALID_STYLES.includes(d.style) ? d.style : 'Aggro',
       tagline: buildTagline(d.cards),
       cards: d.cards.slice(),
+      foils: sanitizeFoils(d.faction, d.foils),
       isCustom: true
     }));
   }
@@ -108,16 +141,19 @@
   }
 
   function getAnyDeck(deckId) {
-    return getCustomDeck(deckId) || getData().getDeck(deckId) || null;
+    const custom = getCustomDeck(deckId);
+    if (custom) return custom;
+    const starter = getData().getDeck(deckId);
+    return starter ? Object.assign({}, starter, { foils: [], isCustom: false }) : null;
   }
 
   function getAllDecksByFaction(faction) {
-    const starters = getData().getDecksByFaction(faction).map((d) => Object.assign({}, d, { isCustom: false }));
+    const starters = getData().getDecksByFaction(faction).map((d) => Object.assign({}, d, { foils: [], isCustom: false }));
     const customs = getCustomDecks().filter((d) => d.faction === faction);
     return starters.concat(customs);
   }
 
-  function saveCustomDeck({ id, name, faction, style, cards }) {
+  function saveCustomDeck({ id, name, faction, style, cards, foils }) {
     const check = validateDeckPayload(faction, cards);
     if (!check.ok) return { ok: false, error: check.error };
     const list = readStorage().filter((d) => d && d.id);
@@ -130,6 +166,7 @@
       faction,
       style: cleanStyle,
       cards: cards.slice(),
+      foils: sanitizeFoils(faction, foils),
       updatedAt: Date.now()
     };
     const idx = list.findIndex((d) => d.id === deckId);
@@ -153,7 +190,8 @@
       name: baseName,
       faction: src.faction,
       style: src.style,
-      cards: src.cards.slice()
+      cards: src.cards.slice(),
+      foils: Array.isArray(src.foils) ? src.foils.slice() : []
     });
   }
 
@@ -195,7 +233,11 @@
 
   global.DDCollection = {
     DECK_SIZE,
+    MAX_UNIT_COPIES,
+    MAX_SPELL_COPIES,
     VALID_STYLES,
+    getMaxCopies,
+    sanitizeFoils,
     getOwnedCount,
     isUnlimited,
     validateDeckPayload,

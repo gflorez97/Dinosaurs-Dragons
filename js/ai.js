@@ -1,24 +1,35 @@
-/* Dinosaurs & Dragons — Full Combat-Simulating AI (Swift, Riptide, Armor, Crush, Scorch, All 19 Spells) */
+/* Dinosaurs & Dragons — Full Combat-Simulating AI (Swift, Riptide, Armor, Crush, Scorch, Evade, Thorns, Chill, Double Bite) */
 (function (global) {
   'use strict';
 
   function cloneUnit(u) { return u ? { ...u } : null; }
 
-  function hasSwift(Data, u) {
+  function isChilledBy(Data, target, opposing) {
+    if (!target || !opposing) return false;
+    const oppDef = Data.getCardDef(opposing.lineId);
+    return Boolean(oppDef && oppDef.ability === 'chill');
+  }
+
+  function hasSwift(Data, u, chilled) {
     if (!u) return false;
     if (u.tempSwift) return true;
+    if (chilled) return false;
     const def = Data.getCardDef(u.lineId);
     return Boolean(def && def.ability === 'swift');
   }
 
-  function applyDamageWithArmor(Data, unit, rawDmg) {
-    if (!unit || rawDmg <= 0) return 0;
+  function applyDamageWithDefense(Data, unit, rawDmg, chilled) {
+    if (!unit || rawDmg <= 0) return { dealt: 0, evaded: false };
+    if (unit.evadeReady && !chilled) {
+      unit.evadeReady = false;
+      return { dealt: 0, evaded: true };
+    }
     const def = Data.getCardDef(unit.lineId);
     const stage = Data.getUnitStage(unit.lineId, unit.level);
-    const armor = def && def.ability === 'armor' ? stage.abilityVal : 0;
+    const armor = (!chilled && def && def.ability === 'armor') ? stage.abilityVal : 0;
     const dealt = armor > 0 ? Math.max(1, rawDmg - armor) : rawDmg;
     unit.hp -= dealt;
-    return dealt;
+    return { dealt, evaded: false };
   }
 
   function simulatePlay(state, cardId) {
@@ -46,6 +57,7 @@
           aiUnit.atk += Data.OVERCHARGE_ATK;
           aiUnit.hp += Data.OVERCHARGE_HP + Data.EVO_HEAL;
         }
+        if (def.ability === 'evade') aiUnit.evadeReady = true;
       } else {
         replacedOld = Boolean(aiUnit);
         oldUnit = aiUnit;
@@ -53,17 +65,19 @@
         aiUnit = {
           lineId: def.id, level: 1,
           atk: s1.atk + resolve, hp: s1.hp + resolve,
-          atkDebuff: 0, tempSwift: false
+          atkDebuff: 0, tempSwift: false,
+          evadeReady: def.ability === 'evade'
         };
       }
-      if (def.ability === 'scorch' && plUnit) {
-        applyDamageWithArmor(Data, plUnit, Data.getUnitStage(def.id, aiUnit.level).abilityVal);
+      if (def.ability === 'scorch' && plUnit && !isChilledBy(Data, aiUnit, plUnit)) {
+        applyDamageWithDefense(Data, plUnit, Data.getUnitStage(def.id, aiUnit.level).abilityVal, isChilledBy(Data, plUnit, aiUnit));
         if (plUnit.hp <= 0) plUnit = null;
       }
       return { aiUnit, plUnit, aiHp, plHp, replacedOld, oldUnit };
     }
 
     // Spells
+    const plChilled = isChilledBy(Data, plUnit, aiUnit);
     const ef = def.effectType;
     if (ef === 'buff_hp') {
       if (!aiUnit) return null;
@@ -94,7 +108,7 @@
       aiHp = Math.min(state.ai.maxHp, aiHp + def.value);
     } else if (ef === 'damage_enemy') {
       if (plUnit) {
-        applyDamageWithArmor(Data, plUnit, def.value);
+        applyDamageWithDefense(Data, plUnit, def.value, plChilled);
         const wk = def.weaken || 0;
         const drop = Math.min(plUnit.atk, wk);
         plUnit.atk -= drop; plUnit.atkDebuff = (plUnit.atkDebuff || 0) + drop;
@@ -104,14 +118,14 @@
       }
     } else if (ef === 'burn_both') {
       if (plUnit) {
-        applyDamageWithArmor(Data, plUnit, def.value);
+        applyDamageWithDefense(Data, plUnit, def.value, plChilled);
         if (plUnit.hp <= 0) plUnit = null;
       }
       plHp = Math.max(0, plHp - def.faceValue);
     } else if (ef === 'tide_strike') {
       aiHp = Math.min(state.ai.maxHp, aiHp + def.lifeValue);
       if (plUnit) {
-        applyDamageWithArmor(Data, plUnit, def.value);
+        applyDamageWithDefense(Data, plUnit, def.value, plChilled);
         const drop = Math.min(plUnit.atk, def.weaken || 0);
         plUnit.atk -= drop; plUnit.atkDebuff = (plUnit.atkDebuff || 0) + drop;
         if (plUnit.hp <= 0) plUnit = null;
@@ -120,7 +134,7 @@
       }
     } else if (ef === 'dmg_and_buff') {
       if (plUnit) {
-        applyDamageWithArmor(Data, plUnit, def.value);
+        applyDamageWithDefense(Data, plUnit, def.value, plChilled);
         if (plUnit.hp <= 0) plUnit = null;
       } else {
         plHp = Math.max(0, plHp - def.faceValue);
@@ -146,57 +160,83 @@
       const plDef = Data.getCardDef(pl.lineId);
       const aiSt = Data.getUnitStage(ai.lineId, ai.level);
       const plSt = Data.getUnitStage(pl.lineId, pl.level);
+      const aiChilled = isChilledBy(Data, ai, pl);
+      const plChilled = isChilledBy(Data, pl, ai);
 
-      // Riptide weakens enemy ATK on clash & heals self!
-      if (aiDef && aiDef.ability === 'riptide') {
+      if (!aiChilled && aiDef && aiDef.ability === 'riptide') {
         pl.atk = Math.max(0, pl.atk - aiSt.abilityVal);
         ai.hp += aiSt.abilityVal;
       }
-      if (plDef && plDef.ability === 'riptide') {
+      if (!plChilled && plDef && plDef.ability === 'riptide') {
         ai.atk = Math.max(0, ai.atk - plSt.abilityVal);
         pl.hp += plSt.abilityVal;
       }
 
-      const aiSwift = hasSwift(Data, ai);
-      const plSwift = hasSwift(Data, pl);
+      const aiSwift = hasSwift(Data, ai, aiChilled);
+      const plSwift = hasSwift(Data, pl, plChilled);
+      const aiThorns = (!aiChilled && aiDef && aiDef.ability === 'thorns') ? aiSt.abilityVal : 0;
+      const plThorns = (!plChilled && plDef && plDef.ability === 'thorns') ? plSt.abilityVal : 0;
+      const aiCleave = (!aiChilled && aiDef && aiDef.ability === 'cleave') ? aiSt.abilityVal : 0;
+      const plCleave = (!plChilled && plDef && plDef.ability === 'cleave') ? plSt.abilityVal : 0;
+
+      const doStrike = (attacker, defender, defChilled, atkChilled, defThorns, isPlDefender) => {
+        const hpB = defender.hp;
+        const r = applyDamageWithDefense(Data, defender, attacker.atk, defChilled);
+        const ex = Math.max(0, r.dealt - hpB);
+        if (isPlDefender) plHp = Math.max(0, plHp - ex); else aiHp = Math.max(0, aiHp - ex);
+        if (r.dealt > 0 && defThorns > 0) {
+          applyDamageWithDefense(Data, attacker, defThorns, atkChilled);
+        }
+      };
 
       if (aiSwift && !plSwift) {
-        const plHpB = pl.hp;
-        const d1 = applyDamageWithArmor(Data, pl, ai.atk);
-        plHp = Math.max(0, plHp - Math.max(0, d1 - plHpB));
-        if (pl.hp > 0) {
-          const aiHpB = ai.hp;
-          const d2 = applyDamageWithArmor(Data, ai, pl.atk);
-          aiHp = Math.max(0, aiHp - Math.max(0, d2 - aiHpB));
-        }
+        doStrike(ai, pl, plChilled, aiChilled, plThorns, true);
+        if (pl.hp > 0 && ai.hp > 0) doStrike(pl, ai, aiChilled, plChilled, aiThorns, false);
       } else if (plSwift && !aiSwift) {
-        const aiHpB = ai.hp;
-        const d1 = applyDamageWithArmor(Data, ai, pl.atk);
-        aiHp = Math.max(0, aiHp - Math.max(0, d1 - aiHpB));
-        if (ai.hp > 0) {
-          const plHpB = pl.hp;
-          const d2 = applyDamageWithArmor(Data, pl, ai.atk);
-          plHp = Math.max(0, plHp - Math.max(0, d2 - plHpB));
-        }
+        doStrike(pl, ai, aiChilled, plChilled, aiThorns, false);
+        if (ai.hp > 0 && pl.hp > 0) doStrike(ai, pl, plChilled, aiChilled, plThorns, true);
       } else {
         const plHpB = pl.hp; const aiHpB = ai.hp;
-        const d1 = applyDamageWithArmor(Data, pl, ai.atk);
-        const d2 = applyDamageWithArmor(Data, ai, pl.atk);
-        plHp = Math.max(0, plHp - Math.max(0, d1 - plHpB));
-        aiHp = Math.max(0, aiHp - Math.max(0, d2 - aiHpB));
+        const r1 = applyDamageWithDefense(Data, pl, ai.atk, plChilled);
+        const r2 = applyDamageWithDefense(Data, ai, pl.atk, aiChilled);
+        plHp = Math.max(0, plHp - Math.max(0, r1.dealt - plHpB));
+        aiHp = Math.max(0, aiHp - Math.max(0, r2.dealt - aiHpB));
+        if (r1.dealt > 0 && plThorns > 0) applyDamageWithDefense(Data, ai, plThorns, aiChilled);
+        if (r2.dealt > 0 && aiThorns > 0) applyDamageWithDefense(Data, pl, aiThorns, plChilled);
       }
 
-      if (aiDef && aiDef.ability === 'crush') plHp = Math.max(0, plHp - aiSt.abilityVal);
-      if (plDef && plDef.ability === 'crush') aiHp = Math.max(0, aiHp - plSt.abilityVal);
-      if (ai.hp > 0 && aiDef && aiDef.ability === 'mend') aiHp = Math.min(state.ai.maxHp, aiHp + aiSt.abilityVal);
-      if (pl.hp > 0 && plDef && plDef.ability === 'mend') plHp = Math.min(state.player.maxHp, plHp + plSt.abilityVal);
+      if (aiCleave > 0) {
+        if (pl.hp > 0) {
+          const hpB = pl.hp;
+          const cr = applyDamageWithDefense(Data, pl, aiCleave, plChilled);
+          plHp = Math.max(0, plHp - Math.max(0, cr.dealt - hpB));
+        } else {
+          plHp = Math.max(0, plHp - aiCleave);
+        }
+      }
+      if (plCleave > 0) {
+        if (ai.hp > 0) {
+          const hpB = ai.hp;
+          const cr = applyDamageWithDefense(Data, ai, plCleave, aiChilled);
+          aiHp = Math.max(0, aiHp - Math.max(0, cr.dealt - hpB));
+        } else {
+          aiHp = Math.max(0, aiHp - plCleave);
+        }
+      }
+
+      if (!aiChilled && aiDef && aiDef.ability === 'crush') plHp = Math.max(0, plHp - aiSt.abilityVal);
+      if (!plChilled && plDef && plDef.ability === 'crush') aiHp = Math.max(0, aiHp - plSt.abilityVal);
+      if (ai.hp > 0 && !aiChilled && aiDef && aiDef.ability === 'mend') aiHp = Math.min(state.ai.maxHp, aiHp + aiSt.abilityVal);
+      if (pl.hp > 0 && !plChilled && plDef && plDef.ability === 'mend') plHp = Math.min(state.player.maxHp, plHp + plSt.abilityVal);
     } else if (ai && !pl) {
       plHp = Math.max(0, plHp - ai.atk);
       const aiDef = Data.getCardDef(ai.lineId);
+      if (aiDef && aiDef.ability === 'cleave') plHp = Math.max(0, plHp - Data.getUnitStage(ai.lineId, ai.level).abilityVal);
       if (aiDef && aiDef.ability === 'mend') aiHp = Math.min(state.ai.maxHp, aiHp + Data.getUnitStage(ai.lineId, ai.level).abilityVal);
     } else if (pl && !ai) {
       aiHp = Math.max(0, aiHp - pl.atk);
       const plDef = Data.getCardDef(pl.lineId);
+      if (plDef && plDef.ability === 'cleave') aiHp = Math.max(0, aiHp - Data.getUnitStage(pl.lineId, pl.level).abilityVal);
       if (plDef && plDef.ability === 'mend') plHp = Math.min(state.player.maxHp, plHp + Data.getUnitStage(pl.lineId, pl.level).abilityVal);
     }
 
@@ -211,10 +251,15 @@
     if (ai && ai.hp > 0) {
       const aiDef = Data.getCardDef(ai.lineId);
       const aiSt = Data.getUnitStage(ai.lineId, ai.level);
-      const growVal = aiDef && aiDef.ability === 'grow' ? aiSt.abilityVal * Math.min(3, roundsLeft - 1) * 2.2 : 0;
-      const mendVal = aiDef && aiDef.ability === 'mend' ? aiSt.abilityVal * 4.5 : 0;
-      const swiftBonus = hasSwift(Data, ai) ? 5 : 0;
-      score += ai.atk * 3.6 + ai.hp * 3.2 + ai.level * 5.0 + growVal + mendVal + swiftBonus;
+      const aiChilled = isChilledBy(Data, ai, pl);
+      const growVal = (!aiChilled && aiDef && aiDef.ability === 'grow') ? aiSt.abilityVal * Math.min(3, roundsLeft - 1) * 2.2 : 0;
+      const mendVal = (!aiChilled && aiDef && aiDef.ability === 'mend') ? aiSt.abilityVal * 4.5 : 0;
+      const swiftBonus = hasSwift(Data, ai, aiChilled) ? 5 : 0;
+      const evadeBonus = (!aiChilled && ai.evadeReady) ? 6.5 : 0;
+      const thornsBonus = (!aiChilled && aiDef && aiDef.ability === 'thorns') ? aiSt.abilityVal * 2.5 : 0;
+      const cleaveBonus = (!aiChilled && aiDef && aiDef.ability === 'cleave') ? aiSt.abilityVal * 2.4 : 0;
+      const chillBonus = (aiDef && aiDef.ability === 'chill' && pl) ? 5.5 : 0;
+      score += ai.atk * 3.6 + ai.hp * 3.2 + ai.level * 5.0 + growVal + mendVal + swiftBonus + evadeBonus + thornsBonus + cleaveBonus + chillBonus;
       if (state.ai.hand.filter((id) => id === ai.lineId).length >= 2 && ai.level < 3) score += 8;
     } else {
       score -= 22;
@@ -223,8 +268,10 @@
     if (pl && pl.hp > 0) {
       const plDef = Data.getCardDef(pl.lineId);
       const plSt = Data.getUnitStage(pl.lineId, pl.level);
-      const threat = plDef && plDef.ability === 'grow' ? plSt.abilityVal * 3.5 : 0;
-      score -= (pl.atk * 3.8 + pl.hp * 3.0 + pl.level * 4.5 + threat);
+      const plChilled = isChilledBy(Data, pl, ai);
+      const threat = (!plChilled && plDef && plDef.ability === 'grow') ? plSt.abilityVal * 3.5 : 0;
+      const plEvade = (!plChilled && pl.evadeReady) ? 5 : 0;
+      score -= (pl.atk * 3.8 + pl.hp * 3.0 + pl.level * 4.5 + threat + plEvade);
     } else {
       score += 24;
     }

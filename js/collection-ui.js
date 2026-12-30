@@ -11,6 +11,7 @@
   let callbacks = {};
   let cardFactionFilter = 'all';
   let cardTypeFilter = 'all';
+  let cardFoilFilter = 'all'; // 'all' | 'regular' | 'foil'
   let expandedUnitId = null;
 
   let draft = {
@@ -18,7 +19,8 @@
     name: 'My Custom Deck',
     faction: 'dinos',
     style: 'Aggro',
-    cards: []
+    cards: [],
+    foils: []
   };
   let builderMsg = '';
   let builderMsgKind = '';
@@ -78,19 +80,37 @@
       typeRow.appendChild(b);
     });
 
+    const foilRow = document.createElement('div');
+    foilRow.className = 'col-filter-row';
+    [['all', 'All Finish'], ['regular', 'Regular'], ['foil', '✦ Foil']].forEach(([val, lbl]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `col-chip ${val === 'foil' ? 'col-chip--foil' : ''} ${cardFoilFilter === val ? 'is-active' : ''}`;
+      b.textContent = lbl;
+      b.addEventListener('click', () => {
+        Audio.unlock(); Audio.SFX.select();
+        cardFoilFilter = val; renderCardsTab();
+      });
+      foilRow.appendChild(b);
+    });
+
     filters.appendChild(facRow);
     filters.appendChild(typeRow);
+    filters.appendChild(foilRow);
     dom.cardsBody.appendChild(filters);
 
     const banner = document.createElement('div');
     banner.className = 'col-unlimited-banner';
-    banner.textContent = 'All cards unlocked — unlimited copies (∞) available for every deck!';
+    banner.textContent = `All cards & ✦ Foils unlocked! Custom caps: ${Col.MAX_UNIT_COPIES}/unit, ${Col.MAX_SPELL_COPIES}/spell.`;
     dom.cardsBody.appendChild(banner);
+
+    const showFoil = cardFoilFilter === 'foil';
+    const previewFoilTag = cardFoilFilter === 'all' ? 'Tap card to inspect Lv.1–3 (✦ toggle Foil above)' : (showFoil ? 'Showing ✦ Foil variants (alt-art ready)' : 'Showing Regular variants');
 
     if (cardTypeFilter === 'all' || cardTypeFilter === 'unit') {
       const h = document.createElement('h4');
       h.className = 'evo-group-title';
-      h.innerHTML = `<span>Unit Evolution Lines (${catalog.units.length})</span><span>Tap to inspect Lv.1–3</span>`;
+      h.innerHTML = `<span>Unit Evolution Lines (${catalog.units.length})</span><span>${showFoil ? '✦ Foil' : 'Lv.1–3'}</span>`;
       dom.cardsBody.appendChild(h);
 
       const grid = document.createElement('div');
@@ -98,7 +118,7 @@
       catalog.units.forEach((line) => {
         const tile = document.createElement('div');
         tile.className = `col-card-tile col-card-tile--${line.faction} ${expandedUnitId === line.id ? 'is-open' : ''}`;
-        const preview = Art.createCardElement({ cardId: line.id, mode: 'preview', previewLevel: 1 });
+        const preview = Art.createCardElement({ cardId: line.id, mode: 'preview', previewLevel: 1, isFoil: showFoil });
         tile.appendChild(preview);
 
         const qty = document.createElement('span');
@@ -127,16 +147,24 @@
           const detail = document.createElement('div');
           detail.className = 'rules-card col-evo-inspector';
           const vals = `${line.stages[0].abilityVal}/${line.stages[1].abilityVal}/${line.stages[2].abilityVal}`;
-          detail.innerHTML = `<h4>${line.origin} • ${line.archetype} (${Data.FACTIONS[line.faction].name})</h4><p>${Data.ABILITIES[line.ability].desc(vals)} — Owned: <strong>${formatOwned(line.id)}</strong></p>`;
+          detail.innerHTML = `<h4>${line.origin} • ${line.archetype} (${Data.FACTIONS[line.faction].name})${showFoil ? ' • ✦ FOIL' : ''}</h4><p>${Data.ABILITIES[line.ability].desc(vals)} — Owned: <strong>${formatOwned(line.id)}</strong> • Max ${Col.MAX_UNIT_COPIES}/deck</p>`;
           const row = document.createElement('div');
           row.className = 'evo-row';
           [1, 2, 3].forEach((lv, i) => {
-            row.appendChild(Art.createCardElement({ cardId: line.id, mode: 'preview', previewLevel: lv }));
+            row.appendChild(Art.createCardElement({ cardId: line.id, mode: 'preview', previewLevel: lv, isFoil: showFoil }));
             if (i < 2) {
               const ar = document.createElement('span'); ar.className = 'evo-arrow'; ar.textContent = '▶'; row.appendChild(ar);
             }
           });
           detail.appendChild(row);
+          if (global.DDZoom) {
+            const zBtn = document.createElement('button');
+            zBtn.type = 'button';
+            zBtn.className = 'mini-pill-btn mini-pill-btn--gold';
+            zBtn.textContent = showFoil ? 'Inspect Full ✦ Foil' : 'Inspect Full Card';
+            zBtn.addEventListener('click', () => global.DDZoom.open({ cardId: line.id, level: 3, isFoil: showFoil }));
+            detail.appendChild(zBtn);
+          }
           dom.cardsBody.appendChild(detail);
         }
       }
@@ -145,7 +173,7 @@
     if (cardTypeFilter === 'all' || cardTypeFilter === 'spell') {
       const h = document.createElement('h4');
       h.className = 'evo-group-title';
-      h.innerHTML = `<span>Action Spells (${catalog.spells.length})</span><span>Owned: ∞ each</span>`;
+      h.innerHTML = `<span>Action Spells (${catalog.spells.length})</span><span>Max ${Col.MAX_SPELL_COPIES}/deck</span>`;
       dom.cardsBody.appendChild(h);
 
       const grid = document.createElement('div');
@@ -153,7 +181,7 @@
       catalog.spells.forEach((sp) => {
         const tile = document.createElement('div');
         tile.className = `col-card-tile col-card-tile--${sp.faction}`;
-        tile.appendChild(Art.createCardElement({ cardId: sp.id, mode: 'preview' }));
+        tile.appendChild(Art.createCardElement({ cardId: sp.id, mode: 'preview', isFoil: showFoil }));
 
         const qty = document.createElement('span');
         qty.className = 'col-qty-badge';
@@ -164,10 +192,18 @@
         cap.className = 'spell-caption';
         cap.textContent = sp.desc;
         tile.appendChild(cap);
+
+        tile.addEventListener('click', () => {
+          if (global.DDZoom) global.DDZoom.open({ cardId: sp.id, isFoil: showFoil });
+        });
         grid.appendChild(tile);
       });
       dom.cardsBody.appendChild(grid);
     }
+    const hint = document.createElement('p');
+    hint.className = 'mp-footnote';
+    hint.textContent = previewFoilTag;
+    dom.cardsBody.appendChild(hint);
   }
 
   function renderDecksTab() {
@@ -204,13 +240,13 @@
       customs.forEach((d) => dom.decksBody.appendChild(buildDeckCard(d, true)));
     }
 
+    const allStarters = Data.getDecksByFaction('dinos').concat(Data.getDecksByFaction('dragons'));
     const hStart = document.createElement('h4');
     hStart.className = 'evo-group-title';
-    hStart.innerHTML = `<span>Starter Decks (6)</span><span>Clone to customize</span>`;
+    hStart.innerHTML = `<span>Starter Decks (${allStarters.length})</span><span>Clone to customize</span>`;
     dom.decksBody.appendChild(hStart);
 
-    const allStarters = Data.getDecksByFaction('dinos').concat(Data.getDecksByFaction('dragons'));
-    allStarters.forEach((d) => dom.decksBody.appendChild(buildDeckCard(Object.assign({}, d, { isCustom: false }), false)));
+    allStarters.forEach((d) => dom.decksBody.appendChild(buildDeckCard(Object.assign({}, d, { foils: [], isCustom: false }), false)));
   }
 
   function buildDeckCard(deck, isCustom) {
@@ -273,7 +309,8 @@
           name: `${deck.name.slice(0, 16)} Copy`,
           faction: deck.faction,
           style: deck.style,
-          cards: deck.cards.slice()
+          cards: deck.cards.slice(),
+          foils: Array.isArray(deck.foils) ? deck.foils.slice() : []
         };
         builderMsg = `Cloned "${deck.name}" — tweak cards & tap Save!`;
         builderMsgKind = 'info';
@@ -294,9 +331,10 @@
       name: faction === 'dinos' ? 'New Dino Deck' : 'New Dragon Deck',
       faction,
       style: 'Aggro',
-      cards: []
+      cards: [],
+      foils: []
     };
-    builderMsg = `Pick ${Col.DECK_SIZE} ${faction === 'dinos' ? 'Dinosaurs' : 'Dragons'} cards (unlimited copies!).`;
+    builderMsg = `Pick ${Col.DECK_SIZE} cards (max ${Col.MAX_UNIT_COPIES}/unit, ${Col.MAX_SPELL_COPIES}/spell).`;
     builderMsgKind = 'info';
     setTab('builder');
   }
@@ -308,30 +346,37 @@
       name: deck.name,
       faction: deck.faction,
       style: deck.style,
-      cards: deck.cards.slice()
+      cards: deck.cards.slice(),
+      foils: Array.isArray(deck.foils) ? deck.foils.slice() : []
     };
     builderMsg = `Editing "${deck.name}"`;
     builderMsgKind = 'info';
     setTab('builder');
   }
 
+  function toggleDraftFoil(cardId) {
+    Audio.unlock(); Audio.SFX.select();
+    if (!Array.isArray(draft.foils)) draft.foils = [];
+    const idx = draft.foils.indexOf(cardId);
+    if (idx >= 0) draft.foils.splice(idx, 1);
+    else draft.foils.push(cardId);
+    renderBuilderTab();
+  }
+
   function autoFillDraft() {
     const catalog = Col.getFactionCardCatalog(draft.faction);
     const pool = catalog.units.map((u) => u.id);
     const spellPool = catalog.spells.map((s) => s.id);
-    let idx = 0;
-    while (draft.cards.length < Col.DECK_SIZE) {
+    const counts = Col.getDeckCardCounts(draft.cards);
+    let safety = 0;
+    while (draft.cards.length < Col.DECK_SIZE && safety < 200) {
+      safety += 1;
       const unitCount = draft.cards.filter((id) => Data.UNIT_LINES[id]).length;
-      if (unitCount < 12 && pool.length) {
-        draft.cards.push(pool[idx % pool.length]);
-      } else if (spellPool.length) {
-        draft.cards.push(spellPool[idx % spellPool.length]);
-      } else if (pool.length) {
-        draft.cards.push(pool[idx % pool.length]);
-      } else {
-        break;
-      }
-      idx += 1;
+      const list = unitCount < 12 ? pool.concat(spellPool) : spellPool.concat(pool);
+      const pick = list.find((id) => (counts[id] || 0) < Col.getMaxCopies(id));
+      if (!pick) break;
+      draft.cards.push(pick);
+      counts[pick] = (counts[pick] || 0) + 1;
     }
     builderMsg = `Auto-filled to ${draft.cards.length}/${Col.DECK_SIZE} cards!`;
     builderMsgKind = 'info';
@@ -339,6 +384,15 @@
   }
 
   function addCopy(cardId) {
+    const cap = Col.getMaxCopies(cardId);
+    const current = draft.cards.filter((id) => id === cardId).length;
+    if (current >= cap) {
+      Audio.SFX.error();
+      builderMsg = `Copy limit reached (max ${cap} per ${Data.UNIT_LINES[cardId] ? 'unit' : 'spell'}).`;
+      builderMsgKind = 'error';
+      renderBuilderTab();
+      return;
+    }
     if (draft.cards.length >= Col.DECK_SIZE) {
       Audio.SFX.error();
       builderMsg = `Deck already full (${Col.DECK_SIZE}/${Col.DECK_SIZE}). Remove a card first.`;
@@ -395,6 +449,7 @@
         Audio.unlock(); Audio.SFX.select();
         draft.faction = fac;
         draft.cards = [];
+        draft.foils = [];
         draft.id = null;
         draft.name = fac === 'dinos' ? 'New Dino Deck' : 'New Dragon Deck';
         builderMsg = `Switched to ${lbl} — deck cleared.`;
@@ -432,9 +487,20 @@
     const fillBtn = document.createElement('button');
     fillBtn.type = 'button'; fillBtn.className = 'mini-pill-btn'; fillBtn.textContent = 'Auto-Fill';
     fillBtn.addEventListener('click', () => { Audio.unlock(); Audio.SFX.select(); autoFillDraft(); });
+    const allFoilBtn = document.createElement('button');
+    allFoilBtn.type = 'button'; allFoilBtn.className = 'mini-pill-btn mini-pill-btn--foil'; allFoilBtn.textContent = '✦ All Foil';
+    allFoilBtn.addEventListener('click', () => {
+      Audio.unlock(); Audio.SFX.select();
+      const cat = Col.getFactionCardCatalog(draft.faction);
+      draft.foils = cat.units.map((u) => u.id).concat(cat.spells.map((s) => s.id));
+      renderBuilderTab();
+    });
+    const noFoilBtn = document.createElement('button');
+    noFoilBtn.type = 'button'; noFoilBtn.className = 'mini-pill-btn'; noFoilBtn.textContent = 'Regular';
+    noFoilBtn.addEventListener('click', () => { Audio.unlock(); Audio.SFX.select(); draft.foils = []; renderBuilderTab(); });
     const clearBtn = document.createElement('button');
     clearBtn.type = 'button'; clearBtn.className = 'mini-pill-btn mini-pill-btn--danger'; clearBtn.textContent = 'Clear';
-    clearBtn.addEventListener('click', () => { Audio.unlock(); Audio.SFX.select(); draft.cards = []; builderMsg = ''; renderBuilderTab(); });
+    clearBtn.addEventListener('click', () => { Audio.unlock(); Audio.SFX.select(); draft.cards = []; draft.foils = []; builderMsg = ''; renderBuilderTab(); });
     const saveBtn = document.createElement('button');
     saveBtn.type = 'button'; saveBtn.className = 'arcade-btn arcade-btn--play arcade-btn--xs'; saveBtn.textContent = draft.id ? 'UPDATE DECK' : 'SAVE DECK';
     saveBtn.addEventListener('click', () => {
@@ -455,6 +521,8 @@
       renderBuilderTab();
     });
     actionRow.appendChild(fillBtn);
+    actionRow.appendChild(allFoilBtn);
+    actionRow.appendChild(noFoilBtn);
     actionRow.appendChild(clearBtn);
     actionRow.appendChild(saveBtn);
 
@@ -474,28 +542,33 @@
 
     const catalog = Col.getFactionCardCatalog(draft.faction);
 
+    const foilSet = new Set(draft.foils || []);
+
     const unitHead = document.createElement('h4');
     unitHead.className = 'evo-group-title';
-    unitHead.innerHTML = `<span>Units (all ${catalog.units.length} lines)</span><span>∞ copies each</span>`;
+    unitHead.innerHTML = `<span>Units (all ${catalog.units.length} lines)</span><span>Max ${Col.MAX_UNIT_COPIES}/line</span>`;
     dom.builderBody.appendChild(unitHead);
 
     catalog.units.forEach((line) => {
       const st = line.stages[0];
       const cnt = counts[line.id] || 0;
+      const isFoil = foilSet.has(line.id);
       const row = document.createElement('div');
-      row.className = `builder-row ${cnt > 0 ? 'has-copies' : ''}`;
+      row.className = `builder-row ${cnt > 0 ? 'has-copies' : ''} ${isFoil ? 'is-foil-row' : ''}`;
       row.innerHTML = `
         <img class="builder-thumb" src="${st.art}" alt="${line.origin}" />
         <div class="builder-row-info">
           <strong>${line.origin} <span class="builder-stats">${st.atk}/${st.hp}</span></strong>
-          <span>${Data.ABILITIES[line.ability].label(st.abilityVal)} • Owned ${formatOwned(line.id)}</span>
+          <span>${Data.ABILITIES[line.ability].label(st.abilityVal)} • ${cnt}/${Col.MAX_UNIT_COPIES}</span>
         </div>
+        <button type="button" class="foil-toggle-btn ${isFoil ? 'is-active' : ''}" title="Toggle ✦ Foil finish">✦</button>
         <div class="qty-stepper">
           <button type="button" class="qty-btn" data-op="sub" aria-label="Remove copy">−</button>
           <span class="qty-val">${cnt}</span>
-          <button type="button" class="qty-btn qty-btn--add" data-op="add" aria-label="Add copy">+</button>
+          <button type="button" class="qty-btn qty-btn--add" data-op="add" aria-label="Add copy" ${cnt >= Col.MAX_UNIT_COPIES ? 'disabled' : ''}>+</button>
         </div>
       `;
+      row.querySelector('.foil-toggle-btn').addEventListener('click', () => toggleDraftFoil(line.id));
       row.querySelector('[data-op="sub"]').addEventListener('click', () => removeCopy(line.id));
       row.querySelector('[data-op="add"]').addEventListener('click', () => addCopy(line.id));
       dom.builderBody.appendChild(row);
@@ -503,26 +576,29 @@
 
     const spHead = document.createElement('h4');
     spHead.className = 'evo-group-title';
-    spHead.innerHTML = `<span>Spells (all ${catalog.spells.length})</span><span>∞ copies each</span>`;
+    spHead.innerHTML = `<span>Spells (all ${catalog.spells.length})</span><span>Max ${Col.MAX_SPELL_COPIES}/spell</span>`;
     dom.builderBody.appendChild(spHead);
 
     catalog.spells.forEach((sp) => {
       const cnt = counts[sp.id] || 0;
+      const isFoil = foilSet.has(sp.id);
       const row = document.createElement('div');
-      row.className = `builder-row ${cnt > 0 ? 'has-copies' : ''}`;
+      row.className = `builder-row ${cnt > 0 ? 'has-copies' : ''} ${isFoil ? 'is-foil-row' : ''}`;
       const badgeClass = `builder-spell-dot builder-spell-dot--${sp.faction}`;
       row.innerHTML = `
         <div class="${badgeClass}">${sp.shortEffect.split(' ')[0]}</div>
         <div class="builder-row-info">
           <strong>${sp.name} <span class="builder-stats">${sp.shortEffect}</span></strong>
-          <span>${sp.desc} • Owned ${formatOwned(sp.id)}</span>
+          <span>${sp.desc} • ${cnt}/${Col.MAX_SPELL_COPIES}</span>
         </div>
+        <button type="button" class="foil-toggle-btn ${isFoil ? 'is-active' : ''}" title="Toggle ✦ Foil finish">✦</button>
         <div class="qty-stepper">
           <button type="button" class="qty-btn" data-op="sub" aria-label="Remove copy">−</button>
           <span class="qty-val">${cnt}</span>
-          <button type="button" class="qty-btn qty-btn--add" data-op="add" aria-label="Add copy">+</button>
+          <button type="button" class="qty-btn qty-btn--add" data-op="add" aria-label="Add copy" ${cnt >= Col.MAX_SPELL_COPIES ? 'disabled' : ''}>+</button>
         </div>
       `;
+      row.querySelector('.foil-toggle-btn').addEventListener('click', () => toggleDraftFoil(sp.id));
       row.querySelector('[data-op="sub"]').addEventListener('click', () => removeCopy(sp.id));
       row.querySelector('[data-op="add"]').addEventListener('click', () => addCopy(sp.id));
       dom.builderBody.appendChild(row);
