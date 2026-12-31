@@ -234,7 +234,7 @@ function clash(left, right) {
         if (hit.dealt > rightHpBefore) right.hp = Math.max(0, right.hp - (hit.dealt - rightHpBefore));
         if (rightThorns > 0) damageUnit(left, rightThorns, leftChilled);
       }
-      applyCleave(left, right, leftCleave, rightChilled);
+      if (left.unit.hp > 0) applyCleave(left, right, leftCleave, rightChilled);
       if (leftCrush > 0) right.hp = Math.max(0, right.hp - leftCrush);
       if (right.unit.hp > 0 && left.unit.hp > 0) {
         const leftHpBefore = left.unit.hp;
@@ -243,7 +243,7 @@ function clash(left, right) {
           if (rHit.dealt > leftHpBefore) left.hp = Math.max(0, left.hp - (rHit.dealt - leftHpBefore));
           if (leftThorns > 0) damageUnit(right, leftThorns, rightChilled);
         }
-        applyCleave(right, left, rightCleave, leftChilled);
+        if (right.unit.hp > 0) applyCleave(right, left, rightCleave, leftChilled);
         if (rightCrush > 0) left.hp = Math.max(0, left.hp - rightCrush);
       }
     } else if (rightSwift && !leftSwift) {
@@ -253,7 +253,7 @@ function clash(left, right) {
         if (hit.dealt > leftHpBefore) left.hp = Math.max(0, left.hp - (hit.dealt - leftHpBefore));
         if (leftThorns > 0) damageUnit(right, leftThorns, rightChilled);
       }
-      applyCleave(right, left, rightCleave, leftChilled);
+      if (right.unit.hp > 0) applyCleave(right, left, rightCleave, leftChilled);
       if (rightCrush > 0) left.hp = Math.max(0, left.hp - rightCrush);
       if (left.unit.hp > 0 && right.unit.hp > 0) {
         const rightHpBefore = right.unit.hp;
@@ -262,7 +262,7 @@ function clash(left, right) {
           if (rHit.dealt > rightHpBefore) right.hp = Math.max(0, right.hp - (rHit.dealt - rightHpBefore));
           if (rightThorns > 0) damageUnit(left, rightThorns, leftChilled);
         }
-        applyCleave(left, right, leftCleave, rightChilled);
+        if (left.unit.hp > 0) applyCleave(left, right, leftCleave, rightChilled);
         if (leftCrush > 0) right.hp = Math.max(0, right.hp - leftCrush);
       }
     } else {
@@ -319,7 +319,7 @@ function chooseCard(fighter, opponent, state) {
   return cardId;
 }
 
-function runMatch(leftDeck, rightDeck) {
+function runMatch(leftDeck, rightDeck, startSide = 'left') {
   const left = createFighter(leftDeck);
   const right = createFighter(rightDeck);
   for (let i = 0; i < Data.HAND_SIZE; i++) {
@@ -335,8 +335,10 @@ function runMatch(leftDeck, rightDeck) {
     if (index >= 0) [right.hand[0], right.deck[index]] = [right.deck[index], right.hand[0]];
   }
 
-  let first = 'left';
+  let first = startSide;
+  let roundsPlayed = 0;
   for (let round = 1; round <= Data.MAX_ROUNDS; round++) {
+    roundsPlayed = round;
     const acted = { left: false, right: false };
     const state = { round, ai: left, player: right };
     for (let action = 0; action < 2; action++) {
@@ -363,14 +365,17 @@ function runMatch(leftDeck, rightDeck) {
     first = first === 'left' ? 'right' : 'left';
   }
 
-  if (left.hp > right.hp) return 'left';
-  if (right.hp > left.hp) return 'right';
-  return 'draw';
+  if (left.hp > right.hp) return { winner: 'left', rounds: roundsPlayed };
+  if (right.hp > left.hp) return { winner: 'right', rounds: roundsPlayed };
+  return { winner: 'draw', rounds: roundsPlayed };
 }
 
 const dinoDecks = Data.getDecksByFaction('dinos');
 const dragonDecks = Data.getDecksByFaction('dragons');
 const matrix = [];
+const perDeck = {};
+for (const d of dinoDecks.concat(dragonDecks)) perDeck[d.name] = { faction: d.faction, wins: 0, losses: 0, draws: 0, games: 0 };
+let totalRounds = 0;
 
 for (const dino of dinoDecks) {
   for (const dragon of dragonDecks) {
@@ -378,10 +383,13 @@ for (const dino of dinoDecks) {
     let rightWins = 0;
     let draws = 0;
     for (let i = 0; i < RUNS; i++) {
-      const winner = runMatch(dino, dragon);
-      if (winner === 'left') leftWins++;
-      else if (winner === 'right') rightWins++;
-      else draws++;
+      const res = runMatch(dino, dragon, i % 2 === 0 ? 'left' : 'right');
+      totalRounds += res.rounds;
+      if (res.winner === 'left') { leftWins++; perDeck[dino.name].wins++; perDeck[dragon.name].losses++; }
+      else if (res.winner === 'right') { rightWins++; perDeck[dragon.name].wins++; perDeck[dino.name].losses++; }
+      else { draws++; perDeck[dino.name].draws++; perDeck[dragon.name].draws++; }
+      perDeck[dino.name].games++;
+      perDeck[dragon.name].games++;
     }
     const row = {
       dino: dino.name,
@@ -402,13 +410,24 @@ for (const row of matrix) {
   totals.draws += row.draws;
 }
 const sampleCount = RUNS * matrix.length;
+const deckRows = Object.entries(perDeck).map(([name, s]) => ({
+  deck: name,
+  faction: s.faction,
+  winRate: `${((s.wins / s.games) * 100).toFixed(1)}%`,
+  lossRate: `${((s.losses / s.games) * 100).toFixed(1)}%`,
+  drawRate: `${((s.draws / s.games) * 100).toFixed(1)}%`,
+  nonLossScore: `${(((s.wins + s.draws * 0.5) / s.games) * 100).toFixed(1)}%`
+}));
 
 console.table(matrix);
+console.log('\nPer-deck averages (50/50 first-turn alternating)');
+console.table(deckRows);
 console.log('\nBalance summary');
 console.log({
   runsPerMatchup: RUNS,
   matchups: matrix.length,
   games: sampleCount,
+  avgRounds: (totalRounds / sampleCount).toFixed(2),
   dinoWinRate: `${((totals.dinos / sampleCount) * 100).toFixed(1)}%`,
   dragonWinRate: `${((totals.dragons / sampleCount) * 100).toFixed(1)}%`,
   drawRate: `${((totals.draws / sampleCount) * 100).toFixed(1)}%`

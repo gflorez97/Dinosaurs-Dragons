@@ -1604,6 +1604,7 @@
       const s1 = Data.getUnitStage(def.id, 1); const resolve = Data.getResolveBonus(actor);
       actor.unit = { lineId: def.id, level: 1, atk: s1.atk + resolve, hp: s1.hp + resolve, atkDebuff: 0, tempSwift: false, evadeReady: def.ability === 'evade' };
       renderLane(side === 'player' ? 'player' : 'rival');
+      renderLane(oppSide === 'player' ? 'player' : 'rival');
       Audio.SFX.summon(actor.faction); emitGuestFx({ kind: 'sfx', name: 'summon', arg: actor.faction }); pulseAnim(actorSlot, 'anim-enter', 400);
       spawnSparks(actorSlot, resolve > 0 ? ['#fff5b0', '#ffcf3d', ...colors] : colors, resolve > 0 ? 18 : 12);
       if (resolve > 0) spawnFloatNumber(actorSlot, `RESOLVE +${resolve}/+${resolve}`, 'buff', -22);
@@ -1758,8 +1759,8 @@
         spawnSlashFX(defSlot, '#ff9933');
         spawnFloatNumber(defSlot, `2ND BITE -${hit.dealt}`, 'dmg', -30);
         logAction(`Double Bite struck ${defenderSide === 'player' ? 'your unit' : 'rival unit'} for ${hit.dealt} DMG!`, 'red');
-        if (attackerSide === 'player') state.stats.dmgDealt += hit.dealt + ex;
-        else if (state.rivalStats) state.rivalStats.dmgDealt += hit.dealt + ex;
+        if (attackerSide === 'player') state.stats.dmgDealt += hit.dealt;
+        else if (state.rivalStats) state.rivalStats.dmgDealt += hit.dealt;
         renderLane(defenderSide === 'player' ? 'player' : 'rival');
         if (ex > 0) applyPlayerDamage(defenderSide, ex, 'excess');
       }
@@ -1836,12 +1837,12 @@
           spawnSparks(dom.rivalSlot, ['#e8ff99', '#49e075', '#fff'], 16, false, true);
           spawnFloatNumber(dom.rivalSlot, `-${hit.dealt}`, 'dmg', -12);
           logAction(`FIRST STRIKE hit rival for ${hit.dealt} DMG!`, 'green');
-          state.stats.dmgDealt += hit.dealt + ex;
+          state.stats.dmgDealt += hit.dealt;
           await triggerThorns('player', 'ai', aiThorns);
         }
         renderLane('rival');
         if (ex > 0) applyPlayerDamage('ai', ex, 'excess');
-        if (plCleave > 0) await triggerCleave('player', 'ai', plCleave);
+        if (plCleave > 0 && plUnit.hp > 0) await triggerCleave('player', 'ai', plCleave);
         if (plCrush > 0) { applyPlayerDamage('ai', plCrush, 'crush'); state.stats.dmgDealt += plCrush; }
         renderHud(); await wait(320); if (myEpoch !== matchEpoch || !state) return;
         if (aiUnit.hp <= 0) {
@@ -1856,12 +1857,12 @@
           const rEx = rHit.evaded ? 0 : Math.max(0, rHit.dealt - plHpB);
           if (!rHit.evaded) {
             spawnFloatNumber(dom.playerSlot, `-${rHit.dealt}`, 'dmg', -12);
-            if (state.rivalStats) state.rivalStats.dmgDealt += rHit.dealt + rEx;
+            if (state.rivalStats) state.rivalStats.dmgDealt += rHit.dealt;
             await triggerThorns('ai', 'player', plThorns);
           }
           renderLane('player');
           if (rEx > 0) applyPlayerDamage('player', rEx, 'excess');
-          if (aiCleave > 0) await triggerCleave('ai', 'player', aiCleave);
+          if (aiCleave > 0 && aiUnit.hp > 0) await triggerCleave('ai', 'player', aiCleave);
           if (aiCrush > 0) { applyPlayerDamage('player', aiCrush, 'crush'); if (state.rivalStats) state.rivalStats.dmgDealt += aiCrush; }
           renderHud(); await wait(280); if (myEpoch !== matchEpoch || !state) return;
           const deaths = [];
@@ -1883,12 +1884,12 @@
           spawnSparks(dom.playerSlot, ['#ffe07d', '#ff5722', '#fff'], 16, false, true);
           spawnFloatNumber(dom.playerSlot, `-${hit.dealt}`, 'dmg', -12);
           logAction(`Rival FIRST STRIKE hit you for ${hit.dealt} DMG!`, 'red');
-          if (state.rivalStats) state.rivalStats.dmgDealt += hit.dealt + ex;
+          if (state.rivalStats) state.rivalStats.dmgDealt += hit.dealt;
           await triggerThorns('ai', 'player', plThorns);
         }
         renderLane('player');
         if (ex > 0) applyPlayerDamage('player', ex, 'excess');
-        if (aiCleave > 0) await triggerCleave('ai', 'player', aiCleave);
+        if (aiCleave > 0 && aiUnit.hp > 0) await triggerCleave('ai', 'player', aiCleave);
         if (aiCrush > 0) { applyPlayerDamage('player', aiCrush, 'crush'); if (state.rivalStats) state.rivalStats.dmgDealt += aiCrush; }
         renderHud(); await wait(320); if (myEpoch !== matchEpoch || !state) return;
         if (plUnit.hp <= 0) {
@@ -1903,12 +1904,12 @@
           const rEx = rHit.evaded ? 0 : Math.max(0, rHit.dealt - aiHpB);
           if (!rHit.evaded) {
             spawnFloatNumber(dom.rivalSlot, `-${rHit.dealt}`, 'dmg', -12);
-            state.stats.dmgDealt += rHit.dealt + rEx;
+            state.stats.dmgDealt += rHit.dealt;
             await triggerThorns('player', 'ai', aiThorns);
           }
           renderLane('rival');
           if (rEx > 0) applyPlayerDamage('ai', rEx, 'excess');
-          if (plCleave > 0) await triggerCleave('player', 'ai', plCleave);
+          if (plCleave > 0 && plUnit.hp > 0) await triggerCleave('player', 'ai', plCleave);
           if (plCrush > 0) { applyPlayerDamage('ai', plCrush, 'crush'); state.stats.dmgDealt += plCrush; }
           renderHud(); await wait(280); if (myEpoch !== matchEpoch || !state) return;
           const deaths = [];
@@ -1929,12 +1930,12 @@
         if (!plHit.evaded) {
           spawnSparks(dom.rivalSlot, ['#ffe07d', '#ff5722', '#fff'], 14);
           spawnFloatNumber(dom.rivalSlot, plHit.blocked > 0 ? `-${plHit.dealt} (🛡${plHit.blocked})` : `-${plHit.dealt}`, 'dmg', -12);
-          state.stats.dmgDealt += plHit.dealt + exAi;
+          state.stats.dmgDealt += plHit.dealt;
         }
         if (!aiHit.evaded) {
           spawnSparks(dom.playerSlot, ['#ffe07d', '#4ce07a', '#fff'], 14);
           spawnFloatNumber(dom.playerSlot, aiHit.blocked > 0 ? `-${aiHit.dealt} (🛡${aiHit.blocked})` : `-${aiHit.dealt}`, 'dmg', -12);
-          if (state.rivalStats) state.rivalStats.dmgDealt += aiHit.dealt + exPl;
+          if (state.rivalStats) state.rivalStats.dmgDealt += aiHit.dealt;
         }
         logAction(`Clash! You dealt ${plHit.evaded ? '0 (EVADE)' : plHit.dealt}${plHit.blocked > 0 ? ` (${plHit.blocked} blk)` : ''} • Rival dealt ${aiHit.evaded ? '0 (EVADE)' : aiHit.dealt}${aiHit.blocked > 0 ? ` (${aiHit.blocked} blk)` : ''}`, 'gold');
         if (!plHit.evaded && aiThorns > 0) await triggerThorns('player', 'ai', aiThorns);
@@ -2262,8 +2263,9 @@
         else startOnlineGuestShell(info);
       },
       onPacket: (pkt) => handleOnlinePacket(pkt),
-      onDisconnect: (reason) => {
-        showEndScreen('win', `${reason} Match ended.`);
+      onDisconnect: (reason, isLocalDrop) => {
+        if (isLocalDrop) showEndScreen('draw', `${reason} Match cancelled.`);
+        else showEndScreen('win', `${reason} Match ended.`);
         matchMode = 'ai';
         localRematchReady = false; remoteRematchReady = false;
         dom.btnRematch.textContent = 'PLAY VS AI';

@@ -203,20 +203,20 @@
 
       if (aiSwift && !plSwift) {
         doStrike(ai, pl, plChilled, aiChilled, plThorns, true);
-        applyCleave(pl, aiCleave, plChilled, true);
+        if (ai.hp > 0) applyCleave(pl, aiCleave, plChilled, true);
         if (!aiChilled && aiDef && aiDef.ability === 'crush') plHp = Math.max(0, plHp - aiSt.abilityVal);
         if (pl.hp > 0 && ai.hp > 0) {
           doStrike(pl, ai, aiChilled, plChilled, aiThorns, false);
-          applyCleave(ai, plCleave, aiChilled, false);
+          if (pl.hp > 0) applyCleave(ai, plCleave, aiChilled, false);
           if (!plChilled && plDef && plDef.ability === 'crush') aiHp = Math.max(0, aiHp - plSt.abilityVal);
         }
       } else if (plSwift && !aiSwift) {
         doStrike(pl, ai, aiChilled, plChilled, aiThorns, false);
-        applyCleave(ai, plCleave, aiChilled, false);
+        if (pl.hp > 0) applyCleave(ai, plCleave, aiChilled, false);
         if (!plChilled && plDef && plDef.ability === 'crush') aiHp = Math.max(0, aiHp - plSt.abilityVal);
         if (ai.hp > 0 && pl.hp > 0) {
           doStrike(ai, pl, plChilled, aiChilled, plThorns, true);
-          applyCleave(pl, aiCleave, plChilled, true);
+          if (ai.hp > 0) applyCleave(pl, aiCleave, plChilled, true);
           if (!aiChilled && aiDef && aiDef.ability === 'crush') plHp = Math.max(0, plHp - aiSt.abilityVal);
         }
       } else {
@@ -277,8 +277,12 @@
       const plSt = Data.getUnitStage(pl.lineId, pl.level);
       const plChilled = isChilledBy(Data, pl, ai);
       const threat = (!plChilled && plDef && plDef.ability === 'grow') ? plSt.abilityVal * 3.5 : 0;
+      const plMend = (!plChilled && plDef && plDef.ability === 'mend') ? plSt.abilityVal * 4.0 : 0;
+      const plSwiftBonus = hasSwift(Data, pl, plChilled) ? 4.5 : 0;
+      const plThorns = (!plChilled && plDef && plDef.ability === 'thorns') ? plSt.abilityVal * 2.2 : 0;
+      const plCleave = (!plChilled && plDef && plDef.ability === 'cleave') ? plSt.abilityVal * 2.2 : 0;
       const plEvade = (!plChilled && pl.evadeReady) ? 5 : 0;
-      score -= (pl.atk * 3.8 + pl.hp * 3.0 + pl.level * 4.5 + threat + plEvade);
+      score -= (pl.atk * 3.8 + pl.hp * 3.0 + pl.level * 4.5 + threat + plMend + plSwiftBonus + plThorns + plCleave + plEvade);
     } else {
       score += 24;
     }

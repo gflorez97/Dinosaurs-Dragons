@@ -155,8 +155,8 @@
       ability: 'chill',
       stages: [
         { level: 1, name: 'Pale-Cinder Wyrm', atk: 3, hp: 5, abilityVal: 1, art: 'assets/dragons/frost_1.svg', altArt: null },
-        { level: 2, name: 'Ashfrost Drake', atk: 4, hp: 7, abilityVal: 1, art: 'assets/dragons/frost_2.svg', altArt: null },
-        { level: 3, name: 'Glacier-Pyre Lord', atk: 6, hp: 9, abilityVal: 1, art: 'assets/dragons/frost_3.svg', altArt: null }
+        { level: 2, name: 'Ashfrost Drake', atk: 4, hp: 6, abilityVal: 1, art: 'assets/dragons/frost_2.svg', altArt: null },
+        { level: 3, name: 'Glacier-Pyre Lord', atk: 5, hp: 9, abilityVal: 1, art: 'assets/dragons/frost_3.svg', altArt: null }
       ]
     },
     twin_hydra: {
@@ -168,8 +168,8 @@
       ability: 'cleave',
       stages: [
         { level: 1, name: 'Two-Fang Wyvern', atk: 3, hp: 5, abilityVal: 1, art: 'assets/dragons/hydra_1.svg', altArt: null },
-        { level: 2, name: 'Twin-Maw Drake', atk: 4, hp: 7, abilityVal: 2, art: 'assets/dragons/hydra_2.svg', altArt: null },
-        { level: 3, name: 'Ember Hydra', atk: 6, hp: 9, abilityVal: 3, art: 'assets/dragons/hydra_3.svg', altArt: null }
+        { level: 2, name: 'Twin-Maw Drake', atk: 4, hp: 6, abilityVal: 2, art: 'assets/dragons/hydra_2.svg', altArt: null },
+        { level: 3, name: 'Ember Hydra', atk: 6, hp: 8, abilityVal: 2, art: 'assets/dragons/hydra_3.svg', altArt: null }
       ]
     },
 
@@ -196,8 +196,8 @@
       ability: 'armor',
       stages: [
         { level: 1, name: 'Sprout Trike', atk: 3, hp: 7, abilityVal: 1, art: 'assets/dinos/trike_1.jpg' },
-        { level: 2, name: 'Briar Ceratops', atk: 6, hp: 10, abilityVal: 1, art: 'assets/dinos/trike_2.jpg' },
-        { level: 3, name: 'Titan Triceratops', atk: 8, hp: 12, abilityVal: 2, art: 'assets/dinos/trike_3.jpg' }
+        { level: 2, name: 'Briar Ceratops', atk: 5, hp: 10, abilityVal: 1, art: 'assets/dinos/trike_2.jpg' },
+        { level: 3, name: 'Titan Triceratops', atk: 7, hp: 11, abilityVal: 2, art: 'assets/dinos/trike_3.jpg' }
       ]
     },
     thorn_ankylo: {
@@ -221,7 +221,7 @@
       archetype: 'Speed',
       ability: 'swift',
       stages: [
-        { level: 1, name: 'Fern Raptor', atk: 3, hp: 3, abilityVal: 1, art: 'assets/dinos/raptor_1.jpg' },
+        { level: 1, name: 'Fern Raptor', atk: 3, hp: 4, abilityVal: 1, art: 'assets/dinos/raptor_1.jpg' },
         { level: 2, name: 'Gale Slasher', atk: 5, hp: 5, abilityVal: 1, art: 'assets/dinos/raptor_2.jpg' },
         { level: 3, name: 'Tempest Alpha', atk: 7, hp: 6, abilityVal: 1, art: 'assets/dinos/raptor_3.jpg' }
       ]
@@ -249,7 +249,7 @@
       stages: [
         { level: 1, name: 'Briar Stego', atk: 2, hp: 6, abilityVal: 1, art: 'assets/dinos/stego_1.svg', altArt: null },
         { level: 2, name: 'Thornback', atk: 4, hp: 8, abilityVal: 2, art: 'assets/dinos/stego_2.svg', altArt: null },
-        { level: 3, name: 'Ironclad Stego', atk: 6, hp: 10, abilityVal: 3, art: 'assets/dinos/stego_3.svg', altArt: null }
+        { level: 3, name: 'Ironclad Stego', atk: 6, hp: 9, abilityVal: 3, art: 'assets/dinos/stego_3.svg', altArt: null }
       ]
     }
   };
@@ -269,13 +269,13 @@
     },
     volcanic_breath: {
       id: 'volcanic_breath', faction: 'dragons', type: 'spell', name: 'Volcanic Breath',
-      effectType: 'damage_enemy', value: 4, weaken: 1, faceValue: 3, shortEffect: '4 DMG / -1 ATK',
-      desc: 'Enemy unit: 4 DMG & -1 ATK (or 3 to rival).', target: 'enemy_or_player', svgArt: 'volcanic_breath'
+      effectType: 'damage_enemy', value: 4, weaken: 1, faceValue: 4, shortEffect: '4 DMG / -1 ATK',
+      desc: 'Enemy unit: 4 DMG & -1 ATK (or 4 to rival).', target: 'enemy_or_player', svgArt: 'volcanic_breath'
     },
     cinder_burst: {
       id: 'cinder_burst', faction: 'dragons', type: 'spell', name: 'Cinder Burst',
-      effectType: 'burn_both', value: 2, faceValue: 2, shortEffect: '2 UNIT + 2 FACE',
-      desc: 'Deal 2 DMG to enemy unit AND 2 DMG to rival.', target: 'enemy_or_player', svgArt: 'cinder_burst'
+      effectType: 'burn_both', value: 2, faceValue: 3, shortEffect: '2 UNIT + 3 FACE',
+      desc: 'Deal 2 DMG to enemy unit AND 3 DMG to rival.', target: 'enemy_or_player', svgArt: 'cinder_burst'
     },
     phoenix_tonic: {
       id: 'phoenix_tonic', faction: 'dragons', type: 'spell', name: 'Phoenix Tonic',
@@ -304,8 +304,8 @@
     },
     pearl_of_deep: {
       id: 'pearl_of_deep', faction: 'dragons', type: 'spell', name: 'Crimson Pearl',
-      effectType: 'buff_both_or_heal', atkValue: 2, hpValue: 2, lifeValue: 2, shortEffect: '+2/+2 (or +2)',
-      desc: 'Your unit: +2/+2 (if empty, heal player +2).', target: 'self_player', svgArt: 'crimson_pearl'
+      effectType: 'buff_both_or_heal', atkValue: 1, hpValue: 2, lifeValue: 2, shortEffect: '+1/+2 (or +2)',
+      desc: 'Your unit: +1/+2 (if empty, heal player +2).', target: 'self_player', svgArt: 'crimson_pearl'
     },
 
     /* ==================== DINO SPELLS (GREEN) ==================== */
@@ -331,8 +331,8 @@
     },
     amber_nectar: {
       id: 'amber_nectar', faction: 'dinos', type: 'spell', name: 'Amber Nectar',
-      effectType: 'heal_player', value: 6, shortEffect: '+6 LIFE',
-      desc: 'Restore +6 HP to your player (anytime).', target: 'self_player', svgArt: 'amber_nectar'
+      effectType: 'heal_player', value: 5, shortEffect: '+5 LIFE',
+      desc: 'Restore +5 HP to your player (anytime).', target: 'self_player', svgArt: 'amber_nectar'
     },
     tangle_vines: {
       id: 'tangle_vines', faction: 'dinos', type: 'spell', name: 'Tangle Vines',
@@ -341,8 +341,8 @@
     },
     stone_shell: {
       id: 'stone_shell', faction: 'dinos', type: 'spell', name: 'Stone Shell',
-      effectType: 'shield_heal', value: 3, lifeValue: 3, shortEffect: '+3 HP • +3 LIFE',
-      desc: 'Give your unit +3 HP and heal your player +3.', target: 'ally_unit', svgArt: 'stone_shell'
+      effectType: 'shield_heal', value: 3, lifeValue: 2, shortEffect: '+3 HP • +2 LIFE',
+      desc: 'Give your unit +3 HP and heal your player +2.', target: 'ally_unit', svgArt: 'stone_shell'
     },
     ambush_dash: {
       id: 'ambush_dash', faction: 'dinos', type: 'spell', name: 'Ambush Dash',
@@ -373,10 +373,9 @@
       cards: [
         ...makeCopies('pyrelord', 6),
         ...makeCopies('magma_wyrm', 6),
-        ...makeCopies('ryus_fury', 2),
-        ...makeCopies('volcanic_breath', 2),
-        ...makeCopies('cinder_burst', 2),
-        ...makeCopies('magma_scales', 2)
+        ...makeCopies('ember_aegis', 2),
+        ...makeCopies('volcanic_breath', 3),
+        ...makeCopies('cinder_burst', 3)
       ]
     },
     dragons_defense: {

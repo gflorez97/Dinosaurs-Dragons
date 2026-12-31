@@ -663,3 +663,25 @@ test('new achievements, next goal helper, maxedCount, and game.js history cap wo
   assert.match(gameSrc, /history\.slice\(0,\s*100\)/);
   assert.match(gameSrc, /end-card-drop--clickable/);
 });
+
+test('combat stats avoid excess double-count, local disconnect cancels match, and thorns blocks dead cleave', () => {
+  const gameSrc = fs.readFileSync(path.join(__dirname, '..', 'js/game.js'), 'utf8');
+  const mpSrc = fs.readFileSync(path.join(__dirname, '..', 'js/multiplayer.js'), 'utf8');
+  const aiSrc = fs.readFileSync(path.join(__dirname, '..', 'js/ai.js'), 'utf8');
+
+  // Excess damage must NOT be added twice on top of hit.dealt
+  assert.doesNotMatch(gameSrc, /dmgDealt\s*\+=\s*(?:plHit|aiHit|hit|rHit)\.dealt\s*\+\s*(?:ex|rEx|exAi|exPl)/);
+
+  // Summoning/swapping refreshes opposing lane so CHILLED! badge updates immediately
+  assert.match(gameSrc, /renderLane\(side === 'player' \? 'player' : 'rival'\);\s*\n\s*renderLane\(oppSide === 'player' \? 'player' : 'rival'\);/);
+
+  // Local relay drop must trigger draw/cancelled instead of unearned online win
+  assert.match(mpSrc, /activeHandlers\.onDisconnect\('Connection to online relay dropped\.', true\);/);
+  assert.match(gameSrc, /onDisconnect:\s*\(reason,\s*isLocalDrop\)\s*=>\s*\{\s*\n\s*if \(isLocalDrop\) showEndScreen\('draw'/);
+
+  // First striker killed by Thorns must NOT fire Double Bite (cleave)
+  assert.match(gameSrc, /if \(plCleave > 0 && plUnit\.hp > 0\) await triggerCleave/);
+  assert.match(gameSrc, /if \(aiCleave > 0 && aiUnit\.hp > 0\) await triggerCleave/);
+  assert.match(aiSrc, /if \(ai\.hp > 0\) applyCleave\(pl, aiCleave/);
+  assert.match(aiSrc, /if \(pl\.hp > 0\) applyCleave\(ai, plCleave/);
+});

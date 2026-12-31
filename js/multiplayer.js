@@ -241,7 +241,7 @@
         if (sessionMode === 'in_match') {
           emitStatus('Connection to relay dropped.', 'error');
           if (typeof activeHandlers.onDisconnect === 'function') {
-            activeHandlers.onDisconnect('Connection to online relay dropped.');
+            activeHandlers.onDisconnect('Connection to online relay dropped.', true);
           }
           clearTimers();
           sessionMode = null;
@@ -350,7 +350,7 @@
       if (Date.now() - lastPeerSeen > 18000) {
         const cb = activeHandlers.onDisconnect;
         resetSession(false);
-        if (typeof cb === 'function') cb('Opponent stopped responding.');
+        if (typeof cb === 'function') cb('Opponent stopped responding.', false);
       }
     }, 4000);
   }
@@ -565,7 +565,7 @@
       if (data.type === 'LEAVE') {
         const cb = activeHandlers.onDisconnect;
         resetSession(false);
-        if (typeof cb === 'function') cb('Opponent left the match.');
+        if (typeof cb === 'function') cb('Opponent left the match.', false);
         return;
       }
       if (data.type === 'JOIN' && role === 'host' && data.playerId === peerId) {
