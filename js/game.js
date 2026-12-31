@@ -297,7 +297,10 @@
     if (!Prog) return;
     const p = Prog.getProfile();
     if (dom.profBarName) dom.profBarName.textContent = p.name;
-    if (dom.profBarTitle) dom.profBarTitle.textContent = `${p.title} • Lv.${p.level}`;
+    if (dom.profBarTitle) {
+      const warn = typeof Prog.isStorageAvailable === 'function' && !Prog.isStorageAvailable() ? ' • ⚠ Unsaved' : '';
+      dom.profBarTitle.textContent = `${p.title} • Lv.${p.level}${warn}`;
+    }
     if (dom.profBarAmber) dom.profBarAmber.textContent = p.amber;
     if (dom.profBarShards) dom.profBarShards.textContent = p.shards;
     if (dom.profBarAvatar) {
@@ -433,7 +436,7 @@
       if (global.localStorage) {
         const history = getMatchHistory();
         history.unshift(record);
-        global.localStorage.setItem(MATCH_HISTORY_KEY, JSON.stringify(history));
+        global.localStorage.setItem(MATCH_HISTORY_KEY, JSON.stringify(history.slice(0, 100)));
       }
     } catch (_err) {
       // Match completion should still succeed when browser storage is unavailable.
@@ -537,7 +540,21 @@
           questsBody: dom.profQuestsBody,
           badgesBody: dom.profBadgesBody
         },
-        { onProfileChanged: updateProfileBar }
+        {
+          onProfileChanged: updateProfileBar,
+          onProgressRestored: () => {
+            syncSettingsUI();
+            updateMuteIcon();
+            updateFactionCounts();
+            if (!getDeckObj(chosenDeckId)) {
+              const fallback = Data.getDecksByFaction(chosenFaction)[0];
+              if (fallback) chosenDeckId = fallback.id;
+            }
+            renderDeckPicker();
+            updateMpProfileSummary();
+            updateProfileBar();
+          }
+        }
       );
     }
     ColUI.init(
@@ -2020,7 +2037,10 @@
       const cr = rew.cardReward;
       const def = Data.getCardDef(cr.cardId);
       const wrap = document.createElement('div');
-      wrap.className = `end-card-drop pack-rarity--${cr.rarity}`;
+      wrap.className = `end-card-drop end-card-drop--clickable pack-rarity--${cr.rarity}`;
+      wrap.setAttribute('role', 'button');
+      wrap.setAttribute('tabindex', '0');
+      wrap.setAttribute('title', 'Tap to inspect card');
       wrap.appendChild(Art.createCardElement({ cardId: cr.cardId, mode: 'preview', previewLevel: 1, isFoil: cr.isFoil }));
       const txt = document.createElement('div');
       txt.className = 'end-drop-copy';
@@ -2028,7 +2048,14 @@
       const status = cr.convertedShards > 0
         ? `Duplicate → +${cr.convertedShards} ✧ Shards`
         : cr.isNewFoil ? 'NEW ✦ FOIL UNLOCKED!' : cr.isNew ? 'NEW CARD ADDED!' : '+1 Copy Added to Collection';
-      txt.innerHTML = `<strong>Win Reward: ${title}</strong><span class="rarity-lbl rarity-lbl--${cr.rarity}">${cr.rarity}${cr.isFoil ? ' • ✦ FOIL' : ''}</span><small>${status}</small>`;
+      txt.innerHTML = `<strong>Win Reward: ${title}</strong><span class="rarity-lbl rarity-lbl--${cr.rarity}">${cr.rarity}${cr.isFoil ? ' • ✦ FOIL' : ''}</span><small>${status}</small><em class="end-drop-tap">Tap to inspect ▸</em>`;
+      const openDropZoom = () => {
+        if (Zoom) Zoom.open({ cardId: cr.cardId, level: 1, isFoil: cr.isFoil });
+      };
+      wrap.addEventListener('click', openDropZoom);
+      wrap.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDropZoom(); }
+      });
       wrap.appendChild(txt);
       dom.endRewards.appendChild(wrap);
     }

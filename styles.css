@@ -3166,6 +3166,7 @@ body.reduced-motion .fx-shockwave {
 .pack-shop-info { display: grid; gap: 2px; min-width: 0; }
 .pack-shop-info strong { font-family: var(--font-display); font-size: 0.82rem; color: var(--ink); }
 .pack-shop-info span { font-size: 0.6rem; font-weight: 800; color: #5c3618; }
+.pack-shop-card .arcade-btn--xs { white-space: nowrap; flex-shrink: 0; }
 .pack-card--dinos { border-left: 5px solid #1ca846; }
 .pack-card--dragons { border-left: 5px solid #d61c22; }
 .pack-card--dual { border-left: 5px solid #f59f00; background: linear-gradient(90deg, #e8ffe0, #fff8d6, #ffe3dc); }
@@ -3327,3 +3328,144 @@ body.reduced-motion .fx-shockwave {
 .prof-hist--lose strong { color: #b8141c; }
 .prof-hist--draw { border-left: 4px solid #228be6; }
 .prof-hist--draw strong { color: #1971c2; }
+
+/* ================= Progression v2: Save Backup, Streak Ladder, Pity & Binder ================= */
+.save-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-family: var(--font-arcade);
+  font-size: 0.5rem;
+  font-weight: 700;
+  border: 1.5px solid var(--ink);
+}
+.save-status-pill.is-ok { background: #d3f9d8; color: #094a20; }
+.save-status-pill.is-warn { background: #ffe3e3; color: #9c1111; }
+
+.next-goal-card {
+  width: 100%;
+  appearance: none;
+  text-align: left;
+  cursor: pointer;
+  gap: 5px;
+  background: linear-gradient(90deg, #fffdf0, #fff0b8);
+  border-color: #c47d0a;
+}
+.next-goal-card.is-ready {
+  background: linear-gradient(90deg, #edffe6, #fff6b8);
+  border-color: #158f3e;
+}
+.next-goal-card:active { transform: translateY(1px); }
+.next-goal-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.next-goal-top strong { font-size: 0.72rem; color: var(--ink); }
+.next-goal-sub { font-size: 0.58rem; font-weight: 800; color: #5c3618; }
+
+.streak-milestone-pill {
+  padding: 4px 8px;
+  border-radius: 9px;
+  border: 1.5px solid #c9a76a;
+  background: #fff5d6;
+  color: #5c3618;
+  font-size: 0.6rem;
+  font-weight: 900;
+  text-align: center;
+}
+.streak-milestone-pill.is-hot {
+  background: linear-gradient(90deg, #ffe8a3, #ffd080);
+  border-color: #d9480f;
+  color: #7a1c06;
+}
+
+.binder-bars { display: grid; gap: 5px; }
+.binder-bars--compact {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.binder-row { display: grid; gap: 2px; }
+.binder-meta { display: flex; justify-content: space-between; font-size: 0.58rem; font-weight: 800; color: #5c3618; }
+.binder-meta strong { font-family: var(--font-arcade); color: var(--ink); }
+.binder-track { height: 7px; }
+.binder-fill--foil { background: linear-gradient(90deg, #69db7c, #4dabf7, #da77f2); }
+.binder-fill--gold { background: linear-gradient(90deg, #ffd43b, #f76707); }
+.binder-fill--epic { background: linear-gradient(90deg, #9775fa, #ae3ec9); }
+.col-binder-card { padding: 7px 9px; }
+
+.pity-bar-card { gap: 4px; background: linear-gradient(90deg, #f8f0ff, #fff9e8); border-color: #ae3ec9; }
+.pity-bar-card.is-armed {
+  background: linear-gradient(90deg, #f3d9fa, #fff3bf);
+  border-color: #862e9c;
+  box-shadow: 0 0 0 2px rgba(174, 62, 201, 0.25);
+}
+.pity-hit-pill { background: linear-gradient(180deg, #da77f2, #9c36b5); color: #fff; border-color: var(--ink); }
+
+.streak-card { gap: 7px; }
+.streak-ladder {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+.streak-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 2px;
+  border-radius: 8px;
+  border: 1.5px solid #c9a76a;
+  background: #fffdf5;
+  text-align: center;
+  min-height: 44px;
+}
+.streak-day strong { font-family: var(--font-arcade); font-size: 0.56rem; color: #5c3618; line-height: 1; }
+.streak-day span { font-size: 0.44rem; font-weight: 900; color: #6b411e; line-height: 1.1; margin-top: 2px; }
+.streak-day.is-done {
+  background: #d3f9d8;
+  border-color: #158f3e;
+}
+.streak-day.is-done strong { color: #094a20; }
+.streak-day.is-today {
+  background: linear-gradient(180deg, #fff599, #ffca3a);
+  border: 2px solid var(--ink);
+  box-shadow: 0 2px 0 rgba(38, 18, 8, 0.35);
+}
+.streak-day.is-jackpot { border-color: #ae3ec9; background: linear-gradient(180deg, #f8f0ff, #ffe8a3); }
+.streak-day.is-jackpot.is-done { background: linear-gradient(180deg, #d3f9d8, #e5dbff); border-color: #158f3e; }
+
+.save-backup-card { gap: 7px; }
+.save-backup-card code {
+  font-family: monospace;
+  font-size: 0.62rem;
+  background: #f2dfb3;
+  padding: 0 3px;
+  border-radius: 4px;
+}
+.save-code-input {
+  font-family: monospace;
+  font-size: 0.62rem;
+  resize: none;
+  word-break: break-all;
+}
+.save-backup-bottom { justify-content: space-between; }
+.save-backup-bottom .arcade-btn { margin-left: 0; }
+.mini-pill-btn--reset-armed {
+  background: linear-gradient(180deg, #ff6b6b, #c92a2a);
+  color: #fff;
+  text-shadow: 0 1px 0 var(--ink);
+}
+
+.end-card-drop--clickable { cursor: pointer; transition: transform 0.14s ease, box-shadow 0.14s ease; }
+.end-card-drop--clickable:hover,
+.end-card-drop--clickable:focus-visible {
+  transform: translateY(-1px);
+  box-shadow: 0 0 0 2px #f59f00;
+  outline: none;
+}
+.end-drop-tap {
+  font-style: normal;
+  font-size: 0.54rem;
+  font-weight: 800;
+  color: #8a4b0c;
+  margin-top: 2px;
+}

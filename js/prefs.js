@@ -78,11 +78,17 @@
     return false;
   }
 
+  function reload() {
+    prefs = load();
+    apply();
+    return get();
+  }
+
   if (global.document && global.document.readyState === 'loading') {
     global.document.addEventListener('DOMContentLoaded', apply);
   } else {
     apply();
   }
 
-  global.DDPrefs = { get, set, toggle, apply, haptic };
+  global.DDPrefs = { get, set, toggle, apply, reload, haptic };
 })(window);

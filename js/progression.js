@@ -1,11 +1,22 @@
 /* Dinosaurs & Dragons — Player Profile, Rewards, Inventory, Packs, Quests & Achievements
- * Local-first progression stored in localStorage (`dd_profile_v1`), zero DOM deps.
+ * Local-first progression stored in localStorage (`dd_profile_v1`, schema v2), zero DOM deps.
  */
 (function (global) {
   'use strict';
 
   const STORAGE_KEY = 'dd_profile_v1';
+  const SCHEMA_VERSION = 2;
+  const SAVE_PREFIX = 'DD2:';
+  const ALL_STORAGE_KEYS = [
+    'dd_profile_v1',
+    'dd_custom_decks_v1',
+    'dd_match_history_v1',
+    'dd_prefs_v1',
+    'dd_player_name_v1',
+    'dd_tips_dismissed_v1'
+  ];
   const PACK_COSTS = { dual: 90, dinos: 100, dragons: 100 };
+  const EPIC_PITY_LIMIT = 5;
 
   const RARITIES = {
     common: { key: 'common', label: 'Common', color: '#868e96', craftCost: 40, dustValue: 15, weight: 58 },
@@ -14,8 +25,19 @@
   };
   const FOIL_CRAFT_COST = 220;
   const FOIL_DUST_VALUE = 120;
-  const DAILY_GIFT_AMBER = 45;
   const FIRST_WIN_BONUS_AMBER = 35;
+
+  /* Forgiving 7-day login streak ladder (missing a day resets to Day 1; owned items are never lost). */
+  const STREAK_REWARDS = [
+    { day: 1, amber: 35, card: false, label: '+35◆' },
+    { day: 2, amber: 45, card: false, label: '+45◆' },
+    { day: 3, amber: 25, card: true, minRarity: null, forceFoil: false, label: '+25◆ + Card' },
+    { day: 4, amber: 55, card: false, label: '+55◆' },
+    { day: 5, amber: 65, card: false, label: '+65◆' },
+    { day: 6, amber: 30, card: true, minRarity: 'rare', forceFoil: false, label: '+30◆ + Rare+' },
+    { day: 7, amber: 120, card: true, minRarity: 'rare', forceFoil: true, label: '+120◆ + ✦ Foil' }
+  ];
+  const DAILY_GIFT_AMBER = STREAK_REWARDS[0].amber;
 
   /* Rarity mapping for all 12 unit lines and 20 action spells */
   const CARD_RARITY = {
@@ -66,14 +88,25 @@
   };
   const WELCOME_FOILS = ['apex_rex', 'pyrelord'];
 
+  function getRawUnlockedCount(p) {
+    const Data = getData();
+    if (!Data || !p || !p.owned) return 0;
+    const allIds = Object.keys(Data.UNIT_LINES).concat(Object.keys(Data.SPELLS));
+    return allIds.filter((id) => (Number(p.owned[id]) || 0) > 0).length;
+  }
+
   const ACHIEVEMENTS = [
     { id: 'first_win', name: 'First Blood', desc: 'Win 1 battle.', title: 'Duelist', rewardAmber: 40, check: (p) => p.stats.wins >= 1 },
+    { id: 'pack_1', name: 'Pack Ripper', desc: 'Open 1 booster pack.', title: 'Collector', rewardAmber: 25, check: (p) => (p.stats.packsOpened || 0) >= 1 },
+    { id: 'custom_1', name: 'Decksmith', desc: 'Save 1 custom deck.', title: 'Tactician', rewardAmber: 40, check: (p) => (p.stats.customDecksSaved || 0) >= 1 },
     { id: 'streak_3', name: 'Hot Streak', desc: 'Reach a 3-win streak.', title: 'Unstoppable', rewardAmber: 70, check: (p) => p.stats.bestStreak >= 3 },
     { id: 'evo_10', name: 'Master Breeder', desc: 'Trigger 10 evolutions.', title: 'Evolutionist', rewardAmber: 60, check: (p) => p.stats.evolutions >= 10 },
     { id: 'dragon_5', name: 'Flame Sovereign', desc: 'Win 5 battles as Dragons.', title: 'Dragon Tamer', rewardAmber: 80, check: (p) => p.stats.winsDragons >= 5 },
     { id: 'dino_5', name: 'Emerald Alpha', desc: 'Win 5 battles as Dinosaurs.', title: 'Dino Wrangler', rewardAmber: 80, check: (p) => p.stats.winsDinos >= 5 },
     { id: 'foil_3', name: 'Shiny Hunter', desc: 'Unlock 4 Foil variants.', title: 'Foil Collector', rewardAmber: 75, check: (p) => (p.foils || []).length >= 4 },
+    { id: 'cards_28', name: 'Binder Builder', desc: 'Unlock 28/32 unique cards.', title: 'Archivist', rewardAmber: 80, check: (p) => getRawUnlockedCount(p) >= 28 },
     { id: 'online_1', name: 'Sky Duelist', desc: 'Win 1 online duel.', title: 'Sky Duelist', rewardAmber: 100, check: (p) => p.stats.onlineWins >= 1 },
+    { id: 'hard_1', name: 'Hardcore Tamer', desc: 'Win 1 match vs Hard AI.', title: 'Apex Tamer', rewardAmber: 90, check: (p) => (p.stats.hardWins || 0) >= 1 },
     { id: 'wins_10', name: 'Apex Veteran', desc: 'Win 10 total battles.', title: 'Apex Champion', rewardAmber: 120, check: (p) => p.stats.wins >= 10 }
   ];
 
@@ -87,12 +120,30 @@
   ];
 
   function getData() { return global.DDData; }
+
+  function isStorageAvailable() {
+    try {
+      if (!global.localStorage) return false;
+      const probe = '__dd_storage_probe__';
+      global.localStorage.setItem(probe, '1');
+      global.localStorage.removeItem(probe);
+      return true;
+    } catch (_e) {
+      return false;
+    }
+  }
+
   function getTodayKey(now) {
     const d = now ? new Date(now) : new Date();
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
     return `${y}-${m}-${day}`;
+  }
+  function getYesterdayKey(now) {
+    const d = now ? new Date(now) : new Date();
+    d.setDate(d.getDate() - 1);
+    return getTodayKey(d);
   }
   function xpForNextLevel(level) {
     return 100 + Math.max(0, level - 1) * 50;
@@ -116,9 +167,42 @@
     return out;
   }
 
+  function utf8ToBase64(str) {
+    if (typeof global.btoa === 'function') {
+      if (typeof TextEncoder === 'function') {
+        const bytes = new TextEncoder().encode(str);
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return global.btoa(bin);
+      }
+      return global.btoa(unescape(encodeURIComponent(str)));
+    }
+    if (typeof Buffer === 'function') {
+      return Buffer.from(str, 'utf8').toString('base64');
+    }
+    throw new Error('Base64 encoding unavailable.');
+  }
+
+  function base64ToUtf8(b64) {
+    if (typeof global.atob === 'function') {
+      const bin = global.atob(b64);
+      if (typeof TextDecoder === 'function') {
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new TextDecoder().decode(bytes);
+      }
+      return decodeURIComponent(escape(bin));
+    }
+    if (typeof Buffer === 'function') {
+      return Buffer.from(b64, 'base64').toString('utf8');
+    }
+    throw new Error('Base64 decoding unavailable.');
+  }
+
   function createDefaultProfile(name) {
     const dateKey = getTodayKey();
     return {
+      schemaVersion: SCHEMA_VERSION,
       name: String(name || 'Duelist').trim().slice(0, 16) || 'Duelist',
       title: 'Hatchling',
       unlockedTitles: ['Hatchling'],
@@ -130,12 +214,16 @@
       owned: Object.assign({}, WELCOME_INVENTORY),
       foils: WELCOME_FOILS.slice(),
       sandboxAll: false,
+      epicPity: 0,
+      loginStreak: 0,
+      lastGiftDay: '',
       stats: {
         games: 0,
         wins: 0,
         losses: 0,
         draws: 0,
         onlineWins: 0,
+        hardWins: 0,
         winsDinos: 0,
         winsDragons: 0,
         streak: 0,
@@ -143,6 +231,7 @@
         evolutions: 0,
         dmgDealt: 0,
         packsOpened: 0,
+        customDecksSaved: 0,
         deckWins: {}
       },
       achievements: [],
@@ -196,6 +285,7 @@
     const base = createDefaultProfile();
     if (!raw || typeof raw !== 'object') return base;
     const p = Object.assign({}, base, raw);
+    p.schemaVersion = SCHEMA_VERSION;
     p.name = String(raw.name || base.name).replace(/[<>"'`]/g, '').trim().slice(0, 16) || 'Duelist';
     p.level = Math.max(1, Number(raw.level) || 1);
     p.xp = Math.max(0, Number(raw.xp) || 0);
@@ -207,10 +297,17 @@
     p.title = p.unlockedTitles.includes(raw.title) ? raw.title : p.unlockedTitles[0];
     p.owned = raw.owned && typeof raw.owned === 'object' ? Object.assign({}, raw.owned) : Object.assign({}, WELCOME_INVENTORY);
     p.foils = Array.isArray(raw.foils) ? Array.from(new Set(raw.foils)) : WELCOME_FOILS.slice();
+    p.epicPity = Math.max(0, Math.min(EPIC_PITY_LIMIT - 1, Math.floor(Number(raw.epicPity) || 0)));
     p.stats = Object.assign({}, base.stats, raw.stats || {});
+    p.stats.hardWins = Math.max(0, Number(p.stats.hardWins) || 0);
+    p.stats.customDecksSaved = Math.max(0, Number(p.stats.customDecksSaved) || 0);
     p.stats.deckWins = raw.stats && raw.stats.deckWins && typeof raw.stats.deckWins === 'object' ? Object.assign({}, raw.stats.deckWins) : {};
     p.achievements = Array.isArray(raw.achievements) ? Array.from(new Set(raw.achievements)) : [];
-    p.dailyGiftDate = typeof raw.dailyGiftDate === 'string' ? raw.dailyGiftDate : '';
+    const legacyGift = typeof raw.dailyGiftDate === 'string' ? raw.dailyGiftDate : '';
+    const lastGift = typeof raw.lastGiftDay === 'string' && raw.lastGiftDay ? raw.lastGiftDay : legacyGift;
+    p.lastGiftDay = lastGift;
+    p.dailyGiftDate = lastGift;
+    p.loginStreak = Math.max(0, Math.min(7, Math.floor(Number(raw.loginStreak) || (lastGift ? 1 : 0))));
     p.firstWinDate = typeof raw.firstWinDate === 'string' ? raw.firstWinDate : '';
     p.backfilledFromHistory = Boolean(raw.backfilledFromHistory);
     const today = getTodayKey();
@@ -235,7 +332,13 @@
     try {
       const raw = global.localStorage ? global.localStorage.getItem(STORAGE_KEY) : null;
       if (raw) {
-        cache = normalizeProfile(JSON.parse(raw));
+        const parsed = JSON.parse(raw);
+        const upgraded = !parsed || (Number(parsed.schemaVersion) || 1) < SCHEMA_VERSION;
+        cache = normalizeProfile(parsed);
+        if (upgraded) {
+          checkAchievements();
+          save();
+        }
         return cache;
       }
     } catch (_e) { /* ignore */ }
@@ -362,7 +465,9 @@
       .filter((id) => !opts.faction || Data.getCardDef(id).faction === opts.faction);
     const r = opts.rng ? opts.rng() : Math.random();
     let targetRarity = 'common';
-    if (opts.minRarity === 'rare') {
+    if (opts.forceRarity) {
+      targetRarity = opts.forceRarity;
+    } else if (opts.minRarity === 'rare') {
       targetRarity = r < 0.28 ? 'epic' : 'rare';
     } else {
       targetRarity = r < 0.12 ? 'epic' : r < 0.42 ? 'rare' : 'common';
@@ -435,6 +540,7 @@
         amberEarned += firstWinBonus;
       }
       if (mode === 'online') p.stats.onlineWins += 1;
+      if (mode === 'ai' && difficulty === 'hard') p.stats.hardWins = (p.stats.hardWins || 0) + 1;
       if (faction === 'dinos') p.stats.winsDinos += 1;
       if (faction === 'dragons') p.stats.winsDragons += 1;
       if (deckId) p.stats.deckWins[deckId] = (p.stats.deckWins[deckId] || 0) + 1;
@@ -490,22 +596,63 @@
     };
   }
 
-  function isDailyGiftReady() {
-    return getProfile().dailyGiftDate !== getTodayKey();
-  }
-
-  function claimDailyGift(rng) {
+  function recordCustomDeckSaved() {
     const p = getProfile();
-    const today = getTodayKey();
-    if (p.dailyGiftDate === today) return { ok: false, error: 'Already claimed today!' };
-    p.dailyGiftDate = today;
-    p.amber += DAILY_GIFT_AMBER;
-    const cardId = rollCardId({ rng, preferMissing: true });
-    const isFoil = (rng ? rng() : Math.random()) < 0.1;
-    const cardDrop = grantCardDrop(cardId, isFoil);
+    p.stats.customDecksSaved = Math.max(0, Number(p.stats.customDecksSaved) || 0) + 1;
     const newAchievements = checkAchievements();
     save();
-    return { ok: true, amber: DAILY_GIFT_AMBER, cardDrop, newAchievements };
+    return { newAchievements };
+  }
+
+  function getLoginStreakInfo(now) {
+    const p = getProfile();
+    const today = getTodayKey(now);
+    const yesterday = getYesterdayKey(now);
+    const lastDay = p.lastGiftDay || p.dailyGiftDate || '';
+    const claimedToday = lastDay === today;
+    if (claimedToday) {
+      const streakDay = Math.max(1, Math.min(7, p.loginStreak || 1));
+      return { streakDay, nextDay: (streakDay % 7) + 1, ready: false, claimedToday: true, missedReset: false, lastGiftDay: lastDay, rewards: STREAK_REWARDS };
+    }
+    if (lastDay === yesterday && (p.loginStreak || 0) >= 1) {
+      const streakDay = Math.max(1, Math.min(7, p.loginStreak));
+      return { streakDay, nextDay: (streakDay % 7) + 1, ready: true, claimedToday: false, missedReset: false, lastGiftDay: lastDay, rewards: STREAK_REWARDS };
+    }
+    return {
+      streakDay: 0,
+      nextDay: 1,
+      ready: true,
+      claimedToday: false,
+      missedReset: Boolean(lastDay && (p.loginStreak || 0) > 0),
+      lastGiftDay: lastDay,
+      rewards: STREAK_REWARDS
+    };
+  }
+
+  function isDailyGiftReady(now) {
+    return getLoginStreakInfo(now).ready;
+  }
+
+  function claimDailyGift(rng, now) {
+    const p = getProfile();
+    const info = getLoginStreakInfo(now);
+    if (!info.ready) return { ok: false, error: 'Already claimed today!' };
+    const today = getTodayKey(now);
+    const day = info.nextDay;
+    const reward = STREAK_REWARDS[day - 1] || STREAK_REWARDS[0];
+    p.lastGiftDay = today;
+    p.dailyGiftDate = today;
+    p.loginStreak = day;
+    p.amber += reward.amber;
+    let cardDrop = null;
+    if (reward.card) {
+      const cardId = rollCardId({ rng, minRarity: reward.minRarity || null, preferMissing: true });
+      const isFoil = reward.forceFoil ? true : (rng ? rng() : Math.random()) < 0.12;
+      cardDrop = grantCardDrop(cardId, isFoil);
+    }
+    const newAchievements = checkAchievements();
+    save();
+    return { ok: true, streakDay: day, amber: reward.amber, cardDrop, reward, newAchievements };
   }
 
   function getFavoriteFaction() {
@@ -543,17 +690,31 @@
     p.stats.packsOpened += 1;
     const faction = packType === 'dinos' || packType === 'dragons' ? packType : null;
     const foilChance = packType === 'dual' ? 0.2 : 0.16;
+    const pityArmed = (p.epicPity || 0) >= EPIC_PITY_LIMIT - 1;
 
     const drops = [];
+    let epicHit = false;
+    let epicPityHit = false;
     for (let i = 0; i < 3; i++) {
-      const minRarity = i === 2 ? 'rare' : null;
-      const cardId = rollCardId({ faction, minRarity, rng });
+      let opts = { faction, rng };
+      if (i === 2) {
+        if (pityArmed && !epicHit) {
+          opts = { faction, forceRarity: 'epic', rng };
+          epicPityHit = true;
+        } else {
+          opts = { faction, minRarity: 'rare', rng };
+        }
+      }
+      const cardId = rollCardId(opts);
       const isFoil = (rng ? rng() : Math.random()) < foilChance;
-      drops.push(grantCardDrop(cardId, isFoil));
+      const drop = grantCardDrop(cardId, isFoil);
+      if (drop && drop.rarity === 'epic') epicHit = true;
+      drops.push(drop);
     }
+    p.epicPity = epicHit ? 0 : Math.min(EPIC_PITY_LIMIT - 1, (p.epicPity || 0) + 1);
     const newAchievements = checkAchievements();
     save();
-    return { ok: true, drops, cost, remainingAmber: p.amber, newAchievements };
+    return { ok: true, drops, cost, remainingAmber: p.amber, epicHit, epicPityHit, epicPity: p.epicPity, newAchievements };
   }
 
   function craftCard(cardId, asFoil) {
@@ -585,25 +746,151 @@
     const p = getProfile();
     const Data = getData();
     const allIds = Object.keys(Data.UNIT_LINES).concat(Object.keys(Data.SPELLS));
-    const unlockedCount = allIds.filter((id) => p.sandboxAll || (p.owned[id] || 0) > 0).length;
+    const unlockedCount = allIds.filter((id) => p.sandboxAll || (Number(p.owned[id]) || 0) > 0).length;
     const foilCount = p.sandboxAll ? allIds.length : p.foils.filter((id) => allIds.includes(id)).length;
-    return { totalCards: allIds.length, unlockedCount, foilCount };
+    const maxedCount = allIds.filter((id) => p.sandboxAll || (Number(p.owned[id]) || 0) >= getMaxCopies(id)).length;
+    return { totalCards: allIds.length, unlockedCount, foilCount, maxedCount };
   }
 
-  function getUnclaimedQuestCount() {
+  function getUnclaimedQuestCount(now) {
     const p = getProfile();
     const qReady = p.quests.filter((q) => !q.claimed && q.progress >= q.target).length;
-    return qReady + (p.dailyGiftDate !== getTodayKey() ? 1 : 0);
+    return qReady + (getLoginStreakInfo(now).ready ? 1 : 0);
+  }
+
+  function getNextGoal(now) {
+    const p = getProfile();
+    const streak = getLoginStreakInfo(now);
+    if (streak.ready) {
+      const rw = STREAK_REWARDS[streak.nextDay - 1] || STREAK_REWARDS[0];
+      return { kind: 'gift', label: `Day ${streak.nextDay} Gift Ready!`, sub: rw.label, pct: 100, tab: 'quests' };
+    }
+    const readyQuest = p.quests.find((q) => !q.claimed && q.progress >= q.target);
+    if (readyQuest) {
+      return { kind: 'quest', label: `Claim: ${readyQuest.label}`, sub: `+${readyQuest.rewardAmber}◆`, pct: 100, tab: 'quests' };
+    }
+    if (p.amber >= PACK_COSTS.dual) {
+      return { kind: 'pack', label: 'Pack Ready to Open!', sub: `${p.amber}◆ available`, pct: 100, tab: 'packs' };
+    }
+    const need = Math.max(1, PACK_COSTS.dual - p.amber);
+    return {
+      kind: 'pack',
+      label: `Next Pack in ${need}◆`,
+      sub: `${p.amber}/${PACK_COSTS.dual}◆ for Dual Clash`,
+      pct: Math.min(100, Math.round((p.amber / PACK_COSTS.dual) * 100)),
+      tab: 'packs'
+    };
+  }
+
+  function exportSaveData() {
+    const p = getProfile();
+    const keys = { dd_profile_v1: p };
+    try {
+      if (global.localStorage) {
+        ALL_STORAGE_KEYS.forEach((k) => {
+          if (k === 'dd_profile_v1') return;
+          const raw = global.localStorage.getItem(k);
+          if (raw === null || raw === undefined) return;
+          if (k === 'dd_player_name_v1' || k === 'dd_tips_dismissed_v1') {
+            keys[k] = String(raw);
+          } else {
+            try { keys[k] = JSON.parse(raw); } catch (_e) { /* skip corrupt key */ }
+          }
+        });
+      }
+    } catch (_e) { /* ignore */ }
+    return {
+      app: 'Dinosaurs&Dragons',
+      schemaVersion: SCHEMA_VERSION,
+      exportedAt: new Date().toISOString(),
+      keys
+    };
+  }
+
+  function exportSaveString() {
+    return SAVE_PREFIX + utf8ToBase64(JSON.stringify(exportSaveData()));
+  }
+
+  function importSaveString(rawInput) {
+    const trimmed = String(rawInput || '').trim();
+    if (!trimmed) return { ok: false, error: 'Paste a save code or select a backup file.' };
+    let jsonText = trimmed;
+    if (trimmed.startsWith(SAVE_PREFIX)) {
+      try {
+        jsonText = base64ToUtf8(trimmed.slice(SAVE_PREFIX.length).trim());
+      } catch (_e) {
+        return { ok: false, error: 'Invalid save code (base64 decode failed).' };
+      }
+    }
+    let obj = null;
+    try {
+      obj = JSON.parse(jsonText);
+    } catch (_e) {
+      return { ok: false, error: 'Invalid save data (corrupt JSON).' };
+    }
+    if (!obj || typeof obj !== 'object' || obj.app !== 'Dinosaurs&Dragons' || !obj.keys || typeof obj.keys !== 'object' || !obj.keys.dd_profile_v1) {
+      return { ok: false, error: 'Not a valid Dinosaurs & Dragons save backup.' };
+    }
+    const normalized = normalizeProfile(obj.keys.dd_profile_v1);
+    let decksCount = 0;
+    try {
+      if (global.localStorage) {
+        global.localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+        if (Array.isArray(obj.keys.dd_custom_decks_v1)) {
+          decksCount = obj.keys.dd_custom_decks_v1.length;
+          global.localStorage.setItem('dd_custom_decks_v1', JSON.stringify(obj.keys.dd_custom_decks_v1));
+        } else {
+          global.localStorage.removeItem('dd_custom_decks_v1');
+        }
+        if (Array.isArray(obj.keys.dd_match_history_v1)) {
+          global.localStorage.setItem('dd_match_history_v1', JSON.stringify(obj.keys.dd_match_history_v1.slice(0, 100)));
+        } else {
+          global.localStorage.removeItem('dd_match_history_v1');
+        }
+        if (obj.keys.dd_prefs_v1 && typeof obj.keys.dd_prefs_v1 === 'object') {
+          global.localStorage.setItem('dd_prefs_v1', JSON.stringify(obj.keys.dd_prefs_v1));
+        }
+        const safeName = normalized.name;
+        global.localStorage.setItem('dd_player_name_v1', safeName);
+        if (obj.keys.dd_tips_dismissed_v1 === '1') {
+          global.localStorage.setItem('dd_tips_dismissed_v1', '1');
+        } else {
+          global.localStorage.removeItem('dd_tips_dismissed_v1');
+        }
+      }
+    } catch (_e) {
+      return { ok: false, error: 'Browser blocked saving imported data.' };
+    }
+    cache = normalized;
+    save();
+    if (global.DDPrefs && typeof global.DDPrefs.reload === 'function') global.DDPrefs.reload();
+    return { ok: true, name: normalized.name, level: normalized.level, amber: normalized.amber, decksCount };
+  }
+
+  function resetAllProgress() {
+    try {
+      if (global.localStorage) {
+        ALL_STORAGE_KEYS.forEach((k) => global.localStorage.removeItem(k));
+      }
+    } catch (_e) { /* ignore */ }
+    cache = null;
+    const fresh = getProfile();
+    if (global.DDPrefs && typeof global.DDPrefs.reload === 'function') global.DDPrefs.reload();
+    return fresh;
   }
 
   global.DDProgression = {
+    SCHEMA_VERSION,
     PACK_COSTS,
+    EPIC_PITY_LIMIT,
     RARITIES,
     FOIL_CRAFT_COST,
     FOIL_DUST_VALUE,
+    STREAK_REWARDS,
     DAILY_GIFT_AMBER,
     FIRST_WIN_BONUS_AMBER,
     ACHIEVEMENTS,
+    isStorageAvailable,
     getCardRarity,
     getRarityMeta,
     xpForNextLevel,
@@ -615,16 +902,23 @@
     setName,
     setAvatarFaction,
     setTitle,
+    getLoginStreakInfo,
     isDailyGiftReady,
     claimDailyGift,
     getFavoriteFaction,
     getTopDeckId,
     recordMatchResult,
+    recordCustomDeckSaved,
     claimQuest,
     openPack,
     craftCard,
     getCollectionProgress,
     getUnclaimedQuestCount,
+    getNextGoal,
+    exportSaveData,
+    exportSaveString,
+    importSaveString,
+    resetAllProgress,
     resetCache
   };
 })(window);

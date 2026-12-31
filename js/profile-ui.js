@@ -1,4 +1,4 @@
-/* Dinosaurs & Dragons — Player Profile, Booster Packs, Quests & Achievements UI */
+/* Dinosaurs & Dragons — Player Profile, Booster Packs, Quests, Badges & Backup UI */
 (function (global) {
   'use strict';
 
@@ -10,20 +10,57 @@
   let dom = {};
   let callbacks = {};
   let lastPackDrops = null;
+  let lastPackPityHit = false;
   let revealedIdx = new Set();
   let toastMsg = '';
   let toastKind = 'ok';
   let toastTimer = null;
+  let resetArmed = false;
+  let resetTimer = null;
+  let lastExportedCode = '';
 
-  function showToast(msg, kind) {
+  function escapeHtml(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function showToast(msg, kind, rerenderFn) {
     toastMsg = msg;
     toastKind = kind || 'ok';
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { toastMsg = ''; }, 4500);
+    toastTimer = setTimeout(() => { toastMsg = ''; }, 5000);
+    if (typeof rerenderFn === 'function') rerenderFn();
   }
+
   function formatBadgeNotice(newAchievements) {
     if (!newAchievements || !newAchievements.length) return '';
     return `🏆 Unlocked: ${newAchievements.map((a) => `${a.name} (+${a.rewardAmber}◆, "${a.title}")`).join(', ')}`;
+  }
+
+  function renderBinderBarsHtml(colProg) {
+    const tot = Math.max(1, colProg.totalCards);
+    const unlockedPct = Math.round((colProg.unlockedCount / tot) * 100);
+    const foilPct = Math.round((colProg.foilCount / tot) * 100);
+    const maxedPct = Math.round(((colProg.maxedCount || 0) / tot) * 100);
+    return `
+      <div class="binder-bars">
+        <div class="binder-row">
+          <div class="binder-meta"><span>Cards Found</span><strong>${colProg.unlockedCount}/${colProg.totalCards}</strong></div>
+          <div class="builder-meter-track binder-track"><div class="builder-meter-fill is-ready" style="width:${unlockedPct}%"></div></div>
+        </div>
+        <div class="binder-row">
+          <div class="binder-meta"><span>✦ Foils</span><strong>${colProg.foilCount}/${colProg.totalCards}</strong></div>
+          <div class="builder-meter-track binder-track"><div class="builder-meter-fill binder-fill--foil" style="width:${foilPct}%"></div></div>
+        </div>
+        <div class="binder-row">
+          <div class="binder-meta"><span>Maxed Copies</span><strong>${colProg.maxedCount || 0}/${colProg.totalCards}</strong></div>
+          <div class="builder-meter-track binder-track"><div class="builder-meter-fill binder-fill--gold" style="width:${maxedPct}%"></div></div>
+        </div>
+      </div>
+    `;
   }
 
   function setTab(tab) {
@@ -54,8 +91,17 @@
     const pct = Math.min(100, Math.round((p.xp / xpNeed) * 100));
     const colProg = Prog.getCollectionProgress();
     const winRate = p.stats.games > 0 ? Math.round((p.stats.wins / p.stats.games) * 100) : 0;
+    const storageOk = Prog.isStorageAvailable();
+    const goal = Prog.getNextGoal();
 
     dom.profileBody.innerHTML = '';
+
+    if (toastMsg) {
+      const t = document.createElement('div');
+      t.className = `builder-msg builder-msg--${toastKind}`;
+      t.textContent = toastMsg;
+      dom.profileBody.appendChild(t);
+    }
 
     const hero = document.createElement('div');
     hero.className = 'rules-card prof-hero-card';
@@ -63,17 +109,18 @@
       <div class="prof-hero-top">
         <div class="avatar-ring theme-${p.avatarFaction} prof-avatar">${p.avatarFaction === 'dragons' ? Art.ICONS.dragonCrest : Art.ICONS.dinoCrest}</div>
         <div class="prof-hero-meta">
-          <input class="dd-input prof-name-input" id="profNameInput" type="text" maxlength="16" value="${p.name.replace(/"/g, '&quot;')}" aria-label="Player Name" />
+          <input class="dd-input prof-name-input" id="profNameInput" type="text" maxlength="16" value="${escapeHtml(p.name)}" aria-label="Player Name" />
           <div class="prof-title-row">
-            <span class="sum-pill sum-pill--custom">${p.title}</span>
+            <span class="sum-pill sum-pill--custom">${escapeHtml(p.title)}</span>
             <span class="sum-pill">Lv.${p.level}</span>
+            <span class="save-status-pill ${storageOk ? 'is-ok' : 'is-warn'}" title="${storageOk ? 'Progress saves automatically in this browser.' : 'Storage blocked (Private/Incognito mode) — export a save code to keep progress.'}">${storageOk ? '✓ Auto-Saved' : '⚠ Storage Off'}</span>
           </div>
         </div>
       </div>
       <div class="builder-meter-wrap">
         <div class="builder-meter-meta">
           <strong>XP ${p.xp} / ${xpNeed}</strong>
-          <span>Next Level: +50 Amber</span>
+          <span>Next Level: +50 ◆</span>
         </div>
         <div class="builder-meter-track">
           <div class="builder-meter-fill is-ready" style="width:${pct}%"></div>
@@ -103,22 +150,50 @@
     });
     dom.profileBody.appendChild(hero);
 
+    // Next Goal clickable teaser
+    const goalCard = document.createElement('button');
+    goalCard.type = 'button';
+    goalCard.className = `rules-card next-goal-card ${goal.pct >= 100 ? 'is-ready' : ''}`;
+    goalCard.innerHTML = `
+      <div class="next-goal-top">
+        <strong>${goal.kind === 'gift' ? '🎁' : goal.kind === 'quest' ? '✅' : '✨'} ${escapeHtml(goal.label)}</strong>
+        <span class="sum-pill sum-pill--custom">${escapeHtml(goal.tab.toUpperCase())} ▸</span>
+      </div>
+      <div class="builder-meter-track binder-track"><div class="builder-meter-fill ${goal.pct >= 100 ? 'is-ready' : 'binder-fill--gold'}" style="width:${goal.pct}%"></div></div>
+      <span class="next-goal-sub">${escapeHtml(goal.sub)}</span>
+    `;
+    goalCard.addEventListener('click', () => {
+      Audio.unlock(); Audio.SFX.select();
+      setTab(goal.tab);
+    });
+    dom.profileBody.appendChild(goalCard);
+
+    // Career Stats + Win-Streak Milestone + Collection Binder Bars
     const favFac = Prog.getFavoriteFaction();
     const topDeckInfo = Prog.getTopDeckId();
     const topDeckObj = topDeckInfo && global.DDCollection ? global.DDCollection.getAnyDeck(topDeckInfo.id) : null;
+    const curStreak = Math.max(0, Number(p.stats.streak) || 0);
+    const nextBonus = Math.min(25, Math.max(2, curStreak + 1) * 5);
+    const streakGoal = 3;
+    const streakPillTxt = curStreak >= 3
+      ? `🔥 ${curStreak} Win Streak (+${Math.min(25, curStreak * 5)}◆/win!)`
+      : `Win Streak: ${curStreak}/${streakGoal} • Next win: +${nextBonus >= 10 ? `${nextBonus}◆ bonus` : 'starts streak'}`;
+
     const statsCard = document.createElement('div');
     statsCard.className = 'rules-card';
     statsCard.innerHTML = `
-      <h4>Career Stats</h4>
+      <h4>Career Stats &amp; Binder</h4>
       <div class="prof-stat-grid">
         <div class="stat-tile"><strong>${p.stats.wins}-${p.stats.losses}-${p.stats.draws}</strong><span>W-L-D</span></div>
         <div class="stat-tile"><strong>${winRate}%</strong><span>Win Rate</span></div>
         <div class="stat-tile"><strong>${p.stats.bestStreak}</strong><span>Best Streak</span></div>
         <div class="stat-tile"><strong>${p.stats.evolutions}</strong><span>Evolutions</span></div>
-        <div class="stat-tile"><strong>${colProg.unlockedCount}/${colProg.totalCards}</strong><span>Cards Found</span></div>
-        <div class="stat-tile"><strong>${colProg.foilCount}/${colProg.totalCards}</strong><span>✦ Foils</span></div>
+        <div class="stat-tile"><strong>${p.stats.packsOpened}</strong><span>Packs</span></div>
+        <div class="stat-tile"><strong>${p.achievements.length}/${Prog.ACHIEVEMENTS.length}</strong><span>Badges</span></div>
       </div>
-      <p class="prof-extra-meta">Favorite: <strong>${favFac}</strong>${topDeckObj ? ` • Top Deck: <strong>${topDeckObj.name}</strong> (${topDeckInfo.wins}W)` : ''} • Packs: <strong>${p.stats.packsOpened}</strong></p>
+      <div class="streak-milestone-pill ${curStreak >= 2 ? 'is-hot' : ''}">${streakPillTxt}</div>
+      ${renderBinderBarsHtml(colProg)}
+      <p class="prof-extra-meta">Favorite: <strong>${escapeHtml(favFac)}</strong>${topDeckObj ? ` • Top Deck: <strong>${escapeHtml(topDeckObj.name)}</strong> (${topDeckInfo.wins}W)` : ''}</p>
     `;
     dom.profileBody.appendChild(statsCard);
 
@@ -133,7 +208,7 @@
       hist.forEach((m) => {
         const row = document.createElement('div');
         row.className = `prof-hist-row prof-hist--${m.outcome || 'draw'}`;
-        row.innerHTML = `<strong>${m.outcome === 'win' ? 'WIN' : m.outcome === 'lose' ? 'LOSS' : 'DRAW'}</strong><span>${m.deckName || 'Deck'} vs ${m.opponentDeckName || 'Rival'}</span><small>${m.finalHp}-${m.opponentFinalHp} HP • R${m.round || '?'}</small>`;
+        row.innerHTML = `<strong>${m.outcome === 'win' ? 'WIN' : m.outcome === 'lose' ? 'LOSS' : 'DRAW'}</strong><span>${escapeHtml(m.deckName || 'Deck')} vs ${escapeHtml(m.opponentDeckName || 'Rival')}</span><small>${m.finalHp}-${m.opponentFinalHp} HP • R${m.round || '?'}</small>`;
         list.appendChild(row);
       });
       hCard.appendChild(list);
@@ -177,6 +252,128 @@
       if (callbacks.onProfileChanged) callbacks.onProfileChanged();
     });
     dom.profileBody.appendChild(modeCard);
+
+    // Save Backup & Restore (localStorage portability across browsers/devices)
+    const backupCard = document.createElement('div');
+    backupCard.className = 'rules-card save-backup-card';
+    backupCard.innerHTML = `
+      <h4>Save Backup &amp; Transfer</h4>
+      <p>Your progress is stored <strong>in this browser</strong> (local storage). Copy a Save Code or download a <code>.json</code> file to back up or move to another device.</p>
+      <div class="builder-action-row">
+        <button type="button" class="mini-pill-btn mini-pill-btn--gold" id="btnCopySave">Copy Save Code</button>
+        <button type="button" class="mini-pill-btn" id="btnDownloadSave">Download .json</button>
+        <button type="button" class="mini-pill-btn" id="btnImportFile">Import .json</button>
+        <input type="file" id="saveFileInput" accept=".json,application/json,text/plain" class="hidden" />
+      </div>
+      <textarea class="dd-input save-code-input" id="saveCodeBox" rows="2" placeholder="Paste DD2:... save code here to restore..." aria-label="Save Code">${escapeHtml(lastExportedCode)}</textarea>
+      <div class="builder-action-row save-backup-bottom">
+        <button type="button" class="mini-pill-btn" id="btnRestoreCode">Restore Code</button>
+        <button type="button" class="mini-pill-btn ${resetArmed ? 'mini-pill-btn--reset-armed' : 'mini-pill-btn--danger'}" id="btnResetProgress">${resetArmed ? 'Confirm Reset?' : 'Reset Progress'}</button>
+      </div>
+    `;
+    const codeBox = backupCard.querySelector('#saveCodeBox');
+    const fileInput = backupCard.querySelector('#saveFileInput');
+
+    backupCard.querySelector('#btnCopySave').addEventListener('click', () => {
+      Audio.unlock(); Audio.SFX.select();
+      try {
+        const code = Prog.exportSaveString();
+        lastExportedCode = code;
+        if (global.navigator && global.navigator.clipboard && typeof global.navigator.clipboard.writeText === 'function') {
+          global.navigator.clipboard.writeText(code).catch(() => {});
+        }
+        showToast('Save Code copied (and shown in box below)!', 'ok', renderProfileTab);
+      } catch (_e) {
+        showToast('Could not export save code.', 'error', renderProfileTab);
+      }
+    });
+
+    backupCard.querySelector('#btnDownloadSave').addEventListener('click', () => {
+      Audio.unlock(); Audio.SFX.select();
+      try {
+        const json = JSON.stringify(Prog.exportSaveData(), null, 2);
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const safeDay = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `dinosaurs-dragons-save-${safeDay}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Backup .json downloaded!', 'ok', renderProfileTab);
+      } catch (_e) {
+        showToast('Download failed — use Copy Save Code instead.', 'error', renderProfileTab);
+      }
+    });
+
+    backupCard.querySelector('#btnImportFile').addEventListener('click', () => {
+      Audio.unlock(); Audio.SFX.select();
+      fileInput.click();
+    });
+    fileInput.addEventListener('change', () => {
+      const f = fileInput.files && fileInput.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const res = Prog.importSaveString(String(reader.result || ''));
+        if (!res.ok) {
+          Audio.SFX.error();
+          showToast(res.error, 'error', renderProfileTab);
+          return;
+        }
+        Audio.SFX.evolve(2);
+        lastPackDrops = null;
+        lastExportedCode = '';
+        if (callbacks.onProgressRestored) callbacks.onProgressRestored();
+        else if (callbacks.onProfileChanged) callbacks.onProfileChanged();
+        showToast(`Restored ${res.name} (Lv.${res.level}, ${res.amber}◆${res.decksCount ? `, ${res.decksCount} decks` : ''})!`, 'ok', renderProfileTab);
+      };
+      reader.readAsText(f);
+      fileInput.value = '';
+    });
+
+    backupCard.querySelector('#btnRestoreCode').addEventListener('click', () => {
+      Audio.unlock();
+      const rawCode = codeBox.value;
+      const res = Prog.importSaveString(rawCode);
+      if (!res.ok) {
+        Audio.SFX.error();
+        lastExportedCode = rawCode;
+        showToast(res.error, 'error', renderProfileTab);
+        return;
+      }
+      Audio.SFX.evolve(2);
+      lastPackDrops = null;
+      lastExportedCode = '';
+      if (callbacks.onProgressRestored) callbacks.onProgressRestored();
+      else if (callbacks.onProfileChanged) callbacks.onProfileChanged();
+      showToast(`Restored ${res.name} (Lv.${res.level}, ${res.amber}◆${res.decksCount ? `, ${res.decksCount} decks` : ''})!`, 'ok', renderProfileTab);
+    });
+
+    backupCard.querySelector('#btnResetProgress').addEventListener('click', () => {
+      Audio.unlock();
+      if (!resetArmed) {
+        resetArmed = true;
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => { resetArmed = false; }, 5000);
+        Audio.SFX.select();
+        renderProfileTab();
+        return;
+      }
+      clearTimeout(resetTimer);
+      resetArmed = false;
+      Prog.resetAllProgress();
+      lastPackDrops = null;
+      lastExportedCode = '';
+      Audio.SFX.draw();
+      if (callbacks.onProgressRestored) callbacks.onProgressRestored();
+      else if (callbacks.onProfileChanged) callbacks.onProfileChanged();
+      showToast('Progress reset to a fresh starter kit.', 'info', renderProfileTab);
+    });
+
+    dom.profileBody.appendChild(backupCard);
   }
 
   function renderPacksTab() {
@@ -191,10 +388,28 @@
       dom.packsBody.appendChild(t);
     }
 
+    // Transparent Epic Pity Counter
+    const pity = Math.max(0, Number(p.epicPity) || 0);
+    const limit = Prog.EPIC_PITY_LIMIT || 5;
+    const pityArmed = pity >= limit - 1;
+    const pityPct = Math.min(100, Math.round((pity / limit) * 100));
+    const pityCard = document.createElement('div');
+    pityCard.className = `rules-card pity-bar-card ${pityArmed ? 'is-armed' : ''}`;
+    pityCard.innerHTML = `
+      <div class="builder-meter-meta">
+        <strong>${pityArmed ? '★ NEXT PACK GUARANTEES AN EPIC!' : `Epic Pity: ${pity} / ${limit}`}</strong>
+        <span>${pityArmed ? 'Ready!' : `${limit - pity} packs max`}</span>
+      </div>
+      <div class="builder-meter-track binder-track">
+        <div class="builder-meter-fill binder-fill--epic" style="width:${pityArmed ? 100 : pityPct}%"></div>
+      </div>
+    `;
+    dom.packsBody.appendChild(pityCard);
+
     if (lastPackDrops) {
       const stage = document.createElement('div');
       stage.className = 'rules-card pack-reveal-box';
-      stage.innerHTML = '<h4>Booster Opened! Tap cards to flip</h4>';
+      stage.innerHTML = `<h4>Booster Opened! Tap cards to flip${lastPackPityHit ? ' <span class="sum-pill pity-hit-pill">★ PITY EPIC!</span>' : ''}</h4>`;
       const row = document.createElement('div');
       row.className = 'pack-reveal-row';
       lastPackDrops.forEach((drop, idx) => {
@@ -244,7 +459,7 @@
       });
       const done = document.createElement('button');
       done.type = 'button'; done.className = 'mini-pill-btn'; done.textContent = 'Done';
-      done.addEventListener('click', () => { lastPackDrops = null; revealedIdx.clear(); renderPacksTab(); });
+      done.addEventListener('click', () => { lastPackDrops = null; lastPackPityHit = false; revealedIdx.clear(); renderPacksTab(); });
       if (revealedIdx.size < lastPackDrops.length) btns.appendChild(revAll);
       btns.appendChild(done);
       stage.appendChild(btns);
@@ -271,11 +486,15 @@
         Audio.unlock();
         const res = Prog.openPack(pk.id);
         if (!res.ok) { Audio.SFX.error(); return; }
-        Audio.SFX.evolve(2);
+        Audio.SFX.evolve(res.epicHit ? 3 : 2);
         lastPackDrops = res.drops;
+        lastPackPityHit = Boolean(res.epicPityHit);
         revealedIdx = new Set();
+        const notes = [];
+        if (res.epicPityHit) notes.push('★ Epic Pity triggered!');
         const badgeTxt = formatBadgeNotice(res.newAchievements);
-        if (badgeTxt) showToast(badgeTxt, 'ok');
+        if (badgeTxt) notes.push(badgeTxt);
+        if (notes.length) showToast(notes.join(' • '), 'ok');
         if (callbacks.onProfileChanged) callbacks.onProfileChanged();
         renderPacksTab();
       });
@@ -285,6 +504,7 @@
 
   function renderQuestsTab() {
     const p = Prog.getProfile();
+    const streak = Prog.getLoginStreakInfo();
     updateWalletHeader();
     dom.questsBody.innerHTML = '';
 
@@ -295,40 +515,51 @@
       dom.questsBody.appendChild(t);
     }
 
-    // Free Casual Daily Gift (+Amber & 1 random card)
-    const giftReady = Prog.isDailyGiftReady();
-    const giftCard = document.createElement('div');
-    giftCard.className = `rules-card quest-card ${giftReady ? 'is-ready' : 'is-claimed'}`;
-    giftCard.innerHTML = `
+    // Visual 7-Day Login Streak Ladder
+    const ladderCard = document.createElement('div');
+    ladderCard.className = `rules-card quest-card streak-card ${streak.ready ? 'is-ready' : 'is-claimed'}`;
+    const chipsHtml = streak.rewards.map((rw) => {
+      const done = rw.day <= streak.streakDay;
+      const isNext = streak.ready && rw.day === streak.nextDay;
+      const cls = `streak-day ${done ? 'is-done' : ''} ${isNext ? 'is-today' : ''} ${rw.day === 7 ? 'is-jackpot' : ''}`;
+      return `<div class="${cls}"><strong>D${rw.day}</strong><span>${rw.label}</span></div>`;
+    }).join('');
+    ladderCard.innerHTML = `
       <div class="quest-top">
-        <strong>🎁 Daily Free Gift</strong>
-        <span class="sum-pill">+${Prog.DAILY_GIFT_AMBER} ◆ + 1 Card</span>
+        <strong>🎁 7-Day Login Streak</strong>
+        <span class="sum-pill sum-pill--custom">${streak.claimedToday ? `Day ${streak.streakDay}/7 Claimed` : `Day ${streak.nextDay}/7 Ready`}</span>
       </div>
+      <div class="streak-ladder">${chipsHtml}</div>
       <div class="quest-bottom">
-        <span>${giftReady ? 'Ready to claim! (10% ✦ Foil)' : 'Come back tomorrow for another gift'}</span>
-        ${giftReady ? '<button type="button" class="mini-pill-btn mini-pill-btn--gold" id="btnClaimDaily">Claim Gift</button>' : '<span class="quest-done-lbl">✓ Claimed</span>'}
+        <span>${streak.ready
+          ? (streak.missedReset ? 'Welcome back! Restarted at Day 1 (nothing lost).' : `Claim Day ${streak.nextDay} reward now!`)
+          : 'Come back tomorrow to advance your streak!'}</span>
+        ${streak.ready ? `<button type="button" class="mini-pill-btn mini-pill-btn--gold" id="btnClaimDaily">Claim Day ${streak.nextDay}</button>` : '<span class="quest-done-lbl">✓ Claimed</span>'}
       </div>
     `;
-    const giftBtn = giftCard.querySelector('#btnClaimDaily');
+    const giftBtn = ladderCard.querySelector('#btnClaimDaily');
     if (giftBtn) {
       giftBtn.addEventListener('click', () => {
         Audio.unlock();
         const res = Prog.claimDailyGift();
         if (res.ok) {
           Audio.SFX.victory();
-          const def = Data.getCardDef(res.cardDrop.cardId);
-          const nm = def ? (def.type === 'unit' ? def.origin : def.name) : res.cardDrop.cardId;
-          const cardNote = res.cardDrop.convertedShards > 0
-            ? `${nm} (max dupe → +${res.cardDrop.convertedShards}✧)`
-            : `${nm}${res.cardDrop.isFoil ? ' ✦ FOIL!' : ''}`;
+          let cardNote = '';
+          if (res.cardDrop) {
+            const def = Data.getCardDef(res.cardDrop.cardId);
+            const nm = def ? (def.type === 'unit' ? def.origin : def.name) : res.cardDrop.cardId;
+            cardNote = res.cardDrop.convertedShards > 0
+              ? ` & ${nm} (dupe → +${res.cardDrop.convertedShards}✧)`
+              : ` & ${nm}${res.cardDrop.isFoil ? ' ✦ FOIL!' : ''}`;
+          }
           const bTxt = formatBadgeNotice(res.newAchievements);
-          showToast(`+${res.amber}◆ & ${cardNote}${bTxt ? ` • ${bTxt}` : ''}`, 'ok');
+          showToast(`Day ${res.streakDay}: +${res.amber}◆${cardNote}${bTxt ? ` • ${bTxt}` : ''}`, 'ok');
           if (callbacks.onProfileChanged) callbacks.onProfileChanged();
           renderQuestsTab();
         }
       });
     }
-    dom.questsBody.appendChild(giftCard);
+    dom.questsBody.appendChild(ladderCard);
 
     const note = document.createElement('div');
     note.className = 'col-unlimited-banner';
@@ -342,7 +573,7 @@
       card.className = `rules-card quest-card ${q.claimed ? 'is-claimed' : ready ? 'is-ready' : ''}`;
       card.innerHTML = `
         <div class="quest-top">
-          <strong>${q.label}</strong>
+          <strong>${escapeHtml(q.label)}</strong>
           <span class="sum-pill">+${q.rewardAmber} ◆ • +${q.rewardXp} XP</span>
         </div>
         <div class="builder-meter-track">
@@ -373,7 +604,24 @@
 
   function renderBadgesTab() {
     const p = Prog.getProfile();
+    const total = Prog.ACHIEVEMENTS.length;
+    const doneCount = p.achievements.filter((id) => Prog.ACHIEVEMENTS.some((a) => a.id === id)).length;
+    const pct = Math.round((doneCount / Math.max(1, total)) * 100);
     dom.badgesBody.innerHTML = '';
+
+    const head = document.createElement('div');
+    head.className = 'rules-card';
+    head.innerHTML = `
+      <div class="builder-meter-meta">
+        <strong>Unlocked ${doneCount} / ${total} Badges</strong>
+        <span>${pct}% complete</span>
+      </div>
+      <div class="builder-meter-track binder-track">
+        <div class="builder-meter-fill binder-fill--gold" style="width:${pct}%"></div>
+      </div>
+    `;
+    dom.badgesBody.appendChild(head);
+
     Prog.ACHIEVEMENTS.forEach((a) => {
       const done = p.achievements.includes(a.id);
       const card = document.createElement('div');
@@ -382,8 +630,8 @@
         <div class="badge-row">
           <span class="badge-icon">${done ? '🏆' : '🔒'}</span>
           <div class="badge-meta">
-            <strong>${a.name}</strong>
-            <span>${a.desc} • Title: <em>${a.title}</em></span>
+            <strong>${escapeHtml(a.name)}</strong>
+            <span>${escapeHtml(a.desc)} • Title: <em>${escapeHtml(a.title)}</em></span>
           </div>
           <span class="sum-pill">+${a.rewardAmber} ◆</span>
         </div>
@@ -395,15 +643,16 @@
   function init(elements, cbs) {
     dom = elements;
     callbacks = cbs || {};
-    dom.tabProfile.addEventListener('click', () => { Audio.unlock(); Audio.SFX.select(); setTab('profile'); });
-    dom.tabPacks.addEventListener('click', () => { Audio.unlock(); Audio.SFX.select(); setTab('packs'); });
-    dom.tabQuests.addEventListener('click', () => { Audio.unlock(); Audio.SFX.select(); setTab('quests'); });
-    dom.tabBadges.addEventListener('click', () => { Audio.unlock(); Audio.SFX.select(); setTab('badges'); });
-    dom.btnClose.addEventListener('click', () => dom.overlay.classList.add('hidden'));
-    dom.overlay.addEventListener('click', (e) => { if (e.target === dom.overlay) dom.overlay.classList.add('hidden'); });
+    dom.tabProfile.addEventListener('click', () => { Audio.unlock(); Audio.SFX.select(); resetArmed = false; setTab('profile'); });
+    dom.tabPacks.addEventListener('click', () => { Audio.unlock(); Audio.SFX.select(); resetArmed = false; setTab('packs'); });
+    dom.tabQuests.addEventListener('click', () => { Audio.unlock(); Audio.SFX.select(); resetArmed = false; setTab('quests'); });
+    dom.tabBadges.addEventListener('click', () => { Audio.unlock(); Audio.SFX.select(); resetArmed = false; setTab('badges'); });
+    dom.btnClose.addEventListener('click', () => { resetArmed = false; dom.overlay.classList.add('hidden'); });
+    dom.overlay.addEventListener('click', (e) => { if (e.target === dom.overlay) { resetArmed = false; dom.overlay.classList.add('hidden'); } });
   }
 
   function open(initialTab) {
+    resetArmed = false;
     updateWalletHeader();
     dom.overlay.classList.remove('hidden');
     setTab(initialTab || 'profile');

@@ -141,6 +141,33 @@
     }
     dom.cardsBody.appendChild(banner);
 
+    if (Prog && typeof Prog.getCollectionProgress === 'function') {
+      const cp = Prog.getCollectionProgress();
+      const tot = Math.max(1, cp.totalCards);
+      const uPct = Math.round((cp.unlockedCount / tot) * 100);
+      const fPct = Math.round((cp.foilCount / tot) * 100);
+      const mPct = Math.round(((cp.maxedCount || 0) / tot) * 100);
+      const binder = document.createElement('div');
+      binder.className = 'rules-card col-binder-card';
+      binder.innerHTML = `
+        <div class="binder-bars binder-bars--compact">
+          <div class="binder-row">
+            <div class="binder-meta"><span>Cards</span><strong>${cp.unlockedCount}/${cp.totalCards}</strong></div>
+            <div class="builder-meter-track binder-track"><div class="builder-meter-fill is-ready" style="width:${uPct}%"></div></div>
+          </div>
+          <div class="binder-row">
+            <div class="binder-meta"><span>✦ Foils</span><strong>${cp.foilCount}/${cp.totalCards}</strong></div>
+            <div class="builder-meter-track binder-track"><div class="builder-meter-fill binder-fill--foil" style="width:${fPct}%"></div></div>
+          </div>
+          <div class="binder-row">
+            <div class="binder-meta"><span>Maxed</span><strong>${cp.maxedCount || 0}/${cp.totalCards}</strong></div>
+            <div class="builder-meter-track binder-track"><div class="builder-meter-fill binder-fill--gold" style="width:${mPct}%"></div></div>
+          </div>
+        </div>
+      `;
+      dom.cardsBody.appendChild(binder);
+    }
+
     if (cardsToast) {
       const t = document.createElement('div');
       t.className = 'builder-msg builder-msg--ok';
@@ -675,7 +702,15 @@
       }
       Audio.SFX.evolve(2);
       draft.id = res.deck.id;
-      builderMsg = `✓ Saved "${res.deck.name}"! Selected for battle.`;
+      let badgeNote = '';
+      if (global.DDProgression && typeof global.DDProgression.recordCustomDeckSaved === 'function') {
+        const achRes = global.DDProgression.recordCustomDeckSaved();
+        if (achRes && achRes.newAchievements && achRes.newAchievements.length) {
+          badgeNote = ` • 🏆 ${achRes.newAchievements.map((a) => `${a.name} (+${a.rewardAmber}◆)`).join(', ')}`;
+        }
+        notifyWalletChanged();
+      }
+      builderMsg = `✓ Saved "${res.deck.name}"! Selected for battle.${badgeNote}`;
       builderMsgKind = 'ok';
       if (typeof callbacks.onUseDeck === 'function') callbacks.onUseDeck(res.deck);
       if (typeof callbacks.onDecksChanged === 'function') callbacks.onDecksChanged();

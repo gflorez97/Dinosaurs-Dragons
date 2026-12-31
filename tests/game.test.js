@@ -379,13 +379,14 @@ test('progression awards Amber/XP/card on win, converts max dupes to Shards, and
   assert.ok(winRes.newAchievements.some((a) => a.id === 'first_win'));
   assert.ok(Prog.getProfile().unlockedTitles.includes('Duelist'));
 
-  // Booster pack deducts Amber & returns 3 cards with last card guaranteed Rare+
+  // Booster pack deducts Amber, returns 3 cards with last card guaranteed Rare+, and unlocks Pack Ripper (+25 Amber)
   const beforeAmber = Prog.getProfile().amber;
   const packRes = Prog.openPack('dinos', () => 0.95);
   assert.equal(packRes.ok, true);
   assert.equal(packRes.drops.length, 3);
   assert.ok(['rare', 'epic'].includes(packRes.drops[2].rarity));
-  assert.equal(Prog.getProfile().amber, beforeAmber - Prog.PACK_COSTS.dinos);
+  assert.ok(packRes.newAchievements.some((a) => a.id === 'pack_1'));
+  assert.equal(Prog.getProfile().amber, beforeAmber - Prog.PACK_COSTS.dinos + 25);
 
   // Crafting consumes Shards & unlocks copy / Foil
   Prog.getProfile().shards = 400;
@@ -470,4 +471,195 @@ test('progression backfills history once, supports daily gift, first-win bonus, 
   const reloaded = Prog.getProfile();
   assert.equal(reloaded.quests[0].progress, reloaded.quests[0].target);
   assert.equal(reloaded.quests[1].progress, 0);
+});
+
+test('save export/import round-trips all progress keys, rejects bad codes, and supports reset', () => {
+  const store = {};
+  const mockLS = {
+    getItem: (k) => (k in store ? store[k] : null),
+    setItem: (k, v) => { store[k] = String(v); },
+    removeItem: (k) => { delete store[k]; }
+  };
+  const context = loadBrowserScript('js/data.js', { localStorage: mockLS, btoa, atob, TextEncoder, TextDecoder });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js/prefs.js'), 'utf8'), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js/progression.js'), 'utf8'), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js/collection.js'), 'utf8'), context);
+  const Data = context.DDData;
+  const Prog = context.DDProgression;
+  const Col = context.DDCollection;
+  const Prefs = context.DDPrefs;
+
+  assert.equal(Prog.isStorageAvailable(), true);
+  Prog.setName('RexMaster');
+  Prog.getProfile().amber = 555;
+  Prog.getProfile().foils.push('sky_ptero');
+  Prefs.set({ aiDifficulty: 'hard', reducedMotion: true });
+  const savedDeck = Col.saveCustomDeck({
+    name: 'Backup Dinos',
+    faction: 'dinos',
+    style: 'Aggro',
+    cards: Data.DECKS.dinos_aggro.cards.slice(),
+    foils: ['apex_rex']
+  });
+  assert.equal(savedDeck.ok, true);
+  mockLS.setItem('dd_match_history_v1', JSON.stringify([{ id: 'm1', outcome: 'win' }]));
+  mockLS.setItem('dd_tips_dismissed_v1', '1');
+
+  const code = Prog.exportSaveString();
+  assert.ok(code.startsWith('DD2:'));
+
+  // Reject garbage payloads
+  assert.equal(Prog.importSaveString('').ok, false);
+  assert.equal(Prog.importSaveString('DD2:not-base64!!!').ok, false);
+  assert.equal(Prog.importSaveString('{"app":"OtherGame"}').ok, false);
+
+  // Reset clears everything back to default fresh profile
+  const fresh = Prog.resetAllProgress();
+  assert.equal(fresh.name, 'Duelist');
+  assert.equal(fresh.amber, 120);
+  assert.equal(Col.getCustomDecks().length, 0);
+  assert.equal(Prefs.get().aiDifficulty, 'normal');
+
+  // Importing DD2 save code restores profile, foils, prefs, history & custom deck
+  const imp = Prog.importSaveString(code);
+  assert.equal(imp.ok, true);
+  assert.equal(imp.name, 'RexMaster');
+  assert.equal(imp.decksCount, 1);
+  assert.equal(Prog.getProfile().amber, 555);
+  assert.equal(Prog.isFoilUnlocked('sky_ptero'), true);
+  assert.equal(Col.getCustomDecks().length, 1);
+  assert.equal(Prefs.get().aiDifficulty, 'hard');
+  assert.equal(Prefs.get().reducedMotion, true);
+  assert.equal(mockLS.getItem('dd_tips_dismissed_v1'), '1');
+
+  // Also accepts raw JSON backup text
+  const jsonBackup = JSON.stringify(Prog.exportSaveData());
+  Prog.resetAllProgress();
+  const impJson = Prog.importSaveString(jsonBackup);
+  assert.equal(impJson.ok, true);
+  assert.equal(Prog.getProfile().name, 'RexMaster');
+});
+
+test('7-day login streak advances consecutively, grants Day 7 foil, and resets forgivingly on missed day', () => {
+  const store = {};
+  const mockLS = {
+    getItem: (k) => (k in store ? store[k] : null),
+    setItem: (k, v) => { store[k] = String(v); },
+    removeItem: (k) => { delete store[k]; }
+  };
+  const context = loadBrowserScript('js/data.js', { localStorage: mockLS });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js/progression.js'), 'utf8'), context);
+  const Prog = context.DDProgression;
+
+  const day = (n) => new Date(2026, 11, n, 12, 0, 0);
+  let lastRes = null;
+  for (let d = 1; d <= 7; d++) {
+    const info = Prog.getLoginStreakInfo(day(d));
+    assert.equal(info.ready, true);
+    assert.equal(info.nextDay, d);
+    lastRes = Prog.claimDailyGift(() => 0.99, day(d));
+    assert.equal(lastRes.ok, true);
+    assert.equal(lastRes.streakDay, d);
+    assert.equal(Prog.claimDailyGift(() => 0.99, day(d)).ok, false);
+  }
+  // Day 7 guarantees +120 Amber and a Foil card drop
+  assert.equal(lastRes.amber, 120);
+  assert.ok(lastRes.cardDrop && lastRes.cardDrop.isFoil === true);
+
+  // Skip a day (jump from Dec 7 -> Dec 9): forgiving reset to Day 1 without losing owned items
+  const ownedBefore = JSON.stringify(Prog.getProfile().owned);
+  const missed = Prog.getLoginStreakInfo(day(9));
+  assert.equal(missed.ready, true);
+  assert.equal(missed.nextDay, 1);
+  assert.equal(missed.missedReset, true);
+  assert.equal(JSON.stringify(Prog.getProfile().owned), ownedBefore);
+});
+
+test('Epic pity guarantees an Epic on the 5th pack and resets on Epic hit', () => {
+  const store = {};
+  const mockLS = {
+    getItem: (k) => (k in store ? store[k] : null),
+    setItem: (k, v) => { store[k] = String(v); },
+    removeItem: (k) => { delete store[k]; }
+  };
+  const context = loadBrowserScript('js/data.js', { localStorage: mockLS });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js/progression.js'), 'utf8'), context);
+  const Prog = context.DDProgression;
+  Prog.getProfile().amber = 2000;
+
+  // rng 0.99 always rolls Common/Rare (never natural Epic)
+  for (let i = 1; i <= 4; i++) {
+    const r = Prog.openPack('dual', () => 0.99);
+    assert.equal(r.ok, true);
+    assert.equal(r.epicHit, false);
+    assert.equal(r.epicPityHit, false);
+    assert.equal(r.epicPity, i);
+  }
+  // 5th pack MUST trigger Epic pity and reset counter to 0
+  const fifth = Prog.openPack('dual', () => 0.99);
+  assert.equal(fifth.ok, true);
+  assert.equal(fifth.epicPityHit, true);
+  assert.equal(fifth.epicHit, true);
+  assert.equal(fifth.drops[2].rarity, 'epic');
+  assert.equal(fifth.epicPity, 0);
+
+  // Natural Epic pull also resets counter immediately
+  Prog.getProfile().epicPity = 3;
+  const naturalEpic = Prog.openPack('dual', () => 0.01);
+  assert.equal(naturalEpic.epicHit, true);
+  assert.equal(naturalEpic.epicPityHit, false);
+  assert.equal(naturalEpic.epicPity, 0);
+});
+
+test('new achievements, next goal helper, maxedCount, and game.js history cap work properly', () => {
+  const store = {};
+  const mockLS = {
+    getItem: (k) => (k in store ? store[k] : null),
+    setItem: (k, v) => { store[k] = String(v); },
+    removeItem: (k) => { delete store[k]; }
+  };
+  const context = loadBrowserScript('js/data.js', { localStorage: mockLS });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js/progression.js'), 'utf8'), context);
+  const Prog = context.DDProgression;
+
+  assert.equal(Prog.ACHIEVEMENTS.length, 12);
+  assert.equal(Prog.getNextGoal().kind, 'gift');
+
+  // Sandbox ON must NOT falsely unlock cards_28
+  Prog.setSandboxMode(true);
+  const sbRes = Prog.recordMatchResult({ outcome: 'lose', mode: 'ai', difficulty: 'easy', round: 3, faction: 'dinos', deckId: 'dinos_aggro', evolutions: 0, dmgDealt: 5, rng: () => 0.99 });
+  assert.ok(!sbRes.newAchievements.some((a) => a.id === 'cards_28'));
+  Prog.setSandboxMode(false);
+
+  // Pack Ripper (pack_1)
+  const pk = Prog.openPack('dual', () => 0.99);
+  assert.ok(pk.newAchievements.some((a) => a.id === 'pack_1'));
+
+  // Decksmith (custom_1)
+  const ds = Prog.recordCustomDeckSaved();
+  assert.ok(ds.newAchievements.some((a) => a.id === 'custom_1'));
+
+  // Hardcore Tamer (hard_1)
+  const hw = Prog.recordMatchResult({ outcome: 'win', mode: 'ai', difficulty: 'hard', round: 6, faction: 'dinos', deckId: 'dinos_aggro', evolutions: 1, dmgDealt: 18, rng: () => 0.99 });
+  assert.ok(hw.newAchievements.some((a) => a.id === 'hard_1'));
+
+  // Binder Builder (cards_28) once 28 real cards owned
+  const p = Prog.getProfile();
+  const Data = context.DDData;
+  const allIds = Object.keys(Data.UNIT_LINES).concat(Object.keys(Data.SPELLS));
+  for (const id of allIds) {
+    if (Prog.getCollectionProgress().unlockedCount >= 28) break;
+    if (!p.owned[id]) p.owned[id] = 1;
+  }
+  p.owned.apex_rex = 6;
+  const cp = Prog.getCollectionProgress();
+  assert.equal(cp.unlockedCount, 28);
+  assert.ok(cp.maxedCount >= 1);
+  const bRes = Prog.recordMatchResult({ outcome: 'lose', mode: 'ai', difficulty: 'normal', round: 4, faction: 'dinos', deckId: 'dinos_aggro', evolutions: 0, dmgDealt: 6, rng: () => 0.99 });
+  assert.ok(bRes.newAchievements.some((a) => a.id === 'cards_28'));
+
+  // Verify game.js caps match history at 100 & supports clickable reward card drop
+  const gameSrc = fs.readFileSync(path.join(__dirname, '..', 'js/game.js'), 'utf8');
+  assert.match(gameSrc, /history\.slice\(0,\s*100\)/);
+  assert.match(gameSrc, /end-card-drop--clickable/);
 });
