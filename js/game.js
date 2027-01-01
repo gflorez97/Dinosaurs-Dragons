@@ -18,6 +18,12 @@
     shell: document.getElementById('gameShell'),
     arenaTopBg: document.getElementById('arenaTopBg'),
     arenaBottomBg: document.getElementById('arenaBottomBg'),
+    arenaParticlesTop: document.getElementById('arenaParticlesTop'),
+    arenaParticlesBottom: document.getElementById('arenaParticlesBottom'),
+    clashDivider: document.getElementById('clashDivider'),
+    settingsMatchCard: document.getElementById('settingsMatchCard'),
+    btnSettingsRestart: document.getElementById('btnSettingsRestart'),
+    btnSettingsLeave: document.getElementById('btnSettingsLeave'),
     fxLayer: document.getElementById('fxLayer'),
     rivalAvatar: document.getElementById('rivalAvatar'),
     rivalName: document.getElementById('rivalName'),
@@ -173,6 +179,17 @@
   let battleLog = [];
   const MATCH_HISTORY_KEY = 'dd_match_history_v1';
   const COACH_KEY = 'dd_tips_dismissed_v1';
+  const LAST_DECK_KEY = 'dd_last_deck_v1';
+  function saveLastDeck(deckId) {
+    try { if (global.localStorage && deckId) global.localStorage.setItem(LAST_DECK_KEY, String(deckId)); } catch (_e) { /* ignore */ }
+  }
+  function loadLastDeck() {
+    try {
+      const id = global.localStorage ? global.localStorage.getItem(LAST_DECK_KEY) : '';
+      const d = id ? getDeckObj(id) : null;
+      if (d) { chosenFaction = d.faction; chosenDeckId = d.id; }
+    } catch (_e) { /* ignore */ }
+  }
   let coachDismissed = false;
   try { coachDismissed = Boolean(global.localStorage && global.localStorage.getItem(COACH_KEY) === '1'); } catch (_e) { /* ignore */ }
   function updateCoachTip() {
@@ -320,6 +337,11 @@
   function openSettingsModal() {
     Audio.unlock(); Audio.SFX.select();
     syncSettingsUI();
+    if (dom.settingsMatchCard) {
+      const inActive = Boolean(state && state.phase !== 'game_over');
+      dom.settingsMatchCard.classList.toggle('hidden', !inActive);
+      if (dom.btnSettingsRestart) dom.btnSettingsRestart.classList.toggle('hidden', isOnline());
+    }
     if (dom.settingsOverlay) dom.settingsOverlay.classList.remove('hidden');
   }
 
@@ -518,6 +540,7 @@
     dom.mpNameInput.value = MP.getSavedName() || (Prog ? Prog.getProfile().name : '');
     dom.mpCodeInput.value = MP.genCode();
     syncSettingsUI();
+    loadLastDeck();
     updateMuteIcon();
     updateFactionCounts();
     setFactionUI(chosenFaction);
@@ -572,6 +595,7 @@
         onUseDeck: (deck) => {
           setFactionUI(deck.faction);
           chosenDeckId = deck.id;
+          saveLastDeck(deck.id);
           renderDeckPicker();
           updateMpProfileSummary();
         },
@@ -642,6 +666,7 @@
       btn.addEventListener('click', () => {
         Audio.unlock(); Audio.SFX.select();
         chosenDeckId = deck.id;
+        saveLastDeck(deck.id);
         renderDeckPicker();
         updateMpProfileSummary();
       });
@@ -849,7 +874,8 @@
     else if (fx.kind === 'flash') spawnScreenFlash(fx.color, Boolean(fx.strong), true);
     else if (fx.kind === 'ring') spawnShockwave(keyToTarget(fx.target), fx.color, Boolean(fx.epic), true);
     else if (fx.kind === 'rays') spawnGodRays(keyToTarget(fx.target), fx.color, true);
-    else if (fx.kind === 'slash') spawnSlashFX(keyToTarget(fx.target), fx.color, true);
+    else if (fx.kind === 'slash') spawnSlashFX(keyToTarget(fx.target), fx.color, true, Boolean(fx.altAngle));
+    else if (fx.kind === 'frost') spawnFrostRing(keyToTarget(fx.target), true);
     else if (fx.kind === 'float') spawnFloatNumber(keyToTarget(fx.target), fx.text, fx.fkind, fx.offsetY || 0, true);
     else if (fx.kind === 'sparks') spawnSparks(keyToTarget(fx.target), fx.colors || ['#fff'], fx.count || 12, true, Boolean(fx.diamond));
     else if (fx.kind === 'pulse') pulseAnim(keyToTarget(fx.target), fx.cls, fx.ms || 500, true);
@@ -858,6 +884,9 @@
       if (fx.name === 'clash') Audio.SFX.clash();
       else if (fx.name === 'swiftStrike') Audio.SFX.swiftStrike();
       else if (fx.name === 'riptide') Audio.SFX.riptide();
+      else if (fx.name === 'thorns' && Audio.SFX.thorns) Audio.SFX.thorns();
+      else if (fx.name === 'chill' && Audio.SFX.chill) Audio.SFX.chill();
+      else if (fx.name === 'block' && Audio.SFX.block) Audio.SFX.block();
       else if (fx.name === 'death') Audio.SFX.death();
       else if (fx.name === 'excessHit') Audio.SFX.excessHit();
       else if (fx.name === 'spellBuff') Audio.SFX.spellBuff();
@@ -913,10 +942,32 @@
     return s;
   }
 
+  function populateArenaParticles(container, faction) {
+    if (!container) return;
+    container.innerHTML = '';
+    const count = 10;
+    for (let i = 0; i < count; i++) {
+      const m = document.createElement('span');
+      const sz = 4 + (i % 4) * 2.2;
+      m.className = `arena-mote arena-mote--${faction}`;
+      m.style.width = `${sz}px`;
+      m.style.height = `${sz}px`;
+      m.style.left = `${6 + ((i * 19 + (i % 3) * 7) % 88)}%`;
+      m.style.bottom = `${-8 + (i % 4) * 24}%`;
+      m.style.setProperty('--dur', `${5.6 + (i % 5) * 1.4}s`);
+      m.style.setProperty('--delay', `${-(i * 0.85).toFixed(2)}s`);
+      m.style.setProperty('--drift', `${(i % 2 === 0 ? 1 : -1) * (10 + (i % 3) * 8)}px`);
+      m.style.setProperty('--peak', `${0.42 + (i % 3) * 0.16}`);
+      container.appendChild(m);
+    }
+  }
+
   function applyFactionTheme(pl, ai) {
     dom.shell.setAttribute('data-player-faction', pl.faction);
     dom.arenaTopBg.className = `arena-half arena-half--top theme-${ai.faction}`;
     dom.arenaBottomBg.className = `arena-half arena-half--bottom theme-${pl.faction}`;
+    populateArenaParticles(dom.arenaParticlesTop, ai.faction);
+    populateArenaParticles(dom.arenaParticlesBottom, pl.faction);
     dom.rivalAvatar.className = `avatar-ring theme-${ai.faction}`;
     dom.rivalAvatar.innerHTML = ai.faction === 'dragons' ? Art.ICONS.dragonCrest : Art.ICONS.dinoCrest;
     dom.rivalName.textContent = isOnline() && ai.ownerName ? `${ai.ownerName} • ${ai.deckName}` : ai.deckName;
@@ -1065,17 +1116,52 @@
       if (k) emitGuestFx({ kind: 'rays', target: flipTargetKey(k), color });
     }
   }
-  function spawnSlashFX(targetEl, color, fromRemote) {
+  function spawnFrostRing(targetEl, fromRemote) {
+    if (!dom.fxLayer || !targetEl) return;
     const pos = getCenterInLayer(targetEl);
     const el = document.createElement('div');
-    el.className = 'fx-slash';
+    el.className = 'fx-frost-ring';
+    el.style.left = `${pos.x}px`; el.style.top = `${pos.y}px`;
+    dom.fxLayer.appendChild(el);
+    setTimeout(() => el.remove(), 680);
+    if (!fromRemote) {
+      const k = targetToKey(targetEl);
+      if (k) emitGuestFx({ kind: 'frost', target: flipTargetKey(k) });
+    }
+  }
+  function spawnVictoryConfetti(faction) {
+    if (!dom.fxLayer) return;
+    const palette = faction === 'dragons'
+      ? ['#ffd43b', '#ff922b', '#ff4d4f', '#fff3bf']
+      : ['#51cf66', '#a9e34b', '#ffd43b', '#e9fac8'];
+    for (let i = 0; i < 34; i++) {
+      const p = document.createElement('span');
+      p.className = 'fx-confetti';
+      const w = 6 + Math.random() * 6;
+      const h = 8 + Math.random() * 8;
+      p.style.width = `${w}px`; p.style.height = `${h}px`;
+      p.style.left = `${6 + Math.random() * 88}%`;
+      p.style.background = palette[i % palette.length];
+      p.style.setProperty('--dx', `${(Math.random() - 0.5) * 120}px`);
+      p.style.setProperty('--dy', `${420 + Math.random() * 340}px`);
+      p.style.setProperty('--rot', `${(Math.random() > 0.5 ? 1 : -1) * (360 + Math.random() * 540)}deg`);
+      p.style.setProperty('--dur', `${1.3 + Math.random() * 1.1}s`);
+      p.style.setProperty('--delay', `${(Math.random() * 0.35).toFixed(2)}s`);
+      dom.fxLayer.appendChild(p);
+      setTimeout(() => p.remove(), 2900);
+    }
+  }
+  function spawnSlashFX(targetEl, color, fromRemote, altAngle = false) {
+    const pos = getCenterInLayer(targetEl);
+    const el = document.createElement('div');
+    el.className = altAngle ? 'fx-slash fx-slash--alt' : 'fx-slash';
     el.style.left = `${pos.x}px`; el.style.top = `${pos.y}px`;
     if (color) el.style.background = `linear-gradient(90deg, transparent, #fffce0 30%, ${color} 70%, transparent)`;
     dom.fxLayer.appendChild(el);
     setTimeout(() => el.remove(), 480);
     if (!fromRemote) {
       const k = targetToKey(targetEl);
-      if (k) emitGuestFx({ kind: 'slash', target: flipTargetKey(k), color });
+      if (k) emitGuestFx({ kind: 'slash', target: flipTargetKey(k), color, altAngle });
     }
   }
   function shakeScreen(big = false, fromRemote) {
@@ -1136,6 +1222,7 @@
     dom.playerHpNum.textContent = Math.max(0, pl.hp);
     dom.playerHpFill.style.width = `${Math.max(0, (pl.hp / pl.maxHp) * 100)}%`;
     dom.playerHpFill.classList.toggle('is-low', pl.hp <= 6);
+    if (dom.shell) dom.shell.classList.toggle('is-player-low', pl.hp > 0 && pl.hp <= 6 && state.phase !== 'game_over');
     dom.playerDeckCount.textContent = plDeckLen;
     const plRes = Data.getResolveBonus(pl);
     dom.playerResolveChip.classList.toggle('hidden', plRes <= 0);
@@ -1154,6 +1241,7 @@
 
     const isFinal = state.round >= Data.MAX_ROUNDS;
     dom.roundLabel.textContent = isFinal ? `FINAL ${state.round}/${Data.MAX_ROUNDS}` : `R${state.round}/${Data.MAX_ROUNDS}`;
+    if (dom.clashDivider) dom.clashDivider.classList.toggle('is-final', isFinal);
     dom.turnPill.classList.remove('is-player', 'is-rival', 'is-clash', 'is-final');
     if (isFinal) dom.turnPill.classList.add('is-final');
     if (state.phase === 'player_turn') { dom.turnPill.classList.add('is-player'); dom.turnText.textContent = 'YOUR TURN'; }
@@ -1223,6 +1311,7 @@
       if (!meta.playable) wrap.classList.add('is-disabled');
       if (state.selectedIdx === idx) wrap.classList.add('is-selected');
       if (newlyDrawnSlot === idx) wrap.classList.add('is-entering');
+      if (!locked && state.player.unit && state.player.unit.lineId === cardId) wrap.classList.add('can-evolve');
       wrap.appendChild(Art.createCardElement({
         cardId, mode: 'hand', previewLevel: meta.previewLevel, tagText: meta.tagText, tagKind: meta.tagKind,
         disabled: !meta.playable, selected: state.selectedIdx === idx,
@@ -1308,6 +1397,24 @@
         if (rivalEvades) flags.push('RIVAL EVADES');
         const flagsText = flags.length ? ` • ${flags.join(' • ')}` : '';
         dom.selectionText.textContent += ` • Clash: ${previewAtk}/${previewHp} vs ${rival.atk}/${rival.hp} (hit ${rivalHit}, take ${expectedRivalHit})${flagsText}`;
+        // Scannable clash outcome chip
+        const weKill = rivalHit >= rival.hp;
+        const theyKill = expectedRivalHit >= previewHp;
+        const pill = document.createElement('span');
+        if (weKill && (!theyKill || (!weChilled && ourAbility === 'swift' && !(!rivalChilled && rivalAbility === 'swift')))) {
+          pill.className = 'clash-outcome-pill clash-outcome-pill--win';
+          pill.textContent = '★ KILL!';
+        } else if (weKill && theyKill) {
+          pill.className = 'clash-outcome-pill clash-outcome-pill--trade';
+          pill.textContent = '⇄ TRADE';
+        } else if (!weKill && theyKill) {
+          pill.className = 'clash-outcome-pill clash-outcome-pill--lose';
+          pill.textContent = '⚠ KO RISK';
+        } else {
+          pill.className = 'clash-outcome-pill clash-outcome-pill--win';
+          pill.textContent = '🛡 LIVE';
+        }
+        dom.selectionText.appendChild(pill);
       }
     } else {
       let preview = `${def.name}: ${def.desc}`;
@@ -1740,6 +1847,8 @@
       const slot = getSlotEl(attackerSide === 'player' ? 'player' : 'rival');
       spawnFloatNumber(slot, `THORNS -${hit.dealt}`, 'dmg', -28);
       spawnSparks(slot, ['#fff099', '#54e37c', '#ffffff'], 10, false, true);
+      if (Audio.SFX.thorns) Audio.SFX.thorns();
+      emitGuestFx({ kind: 'sfx', name: 'thorns' });
       logAction(`Thorns reflected ${hit.dealt} DMG back to ${attackerSide === 'player' ? 'your unit' : 'rival unit'}!`, 'green');
       if (defenderSide === 'player') state.stats.dmgDealt += hit.dealt;
       else if (state.rivalStats) state.rivalStats.dmgDealt += hit.dealt;
@@ -1756,7 +1865,7 @@
       const hit = damageUnit(defenderSide, cleaveVal);
       if (!hit.evaded) {
         const ex = Math.max(0, hit.dealt - hpB);
-        spawnSlashFX(defSlot, '#ff9933');
+        spawnSlashFX(defSlot, '#ff9933', false, true);
         spawnFloatNumber(defSlot, `2ND BITE -${hit.dealt}`, 'dmg', -30);
         logAction(`Double Bite struck ${defenderSide === 'player' ? 'your unit' : 'rival unit'} for ${hit.dealt} DMG!`, 'red');
         if (attackerSide === 'player') state.stats.dmgDealt += hit.dealt;
@@ -1788,9 +1897,11 @@
       const aiChilled = isSideChilled('ai');
 
       if (plChilled || aiChilled) {
-        if (plChilled) { spawnFloatNumber(dom.playerSlot, 'CHILLED!', 'note', -32); logAction('Chill silenced your unit ability!', 'red'); }
-        if (aiChilled) { spawnFloatNumber(dom.rivalSlot, 'CHILLED!', 'note', -32); logAction('Chill silenced rival unit ability!', 'red'); }
-        await wait(240);
+        if (Audio.SFX.chill) Audio.SFX.chill();
+        emitGuestFx({ kind: 'sfx', name: 'chill' });
+        if (plChilled) { spawnFrostRing(dom.playerSlot); spawnFloatNumber(dom.playerSlot, 'CHILLED!', 'note', -32); logAction('Chill silenced your unit ability!', 'red'); }
+        if (aiChilled) { spawnFrostRing(dom.rivalSlot); spawnFloatNumber(dom.rivalSlot, 'CHILLED!', 'note', -32); logAction('Chill silenced rival unit ability!', 'red'); }
+        await wait(260);
       }
 
       // Riptide triggers on clash: weakens enemy ATK & heals self (unless chilled)!
@@ -2111,7 +2222,7 @@
       endOverlayTimer = null;
       if (myEpoch !== matchEpoch) return;
       dom.endOverlay.classList.remove('hidden');
-      if (isWin) Audio.SFX.victory();
+      if (isWin) { Audio.SFX.victory(); spawnVictoryConfetti(plFac); }
       else if (isDraw) Audio.SFX.draw();
       else Audio.SFX.defeat();
     }, 350);
@@ -2166,7 +2277,8 @@
     const br = Col.getDeckBreakdown(deck);
     dom.deckModalTitle.textContent = deck.name;
     dom.deckModalSub.textContent = `${meta.name} • ${deck.style} • ${deck.tagline}`;
-    dom.deckModalBody.innerHTML = `<div class="deck-summary-pills"><span class="sum-pill">${br.total} Cards</span><span class="sum-pill">${br.unitTotal} Units</span><span class="sum-pill">${br.spellTotal} Spells</span><span class="sum-pill">${Data.MAX_ROUNDS} Rounds</span></div>`;
+    const deckCountPill = state ? `<span class="sum-pill">Deck ${typeof state.player.deckCount === 'number' ? state.player.deckCount : state.player.deck.length}</span><span class="sum-pill">Discard ${Array.isArray(state.player.discard) ? state.player.discard.length : 0}</span>` : '';
+    dom.deckModalBody.innerHTML = `<div class="deck-summary-pills"><span class="sum-pill">${br.total} Cards</span><span class="sum-pill">${br.unitTotal} Units</span><span class="sum-pill">${br.spellTotal} Spells</span>${deckCountPill}<span class="sum-pill">${Data.MAX_ROUNDS} Rounds</span></div>`;
     const deckFoilSet = new Set(Array.isArray(deck.foils) ? deck.foils : []);
     br.units.forEach(({ def: line, count }) => {
       const s = document.createElement('div');
@@ -2360,6 +2472,8 @@
     dom.collectionOverlay.classList.add('hidden');
     if (dom.profileOverlay) dom.profileOverlay.classList.add('hidden');
     if (dom.settingsOverlay) dom.settingsOverlay.classList.add('hidden');
+    if (dom.shell) dom.shell.classList.remove('is-player-low');
+    if (dom.clashDivider) dom.clashDivider.classList.remove('is-final');
     updateProfileBar();
     dom.titleOverlay.classList.remove('hidden');
   }
@@ -2423,6 +2537,53 @@
         });
       });
     }
+    if (dom.btnSettingsRestart) dom.btnSettingsRestart.addEventListener('click', () => {
+      if (isOnline()) return;
+      dom.settingsOverlay.classList.add('hidden');
+      startMatch(state ? state.player.deckId : chosenDeckId);
+    });
+    if (dom.btnSettingsLeave) dom.btnSettingsLeave.addEventListener('click', leaveToMenu);
+    // Desktop keyboard shortcuts (never hijack text inputs)
+    global.addEventListener('keydown', (e) => {
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const k = e.key ? e.key.toLowerCase() : '';
+      const anyModalOpen = [dom.deckOverlay, dom.multiplayerOverlay, dom.collectionOverlay, dom.profileOverlay, dom.settingsOverlay]
+        .some((ov) => ov && !ov.classList.contains('hidden')) || (Zoom && Zoom.isOpen());
+      if (k === 'm') {
+        dom.btnMute.click();
+        return;
+      }
+      if (k === 'escape') {
+        if (Zoom && Zoom.isOpen()) { Zoom.close(); return; }
+        if (dom.deckOverlay && !dom.deckOverlay.classList.contains('hidden')) { dom.deckOverlay.classList.add('hidden'); return; }
+        if (dom.settingsOverlay && !dom.settingsOverlay.classList.contains('hidden')) { dom.settingsOverlay.classList.add('hidden'); return; }
+        if (dom.profileOverlay && !dom.profileOverlay.classList.contains('hidden')) { dom.profileOverlay.classList.add('hidden'); return; }
+        if (dom.collectionOverlay && !dom.collectionOverlay.classList.contains('hidden')) { dom.collectionOverlay.classList.add('hidden'); return; }
+        if (state && state.phase === 'player_turn' && state.selectedIdx >= 0) {
+          state.selectedIdx = -1; renderAll();
+        }
+        return;
+      }
+      if (anyModalOpen) return;
+      if (!state || !dom.titleOverlay.classList.contains('hidden')) {
+        if (k === 'c') dom.btnCollection.click();
+        return;
+      }
+      if (k === 'd') { openDeckModal(); setModalTab('deck'); return; }
+      if (k === 'l') { openDeckModal(); setModalTab('log'); return; }
+      if (state.phase !== 'player_turn') return;
+      if (k === '1' || k === '2' || k === '3') {
+        const idx = Number(k) - 1;
+        if (idx < state.player.hand.length && isCardPlayable(state.player, state.player.hand[idx])) {
+          if (state.selectedIdx === idx) playPlayerCard(idx);
+          else { Audio.unlock(); Audio.SFX.select(); state.selectedIdx = idx; renderAll(); }
+        }
+      } else if ((k === ' ' || k === 'enter') && state.selectedIdx >= 0) {
+        e.preventDefault();
+        playPlayerCard(state.selectedIdx);
+      }
+    });
     if (dom.btnEmote) dom.btnEmote.addEventListener('click', () => {
       Audio.unlock(); Audio.SFX.select();
       if (dom.emotePopover) dom.emotePopover.classList.toggle('hidden');

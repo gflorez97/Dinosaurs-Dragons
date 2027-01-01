@@ -12,6 +12,9 @@
   let cardFactionFilter = 'all';
   let cardTypeFilter = 'all';
   let cardFoilFilter = 'all'; // 'all' | 'regular' | 'foil'
+  let cardRarityFilter = 'all'; // 'all' | 'common' | 'rare' | 'epic'
+  let cardMissingOnly = false;
+  let cardSearch = '';
   let expandedUnitId = null;
 
   let draft = {
@@ -113,9 +116,45 @@
       foilRow.appendChild(b);
     });
 
+    const searchInput = document.createElement('input');
+    searchInput.type = 'search';
+    searchInput.className = 'dd-input col-search-input';
+    searchInput.placeholder = 'Search cards, abilities, effects...';
+    searchInput.value = cardSearch;
+    searchInput.setAttribute('aria-label', 'Search cards');
+    searchInput.addEventListener('input', () => {
+      cardSearch = searchInput.value;
+      renderResults();
+    });
+
+    const rarityRow = document.createElement('div');
+    rarityRow.className = 'col-filter-row';
+    [['all', 'All Rarities'], ['common', 'Common'], ['rare', 'Rare'], ['epic', 'Epic']].forEach(([val, lbl]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `col-chip ${cardRarityFilter === val ? 'is-active' : ''}`;
+      b.textContent = lbl;
+      b.addEventListener('click', () => {
+        Audio.unlock(); Audio.SFX.select();
+        cardRarityFilter = val; renderCardsTab();
+      });
+      rarityRow.appendChild(b);
+    });
+    const missBtn = document.createElement('button');
+    missBtn.type = 'button';
+    missBtn.className = `col-chip col-chip--missing ${cardMissingOnly ? 'is-active' : ''}`;
+    missBtn.textContent = 'Unmaxed';
+    missBtn.addEventListener('click', () => {
+      Audio.unlock(); Audio.SFX.select();
+      cardMissingOnly = !cardMissingOnly; renderCardsTab();
+    });
+    rarityRow.appendChild(missBtn);
+
+    filters.appendChild(searchInput);
     filters.appendChild(facRow);
     filters.appendChild(typeRow);
     filters.appendChild(foilRow);
+    filters.appendChild(rarityRow);
     dom.cardsBody.appendChild(filters);
 
     const Prog = global.DDProgression;
@@ -175,192 +214,234 @@
       dom.cardsBody.appendChild(t);
     }
 
-    const showFoil = cardFoilFilter === 'foil';
-    const previewFoilTag = cardFoilFilter === 'all' ? 'Tap card to inspect Lv.1–3 & craft missing copies' : (showFoil ? 'Showing ✦ Foil variants (alt-art ready)' : 'Showing Regular variants');
+    const resultsWrap = document.createElement('div');
+    resultsWrap.id = 'colCardsResults';
+    dom.cardsBody.appendChild(resultsWrap);
 
-    if (cardTypeFilter === 'all' || cardTypeFilter === 'unit') {
-      const h = document.createElement('h4');
-      h.className = 'evo-group-title';
-      h.innerHTML = `<span>Unit Evolution Lines (${catalog.units.length})</span><span>${showFoil ? '✦ Foil' : 'Lv.1–3'}</span>`;
-      dom.cardsBody.appendChild(h);
-
-      const grid = document.createElement('div');
-      grid.className = 'col-grid';
-      catalog.units.forEach((line) => {
-        const ownedQty = Col.getOwnedCount(line.id);
-        const foilUnlocked = Col.isFoilUnlocked(line.id);
-        const rarity = Prog ? Prog.getCardRarity(line.id) : 'common';
-        const tile = document.createElement('div');
-        tile.className = `col-card-tile col-card-tile--${line.faction} col-rarity--${rarity} ${expandedUnitId === line.id ? 'is-open' : ''} ${ownedQty === 0 ? 'is-unowned' : ''}`;
-        const preview = Art.createCardElement({ cardId: line.id, mode: 'preview', previewLevel: 1, isFoil: showFoil && foilUnlocked });
-        tile.appendChild(preview);
-
-        const qty = document.createElement('span');
-        qty.className = 'col-qty-badge';
-        qty.title = 'Copies owned';
-        qty.textContent = formatOwned(line.id);
-        tile.appendChild(qty);
-
-        const meta = document.createElement('div');
-        meta.className = 'col-tile-meta';
-        meta.innerHTML = `<strong>${line.origin}</strong><span class="rarity-lbl rarity-lbl--${rarity}">${rarity} • ${Data.ABILITIES[line.ability].label(line.stages[0].abilityVal)}</span>`;
-        tile.appendChild(meta);
-
-        tile.addEventListener('click', () => {
-          Audio.unlock(); Audio.SFX.select();
-          expandedUnitId = expandedUnitId === line.id ? null : line.id;
-          renderCardsTab();
-        });
-        grid.appendChild(tile);
-      });
-      dom.cardsBody.appendChild(grid);
-
-      if (expandedUnitId) {
-        const line = Data.UNIT_LINES[expandedUnitId];
-        if (line) {
-          const ownedQty = Col.getOwnedCount(line.id);
-          const foilOk = Col.isFoilUnlocked(line.id);
-          const rMeta = Prog ? Prog.getRarityMeta(line.id) : { label: 'Common', craftCost: 40 };
-          const detail = document.createElement('div');
-          detail.className = 'rules-card col-evo-inspector';
-          const vals = `${line.stages[0].abilityVal}/${line.stages[1].abilityVal}/${line.stages[2].abilityVal}`;
-          detail.innerHTML = `<h4>${line.origin} • ${rMeta.label} (${Data.FACTIONS[line.faction].name})${showFoil && foilOk ? ' • ✦ FOIL' : ''}</h4><p>${Data.ABILITIES[line.ability].desc(vals)} — Owned: <strong>${formatOwned(line.id)}</strong> • Max ${Col.MAX_UNIT_COPIES}/deck</p>`;
-          const row = document.createElement('div');
-          row.className = 'evo-row';
-          [1, 2, 3].forEach((lv, i) => {
-            row.appendChild(Art.createCardElement({ cardId: line.id, mode: 'preview', previewLevel: lv, isFoil: showFoil && foilOk }));
-            if (i < 2) {
-              const ar = document.createElement('span'); ar.className = 'evo-arrow'; ar.textContent = '▶'; row.appendChild(ar);
-            }
-          });
-          detail.appendChild(row);
-          const btnRow = document.createElement('div');
-          btnRow.className = 'builder-action-row';
-          if (global.DDZoom) {
-            const zBtn = document.createElement('button');
-            zBtn.type = 'button';
-            zBtn.className = 'mini-pill-btn mini-pill-btn--gold';
-            zBtn.textContent = showFoil && foilOk ? 'Inspect ✦ Foil' : 'Inspect Card';
-            zBtn.addEventListener('click', () => global.DDZoom.open({ cardId: line.id, level: 3, isFoil: showFoil && foilOk }));
-            btnRow.appendChild(zBtn);
-          }
-          if (Prog && !isSandbox) {
-            if (ownedQty < Col.MAX_UNIT_COPIES) {
-              const cBtn = document.createElement('button');
-              cBtn.type = 'button';
-              cBtn.className = 'mini-pill-btn';
-              cBtn.textContent = `Craft +1 (${rMeta.craftCost} ✧)`;
-              cBtn.disabled = Prog.getProfile().shards < rMeta.craftCost;
-              cBtn.addEventListener('click', () => {
-                Audio.unlock();
-                const res = Prog.craftCard(line.id, false);
-                if (res.ok) { Audio.SFX.spellBuff(); notifyWalletChanged(); renderCardsTab(); }
-                else Audio.SFX.error();
-              });
-              btnRow.appendChild(cBtn);
-            }
-            if (!foilOk) {
-              const fBtn = document.createElement('button');
-              fBtn.type = 'button';
-              fBtn.className = 'mini-pill-btn mini-pill-btn--foil';
-              fBtn.textContent = `✦ Foil (${Prog.FOIL_CRAFT_COST} ✧)`;
-              fBtn.disabled = Prog.getProfile().shards < Prog.FOIL_CRAFT_COST;
-              fBtn.addEventListener('click', () => {
-                Audio.unlock();
-                const res = Prog.craftCard(line.id, true);
-                if (res.ok) {
-                  Audio.SFX.evolve(3);
-                  const bMsg = res.newAchievements && res.newAchievements.length
-                    ? ` • 🏆 ${res.newAchievements.map((a) => `${a.name} (+${a.rewardAmber}◆)`).join(', ')}`
-                    : '';
-                  showCardsToast(`Unlocked ✦ ${line.origin} Foil!${bMsg}`);
-                  notifyWalletChanged(); renderCardsTab();
-                } else Audio.SFX.error();
-              });
-              btnRow.appendChild(fBtn);
-            }
-          }
-          detail.appendChild(btnRow);
-          dom.cardsBody.appendChild(detail);
+    function renderResults() {
+      resultsWrap.innerHTML = '';
+      const q = cardSearch.trim().toLowerCase();
+      const matchesMeta = (def) => {
+        const rarity = Prog ? Prog.getCardRarity(def.id) : 'common';
+        if (cardRarityFilter !== 'all' && rarity !== cardRarityFilter) return false;
+        if (cardMissingOnly && !Col.isUnlimited()) {
+          const owned = Col.getOwnedCount(def.id);
+          if (owned >= Col.getMaxCopies(def.id)) return false;
         }
+        if (!q) return true;
+        if (def.type === 'unit') {
+          const names = def.stages.map((s) => s.name).join(' ');
+          const abil = Data.ABILITIES[def.ability] ? `${def.ability} ${Data.ABILITIES[def.ability].label(def.stages[0].abilityVal)} ${Data.ABILITIES[def.ability].desc('')}` : '';
+          return `${def.origin} ${def.archetype} ${names} ${abil} ${rarity}`.toLowerCase().includes(q);
+        }
+        return `${def.name} ${def.shortEffect} ${def.desc} ${rarity}`.toLowerCase().includes(q);
+      };
+      const units = catalog.units.filter(matchesMeta);
+      const spells = catalog.spells.filter(matchesMeta);
+      const showFoil = cardFoilFilter === 'foil';
+      const previewFoilTag = cardFoilFilter === 'all' ? 'Tap card to inspect Lv.1–3 & craft missing copies' : (showFoil ? 'Showing ✦ Foil variants (alt-art ready)' : 'Showing Regular variants');
+      let anyShown = false;
+
+      if (cardTypeFilter === 'all' || cardTypeFilter === 'unit') {
+        if (units.length > 0) {
+          anyShown = true;
+          const h = document.createElement('h4');
+          h.className = 'evo-group-title';
+          h.innerHTML = `<span>Unit Evolution Lines (${units.length})</span><span>${showFoil ? '✦ Foil' : 'Lv.1–3'}</span>`;
+          resultsWrap.appendChild(h);
+
+          const grid = document.createElement('div');
+          grid.className = 'col-grid';
+          units.forEach((line) => {
+            const ownedQty = Col.getOwnedCount(line.id);
+            const foilUnlocked = Col.isFoilUnlocked(line.id);
+            const rarity = Prog ? Prog.getCardRarity(line.id) : 'common';
+            const tile = document.createElement('div');
+            tile.className = `col-card-tile col-card-tile--${line.faction} col-rarity--${rarity} ${expandedUnitId === line.id ? 'is-open' : ''} ${ownedQty === 0 ? 'is-unowned' : ''}`;
+            const preview = Art.createCardElement({ cardId: line.id, mode: 'preview', previewLevel: 1, isFoil: showFoil && foilUnlocked });
+            tile.appendChild(preview);
+
+            const qty = document.createElement('span');
+            qty.className = 'col-qty-badge';
+            qty.title = 'Copies owned';
+            qty.textContent = formatOwned(line.id);
+            tile.appendChild(qty);
+
+            const meta = document.createElement('div');
+            meta.className = 'col-tile-meta';
+            meta.innerHTML = `<strong>${line.origin}</strong><span class="rarity-lbl rarity-lbl--${rarity}">${rarity} • ${Data.ABILITIES[line.ability].label(line.stages[0].abilityVal)}</span>`;
+            tile.appendChild(meta);
+
+            tile.addEventListener('click', () => {
+              Audio.unlock(); Audio.SFX.select();
+              expandedUnitId = expandedUnitId === line.id ? null : line.id;
+              renderResults();
+            });
+            grid.appendChild(tile);
+          });
+          resultsWrap.appendChild(grid);
+
+          if (expandedUnitId && units.some((u) => u.id === expandedUnitId)) {
+            const line = Data.UNIT_LINES[expandedUnitId];
+            if (line) {
+              const ownedQty = Col.getOwnedCount(line.id);
+              const foilOk = Col.isFoilUnlocked(line.id);
+              const rMeta = Prog ? Prog.getRarityMeta(line.id) : { label: 'Common', craftCost: 40 };
+              const detail = document.createElement('div');
+              detail.className = 'rules-card col-evo-inspector';
+              const vals = `${line.stages[0].abilityVal}/${line.stages[1].abilityVal}/${line.stages[2].abilityVal}`;
+              detail.innerHTML = `<h4>${line.origin} • ${rMeta.label} (${Data.FACTIONS[line.faction].name})${showFoil && foilOk ? ' • ✦ FOIL' : ''}</h4><p>${Data.ABILITIES[line.ability].desc(vals)} — Owned: <strong>${formatOwned(line.id)}</strong> • Max ${Col.MAX_UNIT_COPIES}/deck</p>`;
+              const row = document.createElement('div');
+              row.className = 'evo-row';
+              [1, 2, 3].forEach((lv, i) => {
+                row.appendChild(Art.createCardElement({ cardId: line.id, mode: 'preview', previewLevel: lv, isFoil: showFoil && foilOk }));
+                if (i < 2) {
+                  const ar = document.createElement('span'); ar.className = 'evo-arrow'; ar.textContent = '▶'; row.appendChild(ar);
+                }
+              });
+              detail.appendChild(row);
+              const btnRow = document.createElement('div');
+              btnRow.className = 'builder-action-row';
+              if (global.DDZoom) {
+                const zBtn = document.createElement('button');
+                zBtn.type = 'button';
+                zBtn.className = 'mini-pill-btn mini-pill-btn--gold';
+                zBtn.textContent = showFoil && foilOk ? 'Inspect ✦ Foil' : 'Inspect Card';
+                zBtn.addEventListener('click', () => global.DDZoom.open({ cardId: line.id, level: 3, isFoil: showFoil && foilOk }));
+                btnRow.appendChild(zBtn);
+              }
+              if (Prog && !isSandbox) {
+                if (ownedQty < Col.MAX_UNIT_COPIES) {
+                  const cBtn = document.createElement('button');
+                  cBtn.type = 'button';
+                  cBtn.className = 'mini-pill-btn';
+                  cBtn.textContent = `Craft +1 (${rMeta.craftCost} ✧)`;
+                  cBtn.disabled = Prog.getProfile().shards < rMeta.craftCost;
+                  cBtn.addEventListener('click', () => {
+                    Audio.unlock();
+                    const res = Prog.craftCard(line.id, false);
+                    if (res.ok) { Audio.SFX.spellBuff(); notifyWalletChanged(); renderCardsTab(); }
+                    else Audio.SFX.error();
+                  });
+                  btnRow.appendChild(cBtn);
+                }
+                if (!foilOk) {
+                  const fBtn = document.createElement('button');
+                  fBtn.type = 'button';
+                  fBtn.className = 'mini-pill-btn mini-pill-btn--foil';
+                  fBtn.textContent = `✦ Foil (${Prog.FOIL_CRAFT_COST} ✧)`;
+                  fBtn.disabled = Prog.getProfile().shards < Prog.FOIL_CRAFT_COST;
+                  fBtn.addEventListener('click', () => {
+                    Audio.unlock();
+                    const res = Prog.craftCard(line.id, true);
+                    if (res.ok) {
+                      Audio.SFX.evolve(3);
+                      const bMsg = res.newAchievements && res.newAchievements.length
+                        ? ` • 🏆 ${res.newAchievements.map((a) => `${a.name} (+${a.rewardAmber}◆)`).join(', ')}`
+                        : '';
+                      showCardsToast(`Unlocked ✦ ${line.origin} Foil!${bMsg}`);
+                      notifyWalletChanged(); renderCardsTab();
+                    } else Audio.SFX.error();
+                  });
+                  btnRow.appendChild(fBtn);
+                }
+              }
+              detail.appendChild(btnRow);
+              resultsWrap.appendChild(detail);
+            }
+          }
+        }
+      }
+
+      if (cardTypeFilter === 'all' || cardTypeFilter === 'spell') {
+        if (spells.length > 0) {
+          anyShown = true;
+          const h = document.createElement('h4');
+          h.className = 'evo-group-title';
+          h.innerHTML = `<span>Action Spells (${spells.length})</span><span>Max ${Col.MAX_SPELL_COPIES}/deck</span>`;
+          resultsWrap.appendChild(h);
+
+          const grid = document.createElement('div');
+          grid.className = 'col-grid col-grid--spells';
+          spells.forEach((sp) => {
+            const ownedQty = Col.getOwnedCount(sp.id);
+            const foilOk = Col.isFoilUnlocked(sp.id);
+            const rarity = Prog ? Prog.getCardRarity(sp.id) : 'common';
+            const rMeta = Prog ? Prog.getRarityMeta(sp.id) : { craftCost: 40 };
+            const tile = document.createElement('div');
+            tile.className = `col-card-tile col-card-tile--${sp.faction} col-rarity--${rarity} ${ownedQty === 0 ? 'is-unowned' : ''}`;
+            tile.appendChild(Art.createCardElement({ cardId: sp.id, mode: 'preview', isFoil: showFoil && foilOk }));
+
+            const qty = document.createElement('span');
+            qty.className = 'col-qty-badge';
+            qty.textContent = formatOwned(sp.id);
+            tile.appendChild(qty);
+
+            const cap = document.createElement('div');
+            cap.className = 'spell-caption';
+            cap.innerHTML = `<span class="rarity-lbl rarity-lbl--${rarity}">${rarity}</span> • ${sp.desc}`;
+            tile.appendChild(cap);
+
+            if (Prog && !isSandbox && (ownedQty < Col.MAX_SPELL_COPIES || !foilOk)) {
+              const craftBar = document.createElement('div');
+              craftBar.className = 'spell-craft-row';
+              if (ownedQty < Col.MAX_SPELL_COPIES) {
+                const cb = document.createElement('button');
+                cb.type = 'button'; cb.className = 'mini-pill-btn';
+                cb.textContent = `+1 (${rMeta.craftCost}✧)`;
+                cb.disabled = Prog.getProfile().shards < rMeta.craftCost;
+                cb.addEventListener('click', (e) => {
+                  e.stopPropagation(); Audio.unlock();
+                  const res = Prog.craftCard(sp.id, false);
+                  if (res.ok) { Audio.SFX.spellBuff(); notifyWalletChanged(); renderCardsTab(); }
+                });
+                craftBar.appendChild(cb);
+              }
+              if (!foilOk) {
+                const fb = document.createElement('button');
+                fb.type = 'button'; fb.className = 'mini-pill-btn mini-pill-btn--foil';
+                fb.textContent = `✦ (${Prog.FOIL_CRAFT_COST}✧)`;
+                fb.disabled = Prog.getProfile().shards < Prog.FOIL_CRAFT_COST;
+                fb.addEventListener('click', (e) => {
+                  e.stopPropagation(); Audio.unlock();
+                  const res = Prog.craftCard(sp.id, true);
+                  if (res.ok) {
+                    Audio.SFX.evolve(3);
+                    const bMsg = res.newAchievements && res.newAchievements.length
+                      ? ` • 🏆 ${res.newAchievements.map((a) => `${a.name} (+${a.rewardAmber}◆)`).join(', ')}`
+                      : '';
+                    showCardsToast(`Unlocked ✦ ${sp.name} Foil!${bMsg}`);
+                    notifyWalletChanged(); renderCardsTab();
+                  }
+                });
+                craftBar.appendChild(fb);
+              }
+              tile.appendChild(craftBar);
+            }
+
+            tile.addEventListener('click', () => {
+              if (global.DDZoom) global.DDZoom.open({ cardId: sp.id, isFoil: showFoil && foilOk });
+            });
+            grid.appendChild(tile);
+          });
+          resultsWrap.appendChild(grid);
+        }
+      }
+
+      if (!anyShown) {
+        const empty = document.createElement('div');
+        empty.className = 'rules-card col-empty-state';
+        empty.textContent = 'No cards match your current search or filters.';
+        resultsWrap.appendChild(empty);
+      } else {
+        const hint = document.createElement('p');
+        hint.className = 'mp-footnote';
+        hint.textContent = previewFoilTag;
+        resultsWrap.appendChild(hint);
       }
     }
 
-    if (cardTypeFilter === 'all' || cardTypeFilter === 'spell') {
-      const h = document.createElement('h4');
-      h.className = 'evo-group-title';
-      h.innerHTML = `<span>Action Spells (${catalog.spells.length})</span><span>Max ${Col.MAX_SPELL_COPIES}/deck</span>`;
-      dom.cardsBody.appendChild(h);
-
-      const grid = document.createElement('div');
-      grid.className = 'col-grid col-grid--spells';
-      catalog.spells.forEach((sp) => {
-        const ownedQty = Col.getOwnedCount(sp.id);
-        const foilOk = Col.isFoilUnlocked(sp.id);
-        const rarity = Prog ? Prog.getCardRarity(sp.id) : 'common';
-        const rMeta = Prog ? Prog.getRarityMeta(sp.id) : { craftCost: 40 };
-        const tile = document.createElement('div');
-        tile.className = `col-card-tile col-card-tile--${sp.faction} col-rarity--${rarity} ${ownedQty === 0 ? 'is-unowned' : ''}`;
-        tile.appendChild(Art.createCardElement({ cardId: sp.id, mode: 'preview', isFoil: showFoil && foilOk }));
-
-        const qty = document.createElement('span');
-        qty.className = 'col-qty-badge';
-        qty.textContent = formatOwned(sp.id);
-        tile.appendChild(qty);
-
-        const cap = document.createElement('div');
-        cap.className = 'spell-caption';
-        cap.innerHTML = `<span class="rarity-lbl rarity-lbl--${rarity}">${rarity}</span> • ${sp.desc}`;
-        tile.appendChild(cap);
-
-        if (Prog && !isSandbox && (ownedQty < Col.MAX_SPELL_COPIES || !foilOk)) {
-          const craftBar = document.createElement('div');
-          craftBar.className = 'spell-craft-row';
-          if (ownedQty < Col.MAX_SPELL_COPIES) {
-            const cb = document.createElement('button');
-            cb.type = 'button'; cb.className = 'mini-pill-btn';
-            cb.textContent = `+1 (${rMeta.craftCost}✧)`;
-            cb.disabled = Prog.getProfile().shards < rMeta.craftCost;
-            cb.addEventListener('click', (e) => {
-              e.stopPropagation(); Audio.unlock();
-              const res = Prog.craftCard(sp.id, false);
-              if (res.ok) { Audio.SFX.spellBuff(); notifyWalletChanged(); renderCardsTab(); }
-            });
-            craftBar.appendChild(cb);
-          }
-          if (!foilOk) {
-            const fb = document.createElement('button');
-            fb.type = 'button'; fb.className = 'mini-pill-btn mini-pill-btn--foil';
-            fb.textContent = `✦ (${Prog.FOIL_CRAFT_COST}✧)`;
-            fb.disabled = Prog.getProfile().shards < Prog.FOIL_CRAFT_COST;
-            fb.addEventListener('click', (e) => {
-              e.stopPropagation(); Audio.unlock();
-              const res = Prog.craftCard(sp.id, true);
-              if (res.ok) {
-                Audio.SFX.evolve(3);
-                const bMsg = res.newAchievements && res.newAchievements.length
-                  ? ` • 🏆 ${res.newAchievements.map((a) => `${a.name} (+${a.rewardAmber}◆)`).join(', ')}`
-                  : '';
-                showCardsToast(`Unlocked ✦ ${sp.name} Foil!${bMsg}`);
-                notifyWalletChanged(); renderCardsTab();
-              }
-            });
-            craftBar.appendChild(fb);
-          }
-          tile.appendChild(craftBar);
-        }
-
-        tile.addEventListener('click', () => {
-          if (global.DDZoom) global.DDZoom.open({ cardId: sp.id, isFoil: showFoil && foilOk });
-        });
-        grid.appendChild(tile);
-      });
-      dom.cardsBody.appendChild(grid);
-    }
-    const hint = document.createElement('p');
-    hint.className = 'mp-footnote';
-    hint.textContent = previewFoilTag;
-    dom.cardsBody.appendChild(hint);
+    renderResults();
   }
 
   function renderDecksTab() {
@@ -406,7 +487,20 @@
     allStarters.forEach((d) => dom.decksBody.appendChild(buildDeckCard(Object.assign({}, d, { foils: [], isCustom: false }), false)));
   }
 
+  function getDeckRecord(deckId) {
+    const hist = (global.DDMatchHistory && typeof global.DDMatchHistory.getAll === 'function') ? global.DDMatchHistory.getAll() : [];
+    let w = 0; let l = 0;
+    hist.forEach((m) => {
+      if (m && m.deckId === deckId) {
+        if (m.outcome === 'win') w += 1;
+        else if (m.outcome === 'lose') l += 1;
+      }
+    });
+    return { w, l, total: w + l };
+  }
+
   function buildDeckCard(deck, isCustom) {
+    const rec = getDeckRecord(deck.id);
     const card = document.createElement('div');
     card.className = `deck-list-card deck-list-card--${deck.faction}`;
     const info = document.createElement('div');
@@ -416,6 +510,7 @@
         <span class="deck-opt-style deck-opt-style--${deck.style.toLowerCase()}">${deck.style}</span>
         <span class="sum-pill">${deck.faction === 'dinos' ? 'Dinosaurs' : 'Dragons'}</span>
         ${isCustom ? '<span class="sum-pill sum-pill--custom">Custom</span>' : ''}
+        ${rec.total > 0 ? `<span class="sum-pill deck-record-pill">${rec.w}W–${rec.l}L</span>` : ''}
       </div>
       <strong>${deck.name}</strong>
       <span>${deck.cards.length} cards • ${deck.tagline}</span>
@@ -818,6 +913,9 @@
   function open(initialFaction, initialTab) {
     cardFactionFilter = 'all';
     cardTypeFilter = 'all';
+    cardRarityFilter = 'all';
+    cardMissingOnly = false;
+    cardSearch = '';
     expandedUnitId = null;
     const subEl = global.document && global.document.getElementById('colModalSub');
     if (subEl) {

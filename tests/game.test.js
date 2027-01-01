@@ -685,3 +685,23 @@ test('combat stats avoid excess double-count, local disconnect cancels match, an
   assert.match(aiSrc, /if \(ai\.hp > 0\) applyCleave\(pl, aiCleave/);
   assert.match(aiSrc, /if \(pl\.hp > 0\) applyCleave\(ai, plCleave/);
 });
+
+test('v23 audio SFX, QoL filters, clash outcome pill, shortcuts, and arena effects are wired', () => {
+  const audioCtx = loadBrowserScript('js/audio.js');
+  for (const name of ['thorns', 'chill', 'block', 'packFlip']) {
+    assert.equal(typeof audioCtx.DDAudio.SFX[name], 'function', `Missing Audio.SFX.${name}`);
+  }
+  const gameSrc = fs.readFileSync(path.join(__dirname, '..', 'js/game.js'), 'utf8');
+  const colUiSrc = fs.readFileSync(path.join(__dirname, '..', 'js/collection-ui.js'), 'utf8');
+  assert.match(gameSrc, /function populateArenaParticles/);
+  assert.match(gameSrc, /function spawnVictoryConfetti/);
+  assert.match(gameSrc, /function spawnFrostRing/);
+  assert.match(gameSrc, /can-evolve/);
+  assert.match(gameSrc, /clash-outcome-pill/);
+  assert.match(gameSrc, /dd_last_deck_v1/);
+  assert.match(gameSrc, /btnSettingsRestart/);
+  assert.match(gameSrc, /global\.addEventListener\('keydown'/);
+  assert.match(colUiSrc, /col-search-input/);
+  assert.match(colUiSrc, /deck-record-pill/);
+  assert.match(colUiSrc, /cardRarityFilter/);
+});

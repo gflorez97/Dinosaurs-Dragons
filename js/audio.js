@@ -120,6 +120,29 @@
       playTone(300, 120, 0.3, 'sine', 0.14, 0);
       playTone(180, 280, 0.26, 'triangle', 0.08, 0.08);
     },
+    thorns() {
+      playTone(760, 1180, 0.09, 'triangle', 0.11, 0);
+      playTone(1240, 520, 0.14, 'sawtooth', 0.06, 0.02);
+    },
+    chill() {
+      playTone(1320, 1760, 0.26, 'sine', 0.09, 0);
+      playTone(1980, 2640, 0.22, 'triangle', 0.05, 0.04);
+      playNoise(0.2, 3400, 0.06, 0.01);
+    },
+    block() {
+      playTone(280, 190, 0.14, 'square', 0.07, 0);
+      playTone(520, 380, 0.11, 'triangle', 0.07, 0.01);
+    },
+    packFlip(rarity) {
+      if (rarity === 'epic') {
+        playTone(523.25, 1046.5, 0.38, 'triangle', 0.12, 0);
+        playTone(783.99, 1567.98, 0.36, 'sine', 0.07, 0.06);
+      } else if (rarity === 'rare') {
+        playTone(440, 880, 0.26, 'triangle', 0.1, 0);
+      } else {
+        playTone(560, 740, 0.1, 'sine', 0.07, 0);
+      }
+    },
     spellBuff() {
       playTone(440, 880, 0.28, 'sine', 0.1, 0);
       playTone(554.37, 1108.7, 0.32, 'triangle', 0.07, 0.06);

@@ -3469,3 +3469,175 @@ body.reduced-motion .fx-shockwave {
   color: #8a4b0c;
   margin-top: 2px;
 }
+
+/* ================= v23 Graphics, Ambient Particles, Juice & QoL ================= */
+/* Living arena particles (embers for Dragons, fireflies/spores for Dinosaurs) */
+.arena-particles {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+.arena-particles--top { top: 0; }
+.arena-particles--bottom { bottom: 0; }
+.arena-mote {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: moteDrift var(--dur, 7s) linear var(--delay, 0s) infinite;
+}
+.arena-mote--dragons {
+  background: radial-gradient(circle, #fff8b8 0%, #ff922b 48%, rgba(255, 68, 24, 0) 100%);
+  box-shadow: 0 0 8px rgba(255, 160, 40, 0.7);
+}
+.arena-mote--dinos {
+  background: radial-gradient(circle, #f4fce3 0%, #a9e34b 52%, rgba(81, 207, 102, 0) 100%);
+  box-shadow: 0 0 8px rgba(169, 227, 75, 0.75);
+}
+@keyframes moteDrift {
+  0% { transform: translate3d(0, 12px, 0) scale(0.5); opacity: 0; }
+  18% { opacity: var(--peak, 0.75); }
+  55% { transform: translate3d(var(--drift, 14px), -55px, 0) scale(1); opacity: var(--peak, 0.7); }
+  100% { transform: translate3d(calc(var(--drift, 14px) * -0.5), -135px, 0) scale(0.35); opacity: 0; }
+}
+
+/* Pulsing crimson danger vignette when player HP <= 6 */
+.arena-danger-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  box-shadow: inset 0 0 70px rgba(224, 36, 36, 0.72), inset 0 0 28px rgba(255, 92, 51, 0.5);
+}
+.game-shell.is-player-low .arena-danger-vignette {
+  opacity: 1;
+  animation: dangerPulse 1.4s ease-in-out infinite alternate;
+}
+@keyframes dangerPulse {
+  from { opacity: 0.45; }
+  to { opacity: 0.92; }
+}
+
+/* Final round golden center seam drama */
+.clash-divider.is-final .divider-rail {
+  background: linear-gradient(90deg, transparent, #ffe066, #ff922b, #ffe066, transparent);
+  box-shadow: 0 0 10px rgba(255, 212, 59, 0.75);
+}
+
+/* Golden shimmer ring on hand card that can EVOLVE the active unit */
+.hand-slot.can-evolve .dd-card--hand::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 15px;
+  pointer-events: none;
+  z-index: 3;
+  box-shadow: 0 0 0 2.5px #ffe066, 0 0 14px rgba(255, 212, 59, 0.85);
+  animation: evolveHintPulse 1.15s ease-in-out infinite alternate;
+}
+@keyframes evolveHintPulse {
+  from { opacity: 0.48; transform: scale(0.99); }
+  to { opacity: 1; transform: scale(1.02); }
+}
+
+/* Active drag drop-hover glow */
+.lane-slot.is-drop-hover {
+  transform: scale(1.06);
+  filter: drop-shadow(0 0 16px rgba(255, 232, 102, 0.95));
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+/* Victory confetti pieces */
+.fx-confetti {
+  position: absolute;
+  top: -12px;
+  pointer-events: none;
+  z-index: 48;
+  border-radius: 2px;
+  animation: confettiFall var(--dur, 1.8s) cubic-bezier(.22, .6, .35, 1) var(--delay, 0s) forwards;
+}
+@keyframes confettiFall {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translate3d(var(--dx, 40px), var(--dy, 520px), 0) rotate(var(--rot, 520deg)); opacity: 0; }
+}
+
+/* Frost chill ring + double-slash offset */
+.fx-frost-ring {
+  position: absolute;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  border: 4px solid #74c0fc;
+  box-shadow: 0 0 18px #a5d8ff, inset 0 0 16px rgba(165, 216, 255, 0.65);
+  transform: translate(-50%, -50%) scale(0.3);
+  pointer-events: none;
+  z-index: 45;
+  animation: shockwaveExpand 0.62s cubic-bezier(.16, 1, .3, 1) forwards;
+}
+.fx-slash--alt {
+  transform: translate(-50%, -50%) rotate(32deg) scaleX(0);
+  animation: slashSweepAlt 0.42s cubic-bezier(.22, 1, .36, 1) forwards;
+}
+@keyframes slashSweepAlt {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(32deg) scaleX(0.1); }
+  35% { opacity: 1; transform: translate(-50%, -50%) rotate(32deg) scaleX(1.18); }
+  100% { opacity: 0; transform: translate(-50%, -50%) rotate(32deg) scaleX(1.38); }
+}
+
+/* Clash outcome pills in selection ribbon */
+.clash-outcome-pill {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 6px;
+  font-family: var(--font-arcade);
+  font-size: 0.56rem;
+  font-weight: 700;
+  border: 1.5px solid var(--ink);
+  vertical-align: middle;
+}
+.clash-outcome-pill--win { background: #b2f2bb; color: #094a20; }
+.clash-outcome-pill--trade { background: #ffec99; color: #663b00; }
+.clash-outcome-pill--lose { background: #ffc9c9; color: #7a0e0e; }
+
+/* Collection search bar, rarity chips & deck W-L pill */
+.col-search-input {
+  padding: 5px 10px;
+  font-size: 0.74rem;
+}
+.col-chip--missing.is-active {
+  background: linear-gradient(180deg, #ffd8a8, #ff922b);
+  color: #4f1d00;
+}
+.deck-record-pill {
+  background: #e7f5ff;
+  border-color: #339af0;
+  color: #0b3c6e;
+  font-family: var(--font-arcade);
+}
+.col-empty-state {
+  padding: 14px;
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #6b411e;
+}
+
+/* Reduced Motion disables all v23 ambient & celebration loops */
+body.reduced-motion .arena-particles,
+body.reduced-motion .fx-confetti,
+body.reduced-motion .fx-frost-ring,
+body.reduced-motion .arena-danger-vignette {
+  display: none !important;
+  animation: none !important;
+}
+body.reduced-motion .hand-slot.can-evolve .dd-card--hand::after {
+  animation: none !important;
+}

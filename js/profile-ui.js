@@ -439,7 +439,8 @@
             return;
           }
           Audio.unlock();
-          if (drop.isFoil || drop.rarity === 'epic') Audio.SFX.evolve(3);
+          if (Audio.SFX.packFlip) Audio.SFX.packFlip(drop.rarity);
+          else if (drop.isFoil || drop.rarity === 'epic') Audio.SFX.evolve(3);
           else if (drop.rarity === 'rare') Audio.SFX.evolve(2);
           else Audio.SFX.draw();
           revealedIdx.add(idx);
