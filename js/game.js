@@ -703,6 +703,21 @@
     }
   }
 
+  const preloadedArtUrls = new Set();
+  function preloadDeckArt(cards) {
+    if (typeof Image !== 'function' || !Array.isArray(cards)) return;
+    cards.forEach((id) => {
+      const def = Data.getCardDef(id);
+      if (!def || def.type !== 'unit') return;
+      def.stages.forEach((st) => {
+        if (!st || !st.art || preloadedArtUrls.has(st.art)) return;
+        preloadedArtUrls.add(st.art);
+        const im = new Image();
+        im.src = st.art;
+      });
+    });
+  }
+
   function startMatch(playerDeckId) {
     beginMatchRecord();
     if (isOnline()) MP.leave();
@@ -713,8 +728,10 @@
     const pDeck = getDeckObj(playerDeckId);
     if (!pDeck) return;
     chosenFaction = pDeck.faction; chosenDeckId = pDeck.id;
+    saveLastDeck(pDeck.id);
     const aiOptions = Data.getDecksByFaction(pDeck.faction === 'dinos' ? 'dragons' : 'dinos');
     const aDeck = aiOptions[Math.floor(Math.random() * aiOptions.length)];
+    preloadDeckArt(pDeck.cards.concat(aDeck.cards));
 
     state = {
       round: 1, firstActor: 'player', actedThisRound: { player: false, ai: false },
@@ -746,6 +763,7 @@
     mpMyName = me.name; mpOpponentProfile = opp;
     const pDeck = { id: chosenDeckId, name: me.deckName, style: me.deckStyle, faction: me.faction, cards: me.deckCards, foils: me.deckFoils || [] };
     const oDeck = { id: 'online_opp', name: opp.deckName, style: opp.deckStyle, faction: opp.faction, cards: opp.deckCards, foils: opp.deckFoils || [] };
+    preloadDeckArt(pDeck.cards.concat(oDeck.cards));
     const hostFirst = swapFirst ? (state && state.firstActor !== 'player') : (Math.random() < 0.5);
 
     state = {
@@ -778,6 +796,7 @@
     localRematchReady = false; remoteRematchReady = false;
     mpMyName = info.me.name; mpOpponentProfile = info.opponent;
     mpMyDeckId = chosenDeckId;
+    preloadDeckArt((info.me.deckCards || []).concat(info.opponent.deckCards || []));
     state = null;
     dom.titleOverlay.classList.add('hidden');
     dom.endOverlay.classList.add('hidden');
@@ -806,7 +825,7 @@
         hp: state.ai.hp, maxHp: state.ai.maxHp,
         rawCards: (state.ai.rawCards || []).slice(),
         foils: (state.ai.foils || []).slice(),
-        deckCount: state.ai.deck.length, deck: Array(state.ai.deck.length).fill(null),
+        deckCount: state.ai.deck.length, discardCount: state.ai.discard.length, deck: Array(state.ai.deck.length).fill(null),
         hand: state.ai.hand.slice(), unit: state.ai.unit ? Object.assign({}, state.ai.unit) : null
       },
       ai: {
@@ -815,7 +834,7 @@
         hp: state.player.hp, maxHp: state.player.maxHp,
         rawCards: (state.player.rawCards || []).slice(),
         foils: (state.player.foils || []).slice(),
-        deckCount: state.player.deck.length, deck: Array(state.player.deck.length).fill(null),
+        deckCount: state.player.deck.length, discardCount: state.player.discard.length, deck: Array(state.player.deck.length).fill(null),
         hand: Array(state.player.hand.length).fill(null), unit: state.player.unit ? Object.assign({}, state.player.unit) : null
       },
       stats: Object.assign({}, state.rivalStats)
@@ -1397,11 +1416,17 @@
         if (rivalEvades) flags.push('RIVAL EVADES');
         const flagsText = flags.length ? ` • ${flags.join(' • ')}` : '';
         dom.selectionText.textContent += ` • Clash: ${previewAtk}/${previewHp} vs ${rival.atk}/${rival.hp} (hit ${rivalHit}, take ${expectedRivalHit})${flagsText}`;
-        // Scannable clash outcome chip
+        // Scannable clash outcome chip (factors Swift, Thorns & Double Bite)
         const weKill = rivalHit >= rival.hp;
-        const theyKill = expectedRivalHit >= previewHp;
+        const ourFirstStrike = !weChilled && ourAbility === 'swift' && !(!rivalChilled && rivalAbility === 'swift');
+        const rivalThornsDmg = (!rivalChilled && rivalAbility === 'thorns' && rivalHit > 0) ? rivalStage.abilityVal : 0;
+        const rivalCleaveDmg = (!rivalChilled && rivalAbility === 'cleave') ? rivalStage.abilityVal : 0;
+        const weTakeIfHit = expectedRivalHit + rivalCleaveDmg;
+        const theyKill = ourFirstStrike
+          ? (rivalThornsDmg >= previewHp || (!weKill && weTakeIfHit + rivalThornsDmg >= previewHp))
+          : (weTakeIfHit + rivalThornsDmg >= previewHp);
         const pill = document.createElement('span');
-        if (weKill && (!theyKill || (!weChilled && ourAbility === 'swift' && !(!rivalChilled && rivalAbility === 'swift')))) {
+        if (weKill && !theyKill) {
           pill.className = 'clash-outcome-pill clash-outcome-pill--win';
           pill.textContent = '★ KILL!';
         } else if (weKill && theyKill) {
@@ -2277,7 +2302,8 @@
     const br = Col.getDeckBreakdown(deck);
     dom.deckModalTitle.textContent = deck.name;
     dom.deckModalSub.textContent = `${meta.name} • ${deck.style} • ${deck.tagline}`;
-    const deckCountPill = state ? `<span class="sum-pill">Deck ${typeof state.player.deckCount === 'number' ? state.player.deckCount : state.player.deck.length}</span><span class="sum-pill">Discard ${Array.isArray(state.player.discard) ? state.player.discard.length : 0}</span>` : '';
+    const discCount = state ? (typeof state.player.discardCount === 'number' ? state.player.discardCount : (Array.isArray(state.player.discard) ? state.player.discard.length : 0)) : 0;
+    const deckCountPill = state ? `<span class="sum-pill">Deck ${typeof state.player.deckCount === 'number' ? state.player.deckCount : state.player.deck.length}</span><span class="sum-pill">Discard ${discCount}</span>` : '';
     dom.deckModalBody.innerHTML = `<div class="deck-summary-pills"><span class="sum-pill">${br.total} Cards</span><span class="sum-pill">${br.unitTotal} Units</span><span class="sum-pill">${br.spellTotal} Spells</span>${deckCountPill}<span class="sum-pill">${Data.MAX_ROUNDS} Rounds</span></div>`;
     const deckFoilSet = new Set(Array.isArray(deck.foils) ? deck.foils : []);
     br.units.forEach(({ def: line, count }) => {

@@ -705,3 +705,25 @@ test('v23 audio SFX, QoL filters, clash outcome pill, shortcuts, and arena effec
   assert.match(colUiSrc, /deck-record-pill/);
   assert.match(colUiSrc, /cardRarityFilter/);
 });
+
+test('all 36 unit art files are precached in sw.js with resilient caching and SVG/fallback safeguards', () => {
+  const context = loadBrowserScript('js/data.js');
+  const Data = context.DDData;
+  const swSrc = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  const artSrc = fs.readFileSync(path.join(__dirname, '..', 'js/art.js'), 'utf8');
+  const gameSrc = fs.readFileSync(path.join(__dirname, '..', 'js/game.js'), 'utf8');
+
+  let unitArtCount = 0;
+  for (const line of Object.values(Data.UNIT_LINES)) {
+    for (const stage of line.stages) {
+      unitArtCount += 1;
+      assert.ok(swSrc.includes(stage.art), `sw.js missing unit art: ${stage.art}`);
+    }
+  }
+  assert.equal(unitArtCount, 36);
+  assert.match(swSrc, /Promise\.allSettled/);
+  assert.match(artSrc, /uniquifySvgIds/);
+  assert.match(artSrc, /card-art-fallback/);
+  assert.match(gameSrc, /function preloadDeckArt/);
+  assert.match(gameSrc, /discardCount:\s*state\.ai\.discard\.length/);
+});

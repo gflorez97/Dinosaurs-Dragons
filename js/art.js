@@ -2,6 +2,21 @@
 (function (global) {
   'use strict';
 
+  let svgUidCounter = 0;
+  function uniquifySvgIds(svgMarkup) {
+    if (!svgMarkup) return svgMarkup;
+    const suffix = `u${++svgUidCounter}`;
+    const ids = [];
+    svgMarkup.replace(/\bid="([^"]+)"/g, (_m, id) => { ids.push(id); return _m; });
+    if (!ids.length) return svgMarkup;
+    let out = svgMarkup;
+    ids.forEach((id) => {
+      const next = `${id}-${suffix}`;
+      out = out.split(`id="${id}"`).join(`id="${next}"`).split(`url(#${id})`).join(`url(#${next})`);
+    });
+    return out;
+  }
+
   const ICONS = {
     sword: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.8 3.2c-.5-.5-1.3-.4-2 .1l-8.1 7.6-1.5-1.5a1 1 0 0 0-1.4 0l-.8.8a1 1 0 0 0 0 1.4l1.4 1.4-4.7 4.7a1 1 0 0 0 0 1.4l1.2 1.2a1 1 0 0 0 1.4 0l4.7-4.7 1.4 1.4a1 1 0 0 0 1.4 0l.8-.8a1 1 0 0 0 0-1.4l-1.5-1.5 7.6-8.1c.5-.7.6-1.5.1-2z"/></svg>`,
     heart: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21.2l-1.3-1.2C5.2 15.1 2 12.1 2 8.4 2 5.3 4.4 3 7.4 3c1.8 0 3.5.9 4.6 2.2C13.1 3.9 14.8 3 16.6 3 19.6 3 22 5.3 22 8.4c0 3.7-3.2 6.7-8.7 11.6L12 21.2z"/></svg>`,
@@ -423,7 +438,7 @@
             </div>
             <div class="card-origin-strip">${def.origin}</div>
             <div class="card-art-window">
-              <img class="card-art-img" src="${artUrl}" alt="${stage.name}" draggable="false" />
+              <img class="card-art-img" src="${artUrl}" alt="${stage.name}" draggable="false" decoding="async" />
               ${evadeReady ? `<span class="evade-ready-badge" title="Dodge Ready">${ICONS.feather}<span>DODGE</span></span>` : ''}
               <div class="card-art-sheen"></div>
               ${foil ? '<div class="card-foil-layer" aria-hidden="true"></div>' : ''}
@@ -441,7 +456,7 @@
           </div>
           ${foil ? '<span class="card-foil-badge" title="Foil Variant" aria-hidden="true">✦</span>' : ''}
         </div>
-        ${getEvoFrameDecorSVG(faction, level)}
+        ${uniquifySvgIds(getEvoFrameDecorSVG(faction, level))}
         <div class="card-stat-badge card-stat-atk ${atkBuffed ? 'is-buffed' : ''}" title="Power">
           <span class="stat-icon">${ICONS.sword}</span>
           <span class="stat-num">${atk}</span>
@@ -454,7 +469,7 @@
       `;
     } else {
       const altUrl = foil && def.altArt ? `<img class="card-art-img" src="${def.altArt}" alt="${def.name}" draggable="false" />` : '';
-      const artContent = altUrl || SPELL_SVG_ART[def.svgArt] || '';
+      const artContent = altUrl || uniquifySvgIds(SPELL_SVG_ART[def.svgArt] || '');
       const effectIcon = getSpellEffectIcon(def.effectType);
       const targetTxt = def.target === 'ally_unit' ? 'Your Unit' : def.target === 'self_player' ? 'Your Life / Unit' : 'Enemy / Rival';
 
@@ -487,6 +502,19 @@
       `;
     }
 
+    // Graceful faction-crest fallback if any card image fails to load transiently
+    el.querySelectorAll('img.card-art-img').forEach((img) => {
+      img.addEventListener('error', () => {
+        if (img.dataset.fallbackDone) return;
+        img.dataset.fallbackDone = '1';
+        img.style.display = 'none';
+        const fb = document.createElement('div');
+        fb.className = 'card-art-fallback';
+        fb.innerHTML = faction === 'dragons' ? ICONS.dragonCrest : ICONS.dinoCrest;
+        if (img.parentNode) img.parentNode.insertBefore(fb, img.nextSibling);
+      });
+    });
+
     return el;
   }
 
@@ -498,6 +526,19 @@
         <div class="card-back-crest">${faction === 'dragons' ? ICONS.dragonCrest : ICONS.dinoCrest}</div>
       </div>
     `;
+    // Graceful faction-crest fallback if any card image fails to load transiently
+    el.querySelectorAll('img.card-art-img').forEach((img) => {
+      img.addEventListener('error', () => {
+        if (img.dataset.fallbackDone) return;
+        img.dataset.fallbackDone = '1';
+        img.style.display = 'none';
+        const fb = document.createElement('div');
+        fb.className = 'card-art-fallback';
+        fb.innerHTML = faction === 'dragons' ? ICONS.dragonCrest : ICONS.dinoCrest;
+        if (img.parentNode) img.parentNode.insertBefore(fb, img.nextSibling);
+      });
+    });
+
     return el;
   }
 
