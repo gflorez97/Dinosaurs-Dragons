@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=24" />
+  <link rel="stylesheet" href="styles.css?v=25" />
 </head>
 <body>
   <!-- Vivid tabletop wood backdrop for desktop -->
@@ -70,11 +70,14 @@
         </div>
       </header>
 
-      <!-- Live Plain-Language Action Feed (tap to open full Match Log) -->
-      <button class="action-feed" id="actionFeed" type="button" aria-live="polite" title="Tap to view full battle log">
-        <span class="action-feed-dot"></span>
-        <span class="action-feed-text" id="actionFeedText">Battle start! Play 1 of 3 cards each round.</span>
-      </button>
+      <!-- Live Plain-Language Action Feed + Active Biome Pill -->
+      <div class="feed-biome-row">
+        <button class="action-feed" id="actionFeed" type="button" aria-live="polite" title="Tap to view full battle log">
+          <span class="action-feed-dot"></span>
+          <span class="action-feed-text" id="actionFeedText">Battle start! Play 1 of 3 cards each round.</span>
+        </button>
+        <button class="biome-pill" id="biomePill" type="button" title="Tap to view active battlefield biome rule">⚔ Classic</button>
+      </div>
 
       <!-- Casual First-Match Coach Tip (dismissible permanently) -->
       <div class="coach-tip-bar hidden" id="coachTipBar" role="status" aria-live="polite">
@@ -208,15 +211,22 @@
           <div class="deck-picker" id="deckPicker" role="radiogroup" aria-label="Choose deck"></div>
 
           <div class="title-actions">
-            <button class="arcade-btn arcade-btn--play arcade-btn--rich" id="btnPlay" type="button">
-              <span class="btn-rich-icon" id="iconPlayBtn" aria-hidden="true"></span>
-              <span class="btn-rich-copy"><strong>PLAY VS AI</strong><small>Solo Battle • 20-Card Decks</small></span>
-            </button>
+            <div class="title-play-row">
+              <button class="arcade-btn arcade-btn--play arcade-btn--rich" id="btnPlay" type="button">
+                <span class="btn-rich-icon" id="iconPlayBtn" aria-hidden="true"></span>
+                <span class="btn-rich-copy"><strong>PLAY VS AI</strong><small>Solo Battle</small></span>
+              </button>
+              <button class="arcade-btn arcade-btn--gauntlet arcade-btn--rich" id="btnGauntlet" type="button">
+                <span class="btn-rich-icon" id="iconGauntletBtn" aria-hidden="true">👑</span>
+                <span class="btn-rich-copy"><strong>GAUNTLET</strong><small>3 Bosses</small></span>
+              </button>
+            </div>
             <div class="title-diff-row" id="titleDiffRow" role="radiogroup" aria-label="Solo AI difficulty">
               <span class="title-diff-lbl">AI:</span>
               <button type="button" class="col-chip" data-diff="easy">Easy</button>
               <button type="button" class="col-chip" data-diff="normal">Normal</button>
               <button type="button" class="col-chip" data-diff="hard">Hard (+30%)</button>
+              <button type="button" class="col-chip col-chip--biome" id="btnTitleBiome" title="Tap to cycle battlefield biome">🎲 Random</button>
             </div>
             <div class="title-actions-row">
               <button class="arcade-btn arcade-btn--online arcade-btn--rich is-dinos" id="btnOnline" type="button">
@@ -414,6 +424,22 @@
       </div>
     </div>
 
+    <!-- ============ 3-BOSS SOLO GAUNTLET MODAL ============ -->
+    <div class="overlay overlay--modal hidden" id="gauntletOverlay" role="dialog" aria-modal="true" aria-labelledby="gauntletTitle">
+      <div class="wood-frame-panel modal-shell">
+        <div class="parchment-panel modal-parchment">
+          <header class="modal-header">
+            <div>
+              <h3 class="modal-title" id="gauntletTitle">3-Boss Gauntlet</h3>
+              <p class="modal-sub" id="gauntletSub">Defeat 3 bosses for +120 ◆ &amp; a guaranteed ✦ Foil!</p>
+            </div>
+            <button class="icon-btn icon-btn--close" id="btnCloseGauntlet" type="button" aria-label="Close Gauntlet"></button>
+          </header>
+          <div class="modal-body" id="gauntletBody"></div>
+        </div>
+      </div>
+    </div>
+
     <!-- ============ SETTINGS & ACCESSIBILITY MODAL ============ -->
     <div class="overlay overlay--modal hidden" id="settingsOverlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
       <div class="wood-frame-panel modal-shell">
@@ -479,18 +505,18 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
-  <script src="js/data.js?v=24"></script>
-  <script src="js/progression.js?v=24"></script>
-  <script src="js/collection.js?v=24"></script>
-  <script src="js/multiplayer.js?v=24"></script>
-  <script src="js/audio.js?v=24"></script>
-  <script src="js/prefs.js?v=24"></script>
-  <script src="js/art.js?v=24"></script>
-  <script src="js/zoom.js?v=24"></script>
-  <script src="js/profile-ui.js?v=24"></script>
-  <script src="js/collection-ui.js?v=24"></script>
-  <script src="js/ai.js?v=24"></script>
-  <script src="js/game.js?v=24"></script>
+  <script src="js/data.js?v=25"></script>
+  <script src="js/progression.js?v=25"></script>
+  <script src="js/collection.js?v=25"></script>
+  <script src="js/multiplayer.js?v=25"></script>
+  <script src="js/audio.js?v=25"></script>
+  <script src="js/prefs.js?v=25"></script>
+  <script src="js/art.js?v=25"></script>
+  <script src="js/zoom.js?v=25"></script>
+  <script src="js/profile-ui.js?v=25"></script>
+  <script src="js/collection-ui.js?v=25"></script>
+  <script src="js/ai.js?v=25"></script>
+  <script src="js/game.js?v=25"></script>
   <script>
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
       window.addEventListener('load', () => {

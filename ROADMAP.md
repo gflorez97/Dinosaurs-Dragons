@@ -1,8 +1,8 @@
 # Dinosaurs & Dragons — Next Steps & Gameplay Design Roadmap
 
-> **Current snapshot (`?v=24`):**
-> - **Core game:** Snappy 9-round, 18-HP vertical mobile card battler with uncapped unit HP, **8 balanced 20-card starter decks** (4 Dinosaurs, 4 Dragons — `46.6%` vs `45.5%` across 8,000 simulated games, 7.8-pt spread), **12 three-stage evolution lines** (24 compressed painted JPGs + 12 custom SVGs), **20 pure-action vector spells**, **11 unit abilities** (`Swift`, `Riptide`, `Scorch`, `Crush`, `Armor`, `Mend`, `Grow`, `Evade`, `Thorns`, `Chill`, `Double Bite`), and comeback **Resolve**.
-> - **Features shipped:** AI (`Easy`/`Normal`/`Hard`), online multiplayer (Friend Rooms + Random Match via public MQTT WSS relays, turn timer, quick emotes), Collection & Deckbuilder (copy caps `6/unit`, `3/spell`, search/rarity/`Unmaxed` filters, deck `W–L` badges, `✦ Foil` variants), Player Profile & Progression (Amber `◆`, Shards `✧`, Booster Packs with **Epic Pity 5/5**, crafting, **7-day login streak ladder**, daily quests, **12 badges**, recent battles, **`DD2:` / `.json` portable save backup**), card zoom inspector, ambient arena embers/fireflies, danger vignette, victory confetti, frost ring & double-slash FX, procedural Web Audio SFX, keyboard shortcuts, last-deck persistence, PWA (`manifest.json` + offline `sw.js`), CI workflow, and `server/worker/` Cloudflare Durable Objects scaffold.
+> **Current snapshot (`?v=25`):**
+> - **Core game:** Snappy 9-round, 18-HP vertical mobile card battler with uncapped unit HP, **8 balanced 20-card starter decks** (4 Dinosaurs, 4 Dragons — `46.6%` vs `45.5%` across 8,000 simulated games, 7.8-pt spread), **12 three-stage evolution lines** (24 compressed painted JPGs + 12 custom SVGs, all 36 precached offline in `sw.js`), **20 pure-action vector spells**, **11 unit abilities** (`Swift`, `Riptide`, `Scorch`, `Crush`, `Armor`, `Mend`, `Grow`, `Evade`, `Thorns`, `Chill`, `Double Bite`), **6 Battlefield Biomes** (`Classic`, `Caldera`, `Swamp`, `Canopy`, `Eclipse`, `Shrine` with biome-aware AI & online sync), and comeback **Resolve**.
+> - **Features shipped:** AI (`Easy`/`Normal`/`Hard`), **3-Boss Solo Gauntlet** (6 themed opposite-faction bosses, passives, `+40◆` / `+120◆ + ✦ Foil` rewards), online multiplayer (Friend Rooms + Random Match via public MQTT WSS relays, turn timer, quick emotes), Collection & Deckbuilder (copy caps `6/unit`, `3/spell`, search/rarity/`Unmaxed` filters, deck `W–L` badges, `✦ Foil` variants), Player Profile & Progression (Amber `◆`, Shards `✧`, Booster Packs with **Epic Pity 5/5**, crafting, **7-day login streak ladder**, daily quests, **13 badges**, recent battles, **`DD2:` / `.json` portable save backup**), card zoom inspector, ambient arena embers/fireflies, danger vignette, victory confetti, frost ring & double-slash FX, procedural Web Audio SFX, keyboard shortcuts, last-deck persistence, PWA (`manifest.json` + offline `sw.js`), CI workflow, and `server/worker/` Cloudflare Durable Objects scaffold.
 > - **Still open:** Live production multiplayer hosting (`server/worker/` deploy), cloud account sync across devices, painted art for the 20 spells & 4 SVG unit lines, and deeper battle variety modes.
 
 ---
@@ -11,20 +11,15 @@
 
 The core 3-card-hand, 1-card-per-turn, evolve-on-duplicate loop is fast and readable on mobile. The highest-fun upgrades keep that simplicity while adding **dramatic choices and replayability**:
 
-### 1. Rotating Battlefield Biomes (Match Modifiers)
-Pick a random (or selectable) arena modifier each duel so two matches with the same decks play differently:
-- **Volcanic Caldera:** `Scorch`, `Crush`, and `Double Bite` deal `+1` DMG.
-- **Amber Swamp:** All `Mend` and player-healing spells heal `+1` extra HP.
-- **High Canopy:** Freshly summoned Lv.1 units enter with `+1` HP.
-- **Blood Eclipse:** Starting Round 6, all excess damage to players is doubled (thrilling late-game swings!).
-- **Tidal Shrine:** `Riptide` and `Chill` also give your player `+1` HP when triggered.
-- *Bonus:* Tie each biome to its own color tint, custom arena SVG emblems, and ambient particles!
+### 1. Rotating Battlefield Biomes — ✅ Shipped in `?v=25`
+6 biomes live (`Classic`, `Volcanic Caldera`, `Amber Swamp`, `High Canopy`, `Blood Eclipse`, `Tidal Shrine`) with arena tinting, biome-aware AI, `#biomePill` rules trigger, title selector, and online Host→Guest sync.
+- *Future Biome ideas:* **Petrified Ruins** (Spells cost/grant `+1` extra buff OR Lv.3 Apex Surge grants `+3/+2`), **Tempest Gorge** (Round 1/4/7 first striker flips randomly), **Tar Pit** (Units lose `Swift` but gain `+1` Armor), and **custom illustrated biome backgrounds**!
 
-### 2. Signature Faction Powers ("Limit Break" / Instinct Gauge)
-Add a **once-per-match charge button** beside the player's HUD that fills from 0 → 4 (gains `+1` on taking ≥3 DMG, evolving a unit, or losing a unit):
-- **Dinosaurs — *Primal Surge*:** Give your unit `+1/+1` and `Swift` for this clash.
-- **Dragons — *Draconic Roar*:** Deal `2` DMG to the enemy unit and `1` DMG to the rival.
-- **Why it's fun:** Creates memorable comeback turns without complicating opening hands or adding extra cards to learn.
+### 2. Rethought Alternative to "Faction Limit Break" (Evaluating Before Building!)
+The original generic gauge (*Primal Surge* / *Draconic Roar*) overlaps too much with **Resolve** and feels bolted-on as an extra HUD button. Three stronger, cleaner alternatives that fit the 3-card-hand identity better:
+- **Option A — Archetype Apex Relics (Deck-Identity Power):** Instead of one button per faction, each **archetype / deck style** (Aggro, Defense, Speed, Control, Counter) brings a distinct 1-time *Relic* you can trigger in place of playing a card (so turn order still matters!). No extra "free action" spam — real tactical tension between playing a card vs spending your turn on the Relic.
+- **Option B — "Primal Oath" / Pre-Match Stance (Zero Extra Combat Buttons!):** Choose 1 of 3 lightweight passive crests before battle (e.g., *Hunter's Mark*, *Iron Bark*, *Amber Hoard*) — pairs organically with **Biomes**!
+- **Option C — Evolution Milestone Bonus (Zero Extra UI!):** Ditch separate gauges completely; reward **reaching Lv.3** with a faction-signature burst (Dinos: *Stampede* `+1 ATK` + optional `Swift`; Dragons: *Cataclysm* `2` splash DMG to enemy unit/rival). Rewards the game's core fantasy — evolving units!
 
 ### 3. Round-1 Mulligan & "Evolution Hint" Preview Depth
 - **1-Card Mulligan:** Before your first turn in Round 1, tap any unwanted card in hand once to shuffle it back and draw a fresh card — cuts unlucky starting hands while adding quick skill expression.

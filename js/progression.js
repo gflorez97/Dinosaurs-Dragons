@@ -107,6 +107,7 @@
     { id: 'cards_28', name: 'Binder Builder', desc: 'Unlock 28/32 unique cards.', title: 'Archivist', rewardAmber: 80, check: (p) => getRawUnlockedCount(p) >= 28 },
     { id: 'online_1', name: 'Sky Duelist', desc: 'Win 1 online duel.', title: 'Sky Duelist', rewardAmber: 100, check: (p) => p.stats.onlineWins >= 1 },
     { id: 'hard_1', name: 'Hardcore Tamer', desc: 'Win 1 match vs Hard AI.', title: 'Apex Tamer', rewardAmber: 90, check: (p) => (p.stats.hardWins || 0) >= 1 },
+    { id: 'gauntlet_1', name: 'Boss Slayer', desc: 'Clear the 3-Boss Gauntlet.', title: 'Gauntlet Champion', rewardAmber: 100, check: (p) => (p.gauntlet && p.gauntlet.clears >= 1) },
     { id: 'wins_10', name: 'Apex Veteran', desc: 'Win 10 total battles.', title: 'Apex Champion', rewardAmber: 120, check: (p) => p.stats.wins >= 10 }
   ];
 
@@ -239,7 +240,8 @@
       quests: pickDailyQuests(dateKey),
       dailyGiftDate: '',
       firstWinDate: '',
-      backfilledFromHistory: false
+      backfilledFromHistory: false,
+      gauntlet: { active: false, stage: 0, deckId: '', clears: 0, bestStage: 0 }
     };
   }
 
@@ -310,6 +312,14 @@
     p.loginStreak = Math.max(0, Math.min(7, Math.floor(Number(raw.loginStreak) || (lastGift ? 1 : 0))));
     p.firstWinDate = typeof raw.firstWinDate === 'string' ? raw.firstWinDate : '';
     p.backfilledFromHistory = Boolean(raw.backfilledFromHistory);
+    const rg = raw.gauntlet && typeof raw.gauntlet === 'object' ? raw.gauntlet : {};
+    p.gauntlet = {
+      active: Boolean(rg.active),
+      stage: Math.max(0, Math.min(2, Math.floor(Number(rg.stage) || 0))),
+      deckId: typeof rg.deckId === 'string' ? rg.deckId : '',
+      clears: Math.max(0, Math.floor(Number(rg.clears) || 0)),
+      bestStage: Math.max(0, Math.min(3, Math.floor(Number(rg.bestStage) || 0)))
+    };
     const today = getTodayKey();
     if (raw.questsDate === today && Array.isArray(raw.quests) && raw.quests.length === 3) {
       p.questsDate = today;
@@ -879,6 +889,53 @@
     return fresh;
   }
 
+  function getGauntletState() {
+    const p = getProfile();
+    return Object.assign({}, p.gauntlet || { active: false, stage: 0, deckId: '', clears: 0, bestStage: 0 });
+  }
+  function startGauntlet(deckId) {
+    const p = getProfile();
+    p.gauntlet = Object.assign({}, p.gauntlet || {}, { active: true, stage: 0, deckId: String(deckId || '') });
+    save();
+    return getGauntletState();
+  }
+  function advanceGauntletWin(stageNum, rng) {
+    const p = getProfile();
+    const g = p.gauntlet || { active: true, stage: 0, deckId: '', clears: 0, bestStage: 0 };
+    const st = Math.max(1, Math.min(3, Math.floor(Number(stageNum) || 1)));
+    g.bestStage = Math.max(g.bestStage || 0, st);
+    let bonusAmber = 0;
+    let bonusCard = null;
+    let cleared = false;
+    if (st >= 3) {
+      cleared = true;
+      g.active = false;
+      g.stage = 0;
+      g.clears = (g.clears || 0) + 1;
+      bonusAmber = 120;
+      p.amber += bonusAmber;
+      const cid = rollCardId({ rng, minRarity: 'rare', preferMissing: true });
+      bonusCard = grantCardDrop(cid, true);
+    } else {
+      g.active = true;
+      g.stage = st; // 0-indexed next boss index (1 for Stage 2, 2 for Stage 3)
+      if (st === 2) { bonusAmber = 40; p.amber += bonusAmber; }
+    }
+    p.gauntlet = g;
+    const newAchievements = checkAchievements();
+    save();
+    return { cleared, nextStage: st + 1, bonusAmber, bonusCard, newAchievements, gauntlet: Object.assign({}, g) };
+  }
+  function failGauntlet() {
+    const p = getProfile();
+    const g = p.gauntlet || { active: false, stage: 0, deckId: '', clears: 0, bestStage: 0 };
+    g.active = false;
+    g.stage = 0;
+    p.gauntlet = g;
+    save();
+    return Object.assign({}, g);
+  }
+
   global.DDProgression = {
     SCHEMA_VERSION,
     PACK_COSTS,
@@ -919,6 +976,10 @@
     exportSaveString,
     importSaveString,
     resetAllProgress,
+    getGauntletState,
+    startGauntlet,
+    advanceGauntletWin,
+    failGauntlet,
     resetCache
   };
 })(window);

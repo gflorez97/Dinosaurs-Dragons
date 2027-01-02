@@ -80,6 +80,13 @@
     titleOverlay: document.getElementById('titleOverlay'),
     deckPicker: document.getElementById('deckPicker'),
     btnPlay: document.getElementById('btnPlay'),
+    btnGauntlet: document.getElementById('btnGauntlet'),
+    btnTitleBiome: document.getElementById('btnTitleBiome'),
+    biomePill: document.getElementById('biomePill'),
+    gauntletOverlay: document.getElementById('gauntletOverlay'),
+    btnCloseGauntlet: document.getElementById('btnCloseGauntlet'),
+    gauntletSub: document.getElementById('gauntletSub'),
+    gauntletBody: document.getElementById('gauntletBody'),
     btnOnline: document.getElementById('btnOnline'),
     btnCollection: document.getElementById('btnCollection'),
     iconPlayBtn: document.getElementById('iconPlayBtn'),
@@ -180,6 +187,55 @@
   const MATCH_HISTORY_KEY = 'dd_match_history_v1';
   const COACH_KEY = 'dd_tips_dismissed_v1';
   const LAST_DECK_KEY = 'dd_last_deck_v1';
+  const BIOME_PREF_KEY = 'dd_biome_pref_v1';
+  const BIOME_CYCLE = ['random', 'classic', 'caldera', 'swamp', 'canopy', 'eclipse', 'shrine'];
+  let chosenBiomeMode = 'random';
+  try {
+    const savedB = global.localStorage ? global.localStorage.getItem(BIOME_PREF_KEY) : '';
+    if (savedB && BIOME_CYCLE.includes(savedB)) chosenBiomeMode = savedB;
+  } catch (_e) { /* ignore */ }
+  function saveBiomePref(mode) {
+    chosenBiomeMode = BIOME_CYCLE.includes(mode) ? mode : 'random';
+    try { if (global.localStorage) global.localStorage.setItem(BIOME_PREF_KEY, chosenBiomeMode); } catch (_e) { /* ignore */ }
+    updateTitleBiomeBtn();
+  }
+  function updateTitleBiomeBtn() {
+    if (!dom.btnTitleBiome) return;
+    if (chosenBiomeMode === 'random') dom.btnTitleBiome.textContent = '🎲 Random';
+    else {
+      const b = Data.getBiome(chosenBiomeMode);
+      dom.btnTitleBiome.textContent = `${b.icon} ${b.short}`;
+    }
+  }
+  function pickMatchBiome() {
+    return chosenBiomeMode === 'random' ? Data.pickRandomBiome() : chosenBiomeMode;
+  }
+  function getActiveBiomeId() {
+    return (state && state.biome) ? state.biome : 'classic';
+  }
+  function getHealBonus() { return getActiveBiomeId() === 'swamp' ? 1 : 0; }
+  function getBurnBonus() { return getActiveBiomeId() === 'caldera' ? 1 : 0; }
+  function getLv1HpBonus() { return getActiveBiomeId() === 'canopy' ? 1 : 0; }
+  function getExcessMult() { return (getActiveBiomeId() === 'eclipse' && state && state.round >= 6) ? 2 : 1; }
+  function triggerShrineHeal(side) {
+    if (getActiveBiomeId() !== 'shrine' || !state || !state[side]) return;
+    const f = state[side];
+    if (f.hp >= f.maxHp) return;
+    f.hp = Math.min(f.maxHp, f.hp + 1);
+    spawnFloatNumber(side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge, 'SHRINE +1 HP', 'heal', 8);
+    logAction(`Tidal Shrine healed ${side === 'player' ? 'you' : 'rival'} +1 HP`, 'green');
+  }
+  function applyBiomeUI() {
+    const b = Data.getBiome(getActiveBiomeId());
+    if (dom.shell) dom.shell.setAttribute('data-biome', b.id);
+    if (dom.biomePill) {
+      const hotEclipse = b.id === 'eclipse' && state && state.round >= 6;
+      dom.biomePill.textContent = hotEclipse ? `${b.icon} ×2!` : `${b.icon} ${b.short}`;
+      dom.biomePill.className = `biome-pill is-${b.id}${hotEclipse ? ' is-hot' : ''}`;
+      dom.biomePill.title = `${b.name}: ${b.desc} (tap for info)`;
+    }
+  }
+  let lastGauntletOutcome = null;
   function saveLastDeck(deckId) {
     try { if (global.localStorage && deckId) global.localStorage.setItem(LAST_DECK_KEY, String(deckId)); } catch (_e) { /* ignore */ }
   }
@@ -233,9 +289,11 @@
   }
   function isSideChilled(side) {
     if (!state) return false;
-    const mine = state[side]?.unit;
+    const mine = state[side];
+    if (!mine || !mine.unit) return false;
+    if (mine.bossChilledRound && mine.bossChilledRound === state.round) return true;
     const opp = state[side === 'player' ? 'ai' : 'player']?.unit;
-    if (!mine || !opp) return false;
+    if (!opp) return false;
     const oppDef = Data.getCardDef(opp.lineId);
     return Boolean(oppDef && oppDef.ability === 'chill');
   }
@@ -537,6 +595,8 @@
     dom.btnCloseMp.innerHTML = Art.ICONS.close;
     dom.btnCloseCol.innerHTML = Art.ICONS.close;
     if (dom.btnCloseProfile) dom.btnCloseProfile.innerHTML = Art.ICONS.close;
+    if (dom.btnCloseGauntlet) dom.btnCloseGauntlet.innerHTML = Art.ICONS.close;
+    updateTitleBiomeBtn();
     dom.mpNameInput.value = MP.getSavedName() || (Prog ? Prog.getProfile().name : '');
     dom.mpCodeInput.value = MP.genCode();
     syncSettingsUI();
@@ -736,6 +796,7 @@
     state = {
       round: 1, firstActor: 'player', actedThisRound: { player: false, ai: false },
       phase: 'player_turn', selectedIdx: -1,
+      biome: pickMatchBiome(), boss: null,
       player: createFighter(pDeck, 'You'), ai: createFighter(aDeck, 'AI'),
       stats: { evolutions: 0, dmgDealt: 0 },
       rivalStats: { evolutions: 0, dmgDealt: 0 }
@@ -743,15 +804,127 @@
     drawOpeningHand(state.player);
     drawOpeningHand(state.ai);
     applyFactionTheme(state.player, state.ai);
+    applyBiomeUI();
     dom.titleOverlay.classList.add('hidden');
     dom.endOverlay.classList.add('hidden');
     dom.deckOverlay.classList.add('hidden');
     dom.multiplayerOverlay.classList.add('hidden');
     dom.collectionOverlay.classList.add('hidden');
+    if (dom.gauntletOverlay) dom.gauntletOverlay.classList.add('hidden');
     renderAll();
-    resetBattleLog(`Match start vs ${aDeck.name}! Play 1 card to end your turn.`, 'gold');
-    showCallout(`R1/${Data.MAX_ROUNDS} • YOU FIRST`, pDeck.faction === 'dinos' ? 'green' : 'red');
+    const bObj = Data.getBiome(state.biome);
+    resetBattleLog(`Match start vs ${aDeck.name} in ${bObj.icon} ${bObj.name}! (${bObj.tagline})`, 'gold');
+    showCallout(bObj.id === 'classic' ? `R1/${Data.MAX_ROUNDS} • YOU FIRST` : `${bObj.icon} ${bObj.name.toUpperCase()}`, pDeck.faction === 'dinos' ? 'green' : 'red');
     Audio.SFX.draw();
+  }
+
+  function startGauntletMatch(deckId, stageIndex) {
+    beginMatchRecord();
+    if (isOnline()) MP.leave();
+    matchMode = 'gauntlet';
+    lastGauntletOutcome = null;
+    localRematchReady = false; remoteRematchReady = false;
+    mpOpponentProfile = null;
+    Audio.unlock();
+    const pDeck = getDeckObj(deckId || chosenDeckId);
+    if (!pDeck) return;
+    chosenFaction = pDeck.faction; chosenDeckId = pDeck.id;
+    saveLastDeck(pDeck.id);
+    const bosses = Data.getGauntletBosses(pDeck.faction);
+    const idx = Math.max(0, Math.min(bosses.length - 1, Number(stageIndex) || 0));
+    const boss = bosses[idx];
+    const bDeckBase = Data.getDeck(boss.deckId);
+    const aDeck = Object.assign({}, bDeckBase, { name: boss.name });
+    preloadDeckArt(pDeck.cards.concat(aDeck.cards));
+    const aiFighter = createFighter(aDeck, boss.name);
+    aiFighter.hp = boss.hp; aiFighter.maxHp = boss.hp;
+    if (boss.passiveId === 'start_unit' && boss.startUnitLineId) {
+      const s1 = Data.getUnitStage(boss.startUnitLineId, 1);
+      if (s1) aiFighter.unit = { lineId: boss.startUnitLineId, level: 1, atk: s1.atk, hp: s1.hp, atkDebuff: 0, tempSwift: false, evadeReady: false };
+    }
+    state = {
+      round: 1, firstActor: 'player', actedThisRound: { player: false, ai: false },
+      phase: 'player_turn', selectedIdx: -1,
+      biome: boss.biomeId || 'classic', boss: Object.assign({}, boss),
+      player: createFighter(pDeck, 'You'), ai: aiFighter,
+      stats: { evolutions: 0, dmgDealt: 0 },
+      rivalStats: { evolutions: 0, dmgDealt: 0 }
+    };
+    drawOpeningHand(state.player);
+    drawOpeningHand(state.ai);
+    applyFactionTheme(state.player, state.ai);
+    applyBiomeUI();
+    dom.titleOverlay.classList.add('hidden');
+    dom.endOverlay.classList.add('hidden');
+    dom.deckOverlay.classList.add('hidden');
+    dom.multiplayerOverlay.classList.add('hidden');
+    dom.collectionOverlay.classList.add('hidden');
+    if (dom.gauntletOverlay) dom.gauntletOverlay.classList.add('hidden');
+    renderAll();
+    const bObj = Data.getBiome(state.biome);
+    resetBattleLog(`Gauntlet ${boss.stage}/3 vs ${boss.name} (${boss.hp} HP) • ${boss.passiveName}: ${boss.passiveDesc} • ${bObj.icon} ${bObj.short}`, 'gold');
+    showCallout(`BOSS ${boss.stage}/3: ${boss.name.toUpperCase()}!`, aiFighter.faction === 'dragons' ? 'red' : 'green');
+    Audio.SFX.evolve(2);
+  }
+
+  function openGauntletModal() {
+    if (!dom.gauntletOverlay || !dom.gauntletBody) return;
+    Audio.unlock(); Audio.SFX.select();
+    const gState = Prog ? Prog.getGauntletState() : { active: false, stage: 0, deckId: chosenDeckId, clears: 0, bestStage: 0 };
+    const runDeck = (gState.active && gState.deckId && getDeckObj(gState.deckId)) ? getDeckObj(gState.deckId) : getDeckObj(chosenDeckId);
+    const bosses = Data.getGauntletBosses(runDeck ? runDeck.faction : chosenFaction);
+    const nextIdx = gState.active ? Math.max(0, Math.min(2, gState.stage)) : 0;
+
+    if (dom.gauntletSub) {
+      dom.gauntletSub.textContent = `Deck: ${runDeck ? runDeck.name : 'Starter'} • Clears: ${gState.clears || 0}`;
+    }
+    dom.gauntletBody.innerHTML = '';
+    bosses.forEach((boss, idx) => {
+      const bObj = Data.getBiome(boss.biomeId);
+      const isCleared = gState.active && idx < nextIdx;
+      const isNext = idx === nextIdx;
+      const card = document.createElement('div');
+      card.className = `gauntlet-card ${isCleared ? 'is-cleared' : isNext ? 'is-next' : 'is-locked'}`;
+      const rwTxt = boss.stage === 3 ? '+120◆ + ✦ Foil!' : boss.stage === 2 ? '+40◆ bonus' : 'Standard reward';
+      card.innerHTML = `
+        <div class="gauntlet-stage-num">${isCleared ? '✓' : boss.stage}</div>
+        <div class="gauntlet-meta">
+          <strong>${boss.name} (${boss.hp} HP)</strong>
+          <span>${boss.passiveName}: ${boss.passiveDesc}</span>
+          <div class="gauntlet-tags">
+            <span class="sum-pill">${bObj.icon} ${bObj.short}</span>
+            <span class="sum-pill">${boss.difficulty.toUpperCase()}</span>
+            <span class="sum-pill sum-pill--custom">${rwTxt}</span>
+          </div>
+        </div>
+      `;
+      dom.gauntletBody.appendChild(card);
+    });
+
+    const footer = document.createElement('div');
+    footer.className = 'gauntlet-footer';
+    const goBtn = document.createElement('button');
+    goBtn.type = 'button';
+    goBtn.className = 'arcade-btn arcade-btn--gauntlet arcade-btn--sm';
+    goBtn.textContent = gState.active ? `CONTINUE: STAGE ${nextIdx + 1}/3` : 'START GAUNTLET (STAGE 1)';
+    goBtn.addEventListener('click', () => {
+      if (!gState.active && Prog) Prog.startGauntlet(runDeck.id);
+      startGauntletMatch(runDeck.id, nextIdx);
+    });
+    footer.appendChild(goBtn);
+    if (gState.active) {
+      const rstBtn = document.createElement('button');
+      rstBtn.type = 'button';
+      rstBtn.className = 'mini-pill-btn';
+      rstBtn.textContent = 'Restart Run with Current Deck';
+      rstBtn.addEventListener('click', () => {
+        if (Prog) Prog.startGauntlet(chosenDeckId);
+        startGauntletMatch(chosenDeckId, 0);
+      });
+      footer.appendChild(rstBtn);
+    }
+    dom.gauntletBody.appendChild(footer);
+    dom.gauntletOverlay.classList.remove('hidden');
   }
 
   function startOnlineHostMatch(info, swapFirst) {
@@ -769,6 +942,7 @@
     state = {
       round: 1, firstActor: hostFirst ? 'player' : 'ai', actedThisRound: { player: false, ai: false },
       phase: hostFirst ? 'player_turn' : 'ai_turn', selectedIdx: -1,
+      biome: Data.pickRandomBiome(), boss: null,
       player: createFighter(pDeck, me.name), ai: createFighter(oDeck, opp.name),
       stats: { evolutions: 0, dmgDealt: 0 },
       rivalStats: { evolutions: 0, dmgDealt: 0 }
@@ -776,6 +950,7 @@
     drawOpeningHand(state.player);
     drawOpeningHand(state.ai);
     applyFactionTheme(state.player, state.ai);
+    applyBiomeUI();
     dom.titleOverlay.classList.add('hidden');
     dom.endOverlay.classList.add('hidden');
     dom.deckOverlay.classList.add('hidden');
@@ -815,6 +990,7 @@
     const mappedPhase = state.phase === 'player_turn' ? 'ai_turn' : state.phase === 'ai_turn' ? 'player_turn' : state.phase;
     return {
       round: state.round,
+      biome: state.biome || 'classic',
       firstActor: state.firstActor === 'player' ? 'ai' : 'player',
       actedThisRound: { player: state.actedThisRound.ai, ai: state.actedThisRound.player },
       phase: mappedPhase,
@@ -1026,9 +1202,10 @@
       return { previewLevel: 1, tagText, tagKind: def.target === 'enemy_or_player' ? 'replace' : 'evolve', playable };
     }
     const resolve = Data.getResolveBonus(fighter);
+    const canopyBonus = getLv1HpBonus();
     if (!fighter.unit) {
       const stage = Data.getUnitStage(def.id, 1);
-      return { previewLevel: 1, tagText: `Summon ${stage.atk + resolve}/${stage.hp + resolve}`, tagKind: resolve > 0 ? 'evolve' : 'evolve', playable: true };
+      return { previewLevel: 1, tagText: `Summon ${stage.atk + resolve}/${stage.hp + resolve + canopyBonus}`, tagKind: 'evolve', playable: true };
     }
     if (fighter.unit.lineId === def.id) {
       if (fighter.unit.level < 3) {
@@ -1039,7 +1216,7 @@
       return { previewLevel: 3, tagText: `Apex +${Data.OVERCHARGE_ATK}/+${Data.OVERCHARGE_HP}`, tagKind: 'apex', playable: true };
     }
     const stage = Data.getUnitStage(def.id, 1);
-    return { previewLevel: 1, tagText: `Swap ${fighter.unit.atk}/${fighter.unit.hp} → ${stage.atk + resolve}/${stage.hp + resolve}`, tagKind: 'replace', playable: true };
+    return { previewLevel: 1, tagText: `Swap ${fighter.unit.atk}/${fighter.unit.hp} → ${stage.atk + resolve}/${stage.hp + resolve + canopyBonus}`, tagKind: 'replace', playable: true };
   }
 
   function getSlotEl(side) { return side === 'player' ? dom.playerSlot : dom.rivalSlot; }
@@ -1213,6 +1390,7 @@
       spawnFloatNumber(slot, 'EVADED!', 'buff', -22);
       Audio.SFX.swiftStrike(); emitGuestFx({ kind: 'sfx', name: 'swiftStrike' });
       logAction(`${side === 'player' ? 'Your' : 'Rival'} unit evaded ${rawDmg} DMG!`, 'green');
+      triggerShrineHeal(side);
       renderLane(side === 'player' ? 'player' : 'rival');
       return { dealt: 0, blocked: 0, evaded: true };
     }
@@ -1226,6 +1404,7 @@
 
   function renderAll() {
     if (!state) return;
+    applyBiomeUI();
     renderHud(); renderLane('rival'); renderLane('player'); renderHand(); renderSelectionBar();
     if (dom.btnEmote) dom.btnEmote.classList.toggle('hidden', !isOnline());
     if (!isOnline() && dom.emotePopover) dom.emotePopover.classList.add('hidden');
@@ -1373,7 +1552,7 @@
         let previewHp = 0;
         if (!u) {
           const stage = Data.getUnitStage(def.id, 1);
-          previewAtk = stage.atk + resolve; previewHp = stage.hp + resolve;
+          previewAtk = stage.atk + resolve; previewHp = stage.hp + resolve + getLv1HpBonus();
         } else if (u.lineId === def.id && u.level < 3) {
           const stage = Data.getUnitStage(def.id, u.level + 1);
           previewAtk = u.atk + (stage.atk - Data.getUnitStage(def.id, u.level).atk);
@@ -1382,7 +1561,7 @@
           previewAtk = u.atk + Data.OVERCHARGE_ATK; previewHp = u.hp + Data.OVERCHARGE_HP + Data.EVO_HEAL;
         } else {
           const stage = Data.getUnitStage(def.id, 1);
-          previewAtk = stage.atk + resolve; previewHp = stage.hp + resolve;
+          previewAtk = stage.atk + resolve; previewHp = stage.hp + resolve + getLv1HpBonus();
         }
         const rival = state.ai.unit;
         const rivalDef = Data.getCardDef(rival.lineId);
@@ -1459,7 +1638,7 @@
       } else if (!state.ai.unit && def.target === 'enemy_or_player') {
         preview = `${def.name}: deal ${def.faceValue || def.value} to rival`;
       } else if (def.effectType === 'heal_player') {
-        const gain = Math.min(state.player.maxHp - state.player.hp, def.value);
+        const gain = Math.min(state.player.maxHp - state.player.hp, def.value + getHealBonus());
         preview = `${def.name}: restore ${gain} LIFE`;
       }
       dom.selectionText.textContent = preview;
@@ -1606,7 +1785,7 @@
     const myEpoch = matchEpoch;
     state.phase = 'ai_turn'; renderHud(); renderHand(); renderSelectionBar();
     await wait(600); if (myEpoch !== matchEpoch || !state) return;
-    const aiIdx = AI.chooseCardIndex(state, Prefs ? Prefs.get().aiDifficulty : 'normal'); state.actedThisRound.ai = true;
+    const aiIdx = AI.chooseCardIndex(state, (state.boss && state.boss.difficulty) || (Prefs ? Prefs.get().aiDifficulty : 'normal')); state.actedThisRound.ai = true;
     if (aiIdx >= 0 && state.ai.hand[aiIdx]) {
       const cardId = state.ai.hand.splice(aiIdx, 1)[0];
       if (isCardPlayable(state.ai, cardId)) {
@@ -1630,6 +1809,25 @@
     state.firstActor = state.firstActor === 'player' ? 'ai' : 'player';
     if (drawCard(state.player)) newlyDrawnSlot = state.player.hand.length - 1;
     drawCard(state.ai); Audio.SFX.draw(); emitGuestFx({ kind: 'sfx', name: 'draw' });
+    // Biome & Boss round-start events
+    if (state.biome === 'eclipse' && state.round === 6) {
+      spawnScreenFlash('rgba(160,70,255,0.6)', true);
+      showCallout('🌑 BLOOD ECLIPSE: EXCESS ×2!', 'red');
+      logAction('Blood Eclipse intensified! Excess combat DMG is now DOUBLED (×2)!', 'gold');
+    }
+    if (state.boss && (state.round === 3 || state.round === 6)) {
+      if (state.boss.passiveId === 'chill_pulse' && state.player.unit) {
+        state.player.bossChilledRound = state.round;
+        if (Audio.SFX.chill) Audio.SFX.chill();
+        spawnFrostRing(dom.playerSlot);
+        spawnFloatNumber(dom.playerSlot, 'FROST PULSE!', 'note', -32);
+        logAction(`${state.boss.name} triggered Frost Pulse — your unit is Chilled this round!`, 'red');
+      } else if (state.boss.passiveId === 'swift_pulse' && state.ai.unit) {
+        state.ai.unit.tempSwift = true;
+        spawnFloatNumber(dom.rivalSlot, 'TAILWIND SWIFT!', 'buff', -30);
+        logAction(`${state.boss.name} triggered Tailwind Ambush — rival unit has Swift!`, 'green');
+      }
+    }
     const isFinal = state.round === Data.MAX_ROUNDS;
     if (state.firstActor === 'ai') {
       state.phase = 'ai_turn';
@@ -1651,15 +1849,17 @@
     }
     const oppSide = side === 'player' ? 'ai' : 'player';
     if (!state[oppSide].unit) return;
-    const hit = damageUnit(oppSide, Data.getUnitStage(lineId, level).abilityVal);
+    const burnBonus = getBurnBonus();
+    const rawScorch = Data.getUnitStage(lineId, level).abilityVal + burnBonus;
+    const hit = damageUnit(oppSide, rawScorch);
     if (hit.evaded) { await wait(340); return; }
     const { dealt, blocked } = hit;
     const oppSlot = getSlotEl(oppSide === 'player' ? 'player' : 'rival');
     Audio.SFX.spellDamage('dragons');
     spawnSparks(oppSlot, ['#ffd24d', '#ff5a1f', '#cc141c'], 16);
     spawnShockwave(oppSlot, '#ff6e2b', false);
-    spawnFloatNumber(oppSlot, blocked > 0 ? `SCORCH -${dealt} (🛡${blocked})` : `SCORCH -${dealt}`, 'dmg', -24);
-    logAction(`Scorch burned rival unit for ${dealt} DMG${blocked > 0 ? ` (${blocked} blocked)` : ''}`, 'red');
+    spawnFloatNumber(oppSlot, blocked > 0 ? `SCORCH -${dealt} (🛡${blocked})` : `SCORCH -${dealt}${burnBonus ? ' 🔥' : ''}`, 'dmg', -24);
+    logAction(`Scorch burned rival unit for ${dealt} DMG${burnBonus ? ' (Caldera +1)' : ''}${blocked > 0 ? ` (${blocked} blocked)` : ''}`, 'red');
     pulseAnim(oppSlot, 'anim-hit', 340); renderLane(oppSide === 'player' ? 'player' : 'rival');
     if (side === 'player') state.stats.dmgDealt += dealt;
     else if (state.rivalStats) state.rivalStats.dmgDealt += dealt;
@@ -1734,14 +1934,16 @@
       }
       if (actor.unit) actor.discard.push(actor.unit.lineId);
       const s1 = Data.getUnitStage(def.id, 1); const resolve = Data.getResolveBonus(actor);
-      actor.unit = { lineId: def.id, level: 1, atk: s1.atk + resolve, hp: s1.hp + resolve, atkDebuff: 0, tempSwift: false, evadeReady: def.ability === 'evade' };
+      const canopyBonus = getLv1HpBonus();
+      actor.unit = { lineId: def.id, level: 1, atk: s1.atk + resolve, hp: s1.hp + resolve + canopyBonus, atkDebuff: 0, tempSwift: false, evadeReady: def.ability === 'evade' };
       renderLane(side === 'player' ? 'player' : 'rival');
       renderLane(oppSide === 'player' ? 'player' : 'rival');
       Audio.SFX.summon(actor.faction); emitGuestFx({ kind: 'sfx', name: 'summon', arg: actor.faction }); pulseAnim(actorSlot, 'anim-enter', 400);
       spawnSparks(actorSlot, resolve > 0 ? ['#fff5b0', '#ffcf3d', ...colors] : colors, resolve > 0 ? 18 : 12);
       if (resolve > 0) spawnFloatNumber(actorSlot, `RESOLVE +${resolve}/+${resolve}`, 'buff', -22);
+      if (canopyBonus > 0) spawnFloatNumber(actorSlot, 'CANOPY +1 HP', 'heal', -8);
       if (side === 'ai') showCallout(resolve > 0 ? `${s1.name} (+${resolve})` : s1.name, actor.faction === 'dragons' ? 'red' : 'green');
-      logAction(`${actorLabel} played ${s1.name} (${actor.unit.atk}/${actor.unit.hp}, ${Data.getUnitAbilityLabel(def.id, 1)})${resolve > 0 ? ` • Resolve +${resolve}` : ''}`, logCol);
+      logAction(`${actorLabel} played ${s1.name} (${actor.unit.atk}/${actor.unit.hp}, ${Data.getUnitAbilityLabel(def.id, 1)})${resolve > 0 ? ` • Resolve +${resolve}` : ''}${canopyBonus ? ' • Canopy +1 HP' : ''}`, logCol);
       renderHud(); await wait(460);
       await triggerScorchIfPresent(side, def.id, 1);
       return;
@@ -1752,10 +1954,11 @@
     const ef = def.effectType;
     showCallout(def.name, actor.faction === 'dragons' ? 'red' : 'green');
     logAction(`${actorLabel} cast ${def.name} (${def.shortEffect})`, logCol);
+    const healBonus = getHealBonus();
     if (ef === 'heal_player') {
-      const gained = Math.min(actor.maxHp - actor.hp, def.value); actor.hp += gained;
+      const gained = Math.min(actor.maxHp - actor.hp, def.value + healBonus); actor.hp += gained;
       Audio.SFX.spellBuff(); emitGuestFx({ kind: 'sfx', name: 'spellBuff' }); spawnSparks(getAvatarEl(side === 'player' ? 'player' : 'rival'), ['#a8ffbd', '#ffe57a', '#fff'], 14);
-      spawnFloatNumber(side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge, gained > 0 ? `+${gained} LIFE` : 'FULL HP', 'heal', 8);
+      spawnFloatNumber(side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge, gained > 0 ? `+${gained} LIFE${healBonus ? ' 🌿' : ''}` : 'FULL HP', 'heal', 8);
     } else if (ef === 'buff_hp' && actor.unit) {
       actor.unit.hp += def.value;
       Audio.SFX.spellBuff(); emitGuestFx({ kind: 'sfx', name: 'spellBuff' }); spawnSparks(actorSlot, ['#a8ffbd', '#3be073', '#fff'], 16);
@@ -1777,7 +1980,7 @@
       spawnFloatNumber(actorSlot, `+${def.value} • SWIFT!`, 'buff', -16);
     } else if (ef === 'shield_heal' && actor.unit) {
       actor.unit.hp += def.value;
-      const g = Math.min(actor.maxHp - actor.hp, def.lifeValue); actor.hp += g;
+      const g = Math.min(actor.maxHp - actor.hp, def.lifeValue + healBonus); actor.hp += g;
       Audio.SFX.spellBuff(); emitGuestFx({ kind: 'sfx', name: 'spellBuff' }); spawnSparks(actorSlot, ['#a8ffbd', '#ffe57a', '#fff'], 16);
       spawnFloatNumber(actorSlot, `+${def.value} HP`, 'heal', -14);
       if (g > 0) spawnFloatNumber(side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge, `+${g} LIFE`, 'heal', 8);
@@ -1794,13 +1997,13 @@
         spawnSparks(actorSlot, ['#ffe673', ...colors], 16);
         spawnFloatNumber(actorSlot, `+${def.atkValue}/+${def.hpValue}`, 'buff', -14);
       } else {
-        const g = Math.min(actor.maxHp - actor.hp, def.lifeValue); actor.hp += g;
+        const g = Math.min(actor.maxHp - actor.hp, def.lifeValue + healBonus); actor.hp += g;
         spawnFloatNumber(side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge, `+${g} LIFE`, 'heal', 8);
       }
     } else if (ef === 'damage_enemy' || ef === 'tide_strike' || ef === 'burn_both' || ef === 'dmg_and_buff') {
       Audio.SFX.spellDamage(actor.faction); emitGuestFx({ kind: 'sfx', name: 'spellDamage', arg: actor.faction });
       if (ef === 'tide_strike') {
-        const g = Math.min(actor.maxHp - actor.hp, def.lifeValue); actor.hp += g;
+        const g = Math.min(actor.maxHp - actor.hp, def.lifeValue + healBonus); actor.hp += g;
         if (g > 0) spawnFloatNumber(side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge, `+${g} LIFE`, 'heal', 8);
       }
       if (opponent.unit) {
@@ -1856,8 +2059,8 @@
     state[side].hp = Math.max(0, state[side].hp - amount);
     const badge = side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge;
     pulseAnim(getAvatarEl(side === 'player' ? 'player' : 'rival'), 'is-hit', 420);
-    const lbl = reason === 'excess' ? `-${amount} EXCESS` : reason === 'crush' ? `-${amount} CRUSH` : reason === 'cleave' ? `-${amount} 2ND BITE` : `-${amount}`;
-    spawnFloatNumber(badge, lbl, reason === 'excess' || reason === 'crush' || reason === 'cleave' ? 'excess' : 'dmg', 8);
+    const lbl = reason === 'excess' ? `-${amount} EXCESS` : reason === 'eclipse' ? `-${amount} 🌑×2!` : reason === 'crush' ? `-${amount} CRUSH` : reason === 'cleave' ? `-${amount} 2ND BITE` : `-${amount}`;
+    spawnFloatNumber(badge, lbl, reason === 'excess' || reason === 'eclipse' || reason === 'crush' || reason === 'cleave' ? 'excess' : 'dmg', 8);
     spawnSparks(getAvatarEl(side === 'player' ? 'player' : 'rival'), ['#ff4733', '#ffd266', '#fff'], 12);
     const who = side === 'player' ? 'You' : (isOnline() ? (state.ai.ownerName || 'Rival') : 'Rival');
     logAction(`${who} took ${amount} ${reason || ''} DMG (${state[side].hp} HP left)`, side === 'player' ? 'red' : 'green');
@@ -1889,14 +2092,15 @@
       const hpB = defUnit.hp;
       const hit = damageUnit(defenderSide, cleaveVal);
       if (!hit.evaded) {
-        const ex = Math.max(0, hit.dealt - hpB);
+        const exMult = getExcessMult();
+        const ex = Math.max(0, hit.dealt - hpB) * exMult;
         spawnSlashFX(defSlot, '#ff9933', false, true);
         spawnFloatNumber(defSlot, `2ND BITE -${hit.dealt}`, 'dmg', -30);
         logAction(`Double Bite struck ${defenderSide === 'player' ? 'your unit' : 'rival unit'} for ${hit.dealt} DMG!`, 'red');
         if (attackerSide === 'player') state.stats.dmgDealt += hit.dealt;
         else if (state.rivalStats) state.rivalStats.dmgDealt += hit.dealt;
         renderLane(defenderSide === 'player' ? 'player' : 'rival');
-        if (ex > 0) applyPlayerDamage(defenderSide, ex, 'excess');
+        if (ex > 0) applyPlayerDamage(defenderSide, ex, exMult > 1 ? 'eclipse' : 'excess');
       }
     } else {
       applyPlayerDamage(defenderSide, cleaveVal, 'cleave');
@@ -1924,8 +2128,8 @@
       if (plChilled || aiChilled) {
         if (Audio.SFX.chill) Audio.SFX.chill();
         emitGuestFx({ kind: 'sfx', name: 'chill' });
-        if (plChilled) { spawnFrostRing(dom.playerSlot); spawnFloatNumber(dom.playerSlot, 'CHILLED!', 'note', -32); logAction('Chill silenced your unit ability!', 'red'); }
-        if (aiChilled) { spawnFrostRing(dom.rivalSlot); spawnFloatNumber(dom.rivalSlot, 'CHILLED!', 'note', -32); logAction('Chill silenced rival unit ability!', 'red'); }
+        if (plChilled) { spawnFrostRing(dom.playerSlot); spawnFloatNumber(dom.playerSlot, 'CHILLED!', 'note', -32); logAction('Chill silenced your unit ability!', 'red'); triggerShrineHeal('ai'); }
+        if (aiChilled) { spawnFrostRing(dom.rivalSlot); spawnFloatNumber(dom.rivalSlot, 'CHILLED!', 'note', -32); logAction('Chill silenced rival unit ability!', 'red'); triggerShrineHeal('player'); }
         await wait(260);
       }
 
@@ -1939,6 +2143,7 @@
         spawnShockwave(dom.rivalSlot, '#ff6e54', false);
         spawnFloatNumber(dom.rivalSlot, `RIPTIDE -${drop} ATK`, 'note', -28);
         logAction(`Riptide weakened rival -${drop} ATK & gave self +${plSt.abilityVal} HP`, 'red');
+        triggerShrineHeal('player');
         tideFired = true;
       }
       if (!aiChilled && aiDef.ability === 'riptide') {
@@ -1949,17 +2154,21 @@
         spawnShockwave(dom.playerSlot, '#ff6e54', false);
         spawnFloatNumber(dom.playerSlot, `RIPTIDE -${drop} ATK`, 'note', -28);
         logAction(`Rival Riptide weakened you -${drop} ATK & gained +${aiSt.abilityVal} HP`, 'red');
+        triggerShrineHeal('ai');
         tideFired = true;
       }
       if (tideFired) { renderLane('player'); renderLane('rival'); await wait(340); }
 
       const plSwift = hasSwift(plUnit, 'player'); const aiSwift = hasSwift(aiUnit, 'ai');
-      const plCrush = (!plChilled && plDef.ability === 'crush') ? plSt.abilityVal : 0;
-      const aiCrush = (!aiChilled && aiDef.ability === 'crush') ? aiSt.abilityVal : 0;
+      const burnBonus = getBurnBonus();
+      const exMult = getExcessMult();
+      const exReason = exMult > 1 ? 'eclipse' : 'excess';
+      const plCrush = (!plChilled && plDef.ability === 'crush') ? plSt.abilityVal + burnBonus : 0;
+      const aiCrush = (!aiChilled && aiDef.ability === 'crush') ? aiSt.abilityVal + burnBonus : 0;
       const plThorns = (!plChilled && plDef.ability === 'thorns') ? plSt.abilityVal : 0;
       const aiThorns = (!aiChilled && aiDef.ability === 'thorns') ? aiSt.abilityVal : 0;
-      const plCleave = (!plChilled && plDef.ability === 'cleave') ? plSt.abilityVal : 0;
-      const aiCleave = (!aiChilled && aiDef.ability === 'cleave') ? aiSt.abilityVal : 0;
+      const plCleave = (!plChilled && plDef.ability === 'cleave') ? plSt.abilityVal + burnBonus : 0;
+      const aiCleave = (!aiChilled && aiDef.ability === 'cleave') ? aiSt.abilityVal + burnBonus : 0;
 
       if (plSwift && !aiSwift) {
         showCallout('FIRST STRIKE!', 'green');
@@ -1968,7 +2177,7 @@
         spawnSlashFX(dom.rivalSlot, '#7ef051');
         Audio.SFX.clash(); emitGuestFx({ kind: 'sfx', name: 'clash' }); shakeScreen(false); haptic(24);
         const aiHpB = aiUnit.hp; const hit = damageUnit('ai', plUnit.atk);
-        const ex = hit.evaded ? 0 : Math.max(0, hit.dealt - aiHpB);
+        const ex = hit.evaded ? 0 : Math.max(0, hit.dealt - aiHpB) * exMult;
         if (!hit.evaded) {
           spawnSparks(dom.rivalSlot, ['#e8ff99', '#49e075', '#fff'], 16, false, true);
           spawnFloatNumber(dom.rivalSlot, `-${hit.dealt}`, 'dmg', -12);
@@ -1977,7 +2186,7 @@
           await triggerThorns('player', 'ai', aiThorns);
         }
         renderLane('rival');
-        if (ex > 0) applyPlayerDamage('ai', ex, 'excess');
+        if (ex > 0) applyPlayerDamage('ai', ex, exReason);
         if (plCleave > 0 && plUnit.hp > 0) await triggerCleave('player', 'ai', plCleave);
         if (plCrush > 0) { applyPlayerDamage('ai', plCrush, 'crush'); state.stats.dmgDealt += plCrush; }
         renderHud(); await wait(320); if (myEpoch !== matchEpoch || !state) return;
@@ -1990,14 +2199,14 @@
           pulseAnim(dom.rivalSlot, 'anim-lunge-down', 380); await wait(180); if (myEpoch !== matchEpoch || !state) return;
           Audio.SFX.clash(); emitGuestFx({ kind: 'sfx', name: 'clash' });
           const plHpB = plUnit.hp; const rHit = damageUnit('player', aiUnit.atk);
-          const rEx = rHit.evaded ? 0 : Math.max(0, rHit.dealt - plHpB);
+          const rEx = rHit.evaded ? 0 : Math.max(0, rHit.dealt - plHpB) * exMult;
           if (!rHit.evaded) {
             spawnFloatNumber(dom.playerSlot, `-${rHit.dealt}`, 'dmg', -12);
             if (state.rivalStats) state.rivalStats.dmgDealt += rHit.dealt;
             await triggerThorns('ai', 'player', plThorns);
           }
           renderLane('player');
-          if (rEx > 0) applyPlayerDamage('player', rEx, 'excess');
+          if (rEx > 0) applyPlayerDamage('player', rEx, exReason);
           if (aiCleave > 0 && aiUnit.hp > 0) await triggerCleave('ai', 'player', aiCleave);
           if (aiCrush > 0) { applyPlayerDamage('player', aiCrush, 'crush'); if (state.rivalStats) state.rivalStats.dmgDealt += aiCrush; }
           renderHud(); await wait(280); if (myEpoch !== matchEpoch || !state) return;
@@ -2015,7 +2224,7 @@
         spawnSlashFX(dom.playerSlot, '#ff9c33');
         Audio.SFX.clash(); emitGuestFx({ kind: 'sfx', name: 'clash' }); shakeScreen(false); haptic(24);
         const plHpB = plUnit.hp; const hit = damageUnit('player', aiUnit.atk);
-        const ex = hit.evaded ? 0 : Math.max(0, hit.dealt - plHpB);
+        const ex = hit.evaded ? 0 : Math.max(0, hit.dealt - plHpB) * exMult;
         if (!hit.evaded) {
           spawnSparks(dom.playerSlot, ['#ffe07d', '#ff5722', '#fff'], 16, false, true);
           spawnFloatNumber(dom.playerSlot, `-${hit.dealt}`, 'dmg', -12);
@@ -2024,7 +2233,7 @@
           await triggerThorns('ai', 'player', plThorns);
         }
         renderLane('player');
-        if (ex > 0) applyPlayerDamage('player', ex, 'excess');
+        if (ex > 0) applyPlayerDamage('player', ex, exReason);
         if (aiCleave > 0 && aiUnit.hp > 0) await triggerCleave('ai', 'player', aiCleave);
         if (aiCrush > 0) { applyPlayerDamage('player', aiCrush, 'crush'); if (state.rivalStats) state.rivalStats.dmgDealt += aiCrush; }
         renderHud(); await wait(320); if (myEpoch !== matchEpoch || !state) return;
@@ -2037,14 +2246,14 @@
           pulseAnim(dom.playerSlot, 'anim-lunge-up', 380); await wait(180); if (myEpoch !== matchEpoch || !state) return;
           Audio.SFX.clash(); emitGuestFx({ kind: 'sfx', name: 'clash' });
           const aiHpB = aiUnit.hp; const rHit = damageUnit('ai', plUnit.atk);
-          const rEx = rHit.evaded ? 0 : Math.max(0, rHit.dealt - aiHpB);
+          const rEx = rHit.evaded ? 0 : Math.max(0, rHit.dealt - aiHpB) * exMult;
           if (!rHit.evaded) {
             spawnFloatNumber(dom.rivalSlot, `-${rHit.dealt}`, 'dmg', -12);
             state.stats.dmgDealt += rHit.dealt;
             await triggerThorns('player', 'ai', aiThorns);
           }
           renderLane('rival');
-          if (rEx > 0) applyPlayerDamage('ai', rEx, 'excess');
+          if (rEx > 0) applyPlayerDamage('ai', rEx, exReason);
           if (plCleave > 0 && plUnit.hp > 0) await triggerCleave('player', 'ai', plCleave);
           if (plCrush > 0) { applyPlayerDamage('ai', plCrush, 'crush'); state.stats.dmgDealt += plCrush; }
           renderHud(); await wait(280); if (myEpoch !== matchEpoch || !state) return;
@@ -2061,8 +2270,8 @@
         await wait(190); Audio.SFX.clash(); emitGuestFx({ kind: 'sfx', name: 'clash' }); shakeScreen(true); haptic(28);
         const aiHpB = aiUnit.hp; const plHpB = plUnit.hp;
         const plHit = damageUnit('ai', plUnit.atk); const aiHit = damageUnit('player', aiUnit.atk);
-        const exAi = plHit.evaded ? 0 : Math.max(0, plHit.dealt - aiHpB);
-        const exPl = aiHit.evaded ? 0 : Math.max(0, aiHit.dealt - plHpB);
+        const exAi = plHit.evaded ? 0 : Math.max(0, plHit.dealt - aiHpB) * exMult;
+        const exPl = aiHit.evaded ? 0 : Math.max(0, aiHit.dealt - plHpB) * exMult;
         if (!plHit.evaded) {
           spawnSparks(dom.rivalSlot, ['#ffe07d', '#ff5722', '#fff'], 14);
           spawnFloatNumber(dom.rivalSlot, plHit.blocked > 0 ? `-${plHit.dealt} (🛡${plHit.blocked})` : `-${plHit.dealt}`, 'dmg', -12);
@@ -2077,8 +2286,8 @@
         if (!plHit.evaded && aiThorns > 0) await triggerThorns('player', 'ai', aiThorns);
         if (!aiHit.evaded && plThorns > 0) await triggerThorns('ai', 'player', plThorns);
         renderLane('rival'); renderLane('player'); await wait(340);
-        if (exAi > 0) applyPlayerDamage('ai', exAi, 'excess');
-        if (exPl > 0) applyPlayerDamage('player', exPl, 'excess');
+        if (exAi > 0) applyPlayerDamage('ai', exAi, exReason);
+        if (exPl > 0) applyPlayerDamage('player', exPl, exReason);
         if (plCleave > 0) await triggerCleave('player', 'ai', plCleave);
         if (aiCleave > 0) await triggerCleave('ai', 'player', aiCleave);
         if (plCrush > 0) { applyPlayerDamage('ai', plCrush, 'crush'); state.stats.dmgDealt += plCrush; }
@@ -2093,7 +2302,7 @@
       if (state.ai.unit) state.ai.unit.tempSwift = false;
     } else if (plUnit && !aiUnit && plUnit.atk > 0) {
       const plDef = Data.getCardDef(plUnit.lineId);
-      const plCleave = plDef && plDef.ability === 'cleave' ? Data.getUnitStage(plUnit.lineId, plUnit.level).abilityVal : 0;
+      const plCleave = plDef && plDef.ability === 'cleave' ? Data.getUnitStage(plUnit.lineId, plUnit.level).abilityVal + getBurnBonus() : 0;
       pulseAnim(dom.playerSlot, 'anim-lunge-up', 420); await wait(180);
       state.stats.dmgDealt += plUnit.atk + plCleave; showCallout('DIRECT HIT!', 'green');
       applyPlayerDamage('ai', plUnit.atk, 'direct');
@@ -2102,7 +2311,7 @@
       plUnit.tempSwift = false; await wait(440);
     } else if (aiUnit && !plUnit && aiUnit.atk > 0) {
       const aiDef = Data.getCardDef(aiUnit.lineId);
-      const aiCleave = aiDef && aiDef.ability === 'cleave' ? Data.getUnitStage(aiUnit.lineId, aiUnit.level).abilityVal : 0;
+      const aiCleave = aiDef && aiDef.ability === 'cleave' ? Data.getUnitStage(aiUnit.lineId, aiUnit.level).abilityVal + getBurnBonus() : 0;
       pulseAnim(dom.rivalSlot, 'anim-lunge-down', 420); await wait(180);
       if (state.rivalStats) state.rivalStats.dmgDealt += aiUnit.atk + aiCleave;
       showCallout('DIRECT HIT!', 'red'); applyPlayerDamage('player', aiUnit.atk, 'direct');
@@ -2120,7 +2329,7 @@
       const def = Data.getCardDef(fighter.unit.lineId);
       const st = Data.getUnitStage(fighter.unit.lineId, fighter.unit.level);
       if (def.ability === 'mend') {
-        const g = Math.min(fighter.maxHp - fighter.hp, st.abilityVal);
+        const g = Math.min(fighter.maxHp - fighter.hp, st.abilityVal + getHealBonus());
         if (g > 0) { fighter.hp += g; spawnFloatNumber(side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge, `MEND +${g}`, 'heal', 8); logAction(`${side === 'player' ? 'Your' : 'Rival'} Mend healed +${g} HP`, 'green'); triggered = true; }
       } else if (def.ability === 'grow') {
         fighter.unit.atk += st.abilityVal;
@@ -2214,17 +2423,35 @@
     if (state) state.phase = 'game_over';
     const newlyRecorded = recordMatch(outcome);
     let rewards = null;
+    let gauntletRes = null;
     if (newlyRecorded && Prog && state) {
+      const isGauntlet = matchMode === 'gauntlet' && state.boss;
       rewards = Prog.recordMatchResult({
         outcome,
         mode: isOnline() ? 'online' : 'ai',
-        difficulty: Prefs ? Prefs.get().aiDifficulty : 'normal',
+        difficulty: isGauntlet ? state.boss.difficulty : (Prefs ? Prefs.get().aiDifficulty : 'normal'),
         round: state.round,
         faction: state.player.faction,
         deckId: state.player.deckId,
         evolutions: (overrideStats || state.stats || {}).evolutions || 0,
         dmgDealt: (overrideStats || state.stats || {}).dmgDealt || 0
       });
+      if (isGauntlet) {
+        if (outcome === 'win') {
+          gauntletRes = Prog.advanceGauntletWin(state.boss.stage);
+          if (gauntletRes.bonusAmber > 0) rewards.amberEarned += gauntletRes.bonusAmber;
+          if (gauntletRes.bonusCard) rewards.cardReward = gauntletRes.bonusCard;
+          if (gauntletRes.newAchievements && gauntletRes.newAchievements.length) {
+            rewards.newAchievements = (rewards.newAchievements || []).concat(gauntletRes.newAchievements);
+          }
+          lastGauntletOutcome = gauntletRes.cleared ? { action: 'cleared' } : { action: 'next', stageIdx: gauntletRes.nextStage - 1, deckId: state.player.deckId };
+        } else {
+          Prog.failGauntlet();
+          lastGauntletOutcome = { action: 'retry', deckId: state.player.deckId };
+        }
+      } else {
+        lastGauntletOutcome = null;
+      }
       updateProfileBar();
     }
     if (outcome === 'win') haptic([30, 40, 60]);
@@ -2235,11 +2462,22 @@
     const st = overrideStats || (state ? state.stats : { evolutions: 0, dmgDealt: 0 });
     dom.endCrest.innerHTML = isWin ? (plFac === 'dragons' ? Art.ICONS.dragonCrest : Art.ICONS.dinoCrest) : (aiFac === 'dragons' ? Art.ICONS.dragonCrest : Art.ICONS.dinoCrest);
     dom.endTitle.className = `end-title ${isWin ? 'is-win' : isDraw ? 'is-draw' : 'is-lose'}`;
-    dom.endTitle.textContent = isWin ? 'VICTORY!' : isDraw ? 'DRAW!' : 'DEFEAT';
-    dom.endSubtitle.textContent = subtitle;
+    const isGauntletClear = Boolean(gauntletRes && gauntletRes.cleared);
+    dom.endTitle.textContent = isGauntletClear ? 'GAUNTLET CLEARED!' : (isWin ? 'VICTORY!' : isDraw ? 'DRAW!' : 'DEFEAT');
+    dom.endSubtitle.textContent = isGauntletClear
+      ? `All 3 bosses defeated! Bonus +120 ◆ & guaranteed ✦ Foil!`
+      : (gauntletRes && !gauntletRes.cleared ? `Boss defeated! Next up: Stage ${gauntletRes.nextStage}/3!` : subtitle);
     dom.endStats.innerHTML = `<div class="stat-tile"><strong>${state ? state.round : 0}/${Data.MAX_ROUNDS}</strong><span>Rounds</span></div><div class="stat-tile"><strong>${st.evolutions}</strong><span>Evolutions</span></div><div class="stat-tile"><strong>${st.dmgDealt}</strong><span>Dmg Dealt</span></div>`;
     renderEndRewards(rewards);
-    dom.btnRematch.textContent = (isOnline() && remoteRematchReady) ? 'ACCEPT REMATCH!' : 'REMATCH';
+    if (lastGauntletOutcome && lastGauntletOutcome.action === 'next') {
+      dom.btnRematch.textContent = `NEXT BOSS (${lastGauntletOutcome.stageIdx + 1}/3)`;
+    } else if (lastGauntletOutcome && lastGauntletOutcome.action === 'retry') {
+      dom.btnRematch.textContent = 'RETRY GAUNTLET';
+    } else if (lastGauntletOutcome && lastGauntletOutcome.action === 'cleared') {
+      dom.btnRematch.textContent = 'NEW GAUNTLET';
+    } else {
+      dom.btnRematch.textContent = (isOnline() && remoteRematchReady) ? 'ACCEPT REMATCH!' : 'REMATCH';
+    }
     dom.btnRematch.disabled = false;
     if (endOverlayTimer) clearTimeout(endOverlayTimer);
     const myEpoch = matchEpoch;
@@ -2267,7 +2505,16 @@
     if (isLog) renderLogTab();
   }
   function renderRulesTab() {
+    const activeB = Data.getBiome(getActiveBiomeId());
+    const bossHtml = state && state.boss
+      ? `<div class="rules-card boss-badge-chip"><h4>👑 Boss ${state.boss.stage}/3: ${state.boss.name}</h4><p>${state.boss.passiveName}: ${state.boss.passiveDesc}</p></div>`
+      : '';
     dom.rulesModalBody.innerHTML = `
+      ${bossHtml}
+      <div class="rules-card">
+        <h4>${activeB.icon} Active Biome: ${activeB.name}</h4>
+        <p>${activeB.desc}</p>
+      </div>
       <div class="rules-card">
         <h4>Turn Order &amp; ${Data.MAX_ROUNDS}-Round Clock</h4>
         <p>Play <strong>1 of 3 cards</strong> to end your turn; first player alternates each round. Highest HP after <strong>Round ${Data.MAX_ROUNDS}</strong> wins!</p>
@@ -2497,8 +2744,10 @@
     dom.multiplayerOverlay.classList.add('hidden');
     dom.collectionOverlay.classList.add('hidden');
     if (dom.profileOverlay) dom.profileOverlay.classList.add('hidden');
+    if (dom.gauntletOverlay) dom.gauntletOverlay.classList.add('hidden');
     if (dom.settingsOverlay) dom.settingsOverlay.classList.add('hidden');
-    if (dom.shell) dom.shell.classList.remove('is-player-low');
+    lastGauntletOutcome = null;
+    if (dom.shell) { dom.shell.classList.remove('is-player-low'); dom.shell.removeAttribute('data-biome'); }
     if (dom.clashDivider) dom.clashDivider.classList.remove('is-final');
     updateProfileBar();
     dom.titleOverlay.classList.remove('hidden');
@@ -2514,6 +2763,19 @@
       });
     });
     dom.btnPlay.addEventListener('click', () => startMatch(chosenDeckId));
+    if (dom.btnGauntlet) dom.btnGauntlet.addEventListener('click', openGauntletModal);
+    if (dom.btnCloseGauntlet) dom.btnCloseGauntlet.addEventListener('click', () => dom.gauntletOverlay.classList.add('hidden'));
+    if (dom.gauntletOverlay) dom.gauntletOverlay.addEventListener('click', (e) => { if (e.target === dom.gauntletOverlay) dom.gauntletOverlay.classList.add('hidden'); });
+    if (dom.btnTitleBiome) dom.btnTitleBiome.addEventListener('click', () => {
+      Audio.unlock(); Audio.SFX.select();
+      const idx = BIOME_CYCLE.indexOf(chosenBiomeMode);
+      saveBiomePref(BIOME_CYCLE[(idx + 1) % BIOME_CYCLE.length]);
+    });
+    if (dom.biomePill) dom.biomePill.addEventListener('click', () => {
+      Audio.unlock(); Audio.SFX.select();
+      openDeckModal();
+      setModalTab('rules');
+    });
     dom.btnOnline.addEventListener('click', () => openMultiplayerModal('friend'));
     dom.btnCollection.addEventListener('click', () => { Audio.unlock(); Audio.SFX.select(); ColUI.open(chosenFaction, 'cards'); });
     if (dom.btnProfileBar && ProfUI) dom.btnProfileBar.addEventListener('click', () => { Audio.unlock(); Audio.SFX.select(); ProfUI.open('profile'); });
@@ -2523,6 +2785,10 @@
         dom.btnRematch.textContent = 'WAITING FOR RIVAL…'; dom.btnRematch.disabled = true;
         MP.sendPacket({ type: 'REMATCH_REQ' });
         if (remoteRematchReady && isHost()) startOnlineHostMatch(MP.getSession(), true);
+      } else if (lastGauntletOutcome && lastGauntletOutcome.action === 'next') {
+        startGauntletMatch(lastGauntletOutcome.deckId, lastGauntletOutcome.stageIdx);
+      } else if (lastGauntletOutcome && (lastGauntletOutcome.action === 'retry' || lastGauntletOutcome.action === 'cleared')) {
+        openGauntletModal();
       } else {
         startMatch(state ? state.player.deckId : chosenDeckId);
       }
@@ -2566,7 +2832,8 @@
     if (dom.btnSettingsRestart) dom.btnSettingsRestart.addEventListener('click', () => {
       if (isOnline()) return;
       dom.settingsOverlay.classList.add('hidden');
-      startMatch(state ? state.player.deckId : chosenDeckId);
+      if (matchMode === 'gauntlet' && state && state.boss) startGauntletMatch(state.player.deckId, state.boss.stage - 1);
+      else startMatch(state ? state.player.deckId : chosenDeckId);
     });
     if (dom.btnSettingsLeave) dom.btnSettingsLeave.addEventListener('click', leaveToMenu);
     // Desktop keyboard shortcuts (never hijack text inputs)
@@ -2574,7 +2841,7 @@
       const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       const k = e.key ? e.key.toLowerCase() : '';
-      const anyModalOpen = [dom.deckOverlay, dom.multiplayerOverlay, dom.collectionOverlay, dom.profileOverlay, dom.settingsOverlay]
+      const anyModalOpen = [dom.deckOverlay, dom.multiplayerOverlay, dom.collectionOverlay, dom.profileOverlay, dom.settingsOverlay, dom.gauntletOverlay]
         .some((ov) => ov && !ov.classList.contains('hidden')) || (Zoom && Zoom.isOpen());
       if (k === 'm') {
         dom.btnMute.click();
@@ -2584,6 +2851,7 @@
         if (Zoom && Zoom.isOpen()) { Zoom.close(); return; }
         if (dom.deckOverlay && !dom.deckOverlay.classList.contains('hidden')) { dom.deckOverlay.classList.add('hidden'); return; }
         if (dom.settingsOverlay && !dom.settingsOverlay.classList.contains('hidden')) { dom.settingsOverlay.classList.add('hidden'); return; }
+        if (dom.gauntletOverlay && !dom.gauntletOverlay.classList.contains('hidden')) { dom.gauntletOverlay.classList.add('hidden'); return; }
         if (dom.profileOverlay && !dom.profileOverlay.classList.contains('hidden')) { dom.profileOverlay.classList.add('hidden'); return; }
         if (dom.collectionOverlay && !dom.collectionOverlay.classList.contains('hidden')) { dom.collectionOverlay.classList.add('hidden'); return; }
         if (state && state.phase === 'player_turn' && state.selectedIdx >= 0) {

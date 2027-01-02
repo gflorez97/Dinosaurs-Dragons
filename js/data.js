@@ -519,10 +519,101 @@
     return out;
   }
 
+  const BIOMES = {
+    classic: {
+      id: 'classic', name: 'Ancient Arena', short: 'Classic', icon: '⚔',
+      desc: 'Balanced classic rules (18 HP, 9 rounds).',
+      tagline: 'No modifier'
+    },
+    caldera: {
+      id: 'caldera', name: 'Volcanic Caldera', short: 'Caldera', icon: '🌋',
+      desc: 'Scorch, Crush & Double Bite deal +1 DMG.',
+      tagline: 'Burn/Crush/2nd +1'
+    },
+    swamp: {
+      id: 'swamp', name: 'Amber Swamp', short: 'Swamp', icon: '🌿',
+      desc: 'Mend & all player-healing effects restore +1 extra HP.',
+      tagline: 'Player Heals +1'
+    },
+    canopy: {
+      id: 'canopy', name: 'High Canopy', short: 'Canopy', icon: '🌳',
+      desc: 'Freshly summoned Lv.1 units enter with +1 HP.',
+      tagline: 'New Lv.1 +1 HP'
+    },
+    eclipse: {
+      id: 'eclipse', name: 'Blood Eclipse', short: 'Eclipse', icon: '🌑',
+      desc: 'From Round 6 onward, excess combat DMG to players is DOUBLED (×2)!',
+      tagline: 'R6+ Excess ×2'
+    },
+    shrine: {
+      id: 'shrine', name: 'Tidal Shrine', short: 'Shrine', icon: '🌊',
+      desc: 'Riptide, Chill & Evade triggers heal that player +1 HP.',
+      tagline: 'Skill Triggers +1 HP'
+    }
+  };
+  const ACTIVE_BIOME_IDS = ['caldera', 'swamp', 'canopy', 'eclipse', 'shrine'];
+
+  function getBiome(biomeId) {
+    return BIOMES[biomeId] || BIOMES.classic;
+  }
+  function pickRandomBiome(rng) {
+    const r = rng ? rng() : Math.random();
+    return ACTIVE_BIOME_IDS[Math.floor(r * ACTIVE_BIOME_IDS.length) % ACTIVE_BIOME_IDS.length];
+  }
+
+  /* 3-Boss Solo Gauntlet (fights opposite-faction themed bosses in sequence!) */
+  const GAUNTLET_BOSSES = {
+    dinos: [
+      {
+        stage: 1, id: 'ash_hatchling', name: 'Ash Hatchling', hp: 16, difficulty: 'easy',
+        deckId: 'dragons_aggro', biomeId: 'canopy', passiveId: 'none',
+        passiveName: 'Young Brood', passiveDesc: 'Standard warm-up duel (16 HP).',
+        bonusAmber: 0, bonusFoil: false
+      },
+      {
+        stage: 2, id: 'glacier_empress', name: 'Glacier Empress', hp: 20, difficulty: 'normal',
+        deckId: 'dragons_disrupt', biomeId: 'shrine', passiveId: 'chill_pulse',
+        passiveName: 'Frost Pulse', passiveDesc: 'Chills your active unit on Rounds 3 & 6.',
+        bonusAmber: 40, bonusFoil: false
+      },
+      {
+        stage: 3, id: 'emperor_ignis', name: 'Emperor Ignis', hp: 24, difficulty: 'hard',
+        deckId: 'dragons_defense', biomeId: 'caldera', passiveId: 'start_unit', startUnitLineId: 'magma_wyrm',
+        passiveName: 'Crown of Embers', passiveDesc: 'Starts Round 1 with Ember Larva (0/6) in play!',
+        bonusAmber: 120, bonusFoil: true
+      }
+    ],
+    dragons: [
+      {
+        stage: 1, id: 'moss_cub', name: 'Moss Cub', hp: 16, difficulty: 'easy',
+        deckId: 'dinos_counter', biomeId: 'swamp', passiveId: 'none',
+        passiveName: 'Young Herd', passiveDesc: 'Standard warm-up duel (16 HP).',
+        bonusAmber: 0, bonusFoil: false
+      },
+      {
+        stage: 2, id: 'gale_matriarch', name: 'Gale Matriarch', hp: 20, difficulty: 'normal',
+        deckId: 'dinos_speed', biomeId: 'shrine', passiveId: 'swift_pulse',
+        passiveName: 'Tailwind Ambush', passiveDesc: 'Grants her unit Swift! on Rounds 3 & 6.',
+        bonusAmber: 40, bonusFoil: false
+      },
+      {
+        stage: 3, id: 'elder_chronorex', name: 'Elder Chronorex', hp: 24, difficulty: 'hard',
+        deckId: 'dinos_aggro', biomeId: 'eclipse', passiveId: 'start_unit', startUnitLineId: 'thorn_ankylo',
+        passiveName: 'Ancient Sentinel', passiveDesc: 'Starts Round 1 with Pebble Ankylo (0/6) in play!',
+        bonusAmber: 120, bonusFoil: true
+      }
+    ]
+  };
+  function getGauntletBosses(playerFaction) {
+    return GAUNTLET_BOSSES[playerFaction === 'dragons' ? 'dragons' : 'dinos'].slice();
+  }
+
   global.DDData = {
     STARTING_HP, MAX_ROUNDS, HAND_SIZE, EVO_HEAL, OVERCHARGE_ATK, OVERCHARGE_HP,
     RESOLVE_STEP_HP, MAX_RESOLVE_BONUS, FACTIONS, ABILITIES, UNIT_LINES, SPELLS, DECKS,
+    BIOMES, ACTIVE_BIOME_IDS, GAUNTLET_BOSSES,
     getResolveBonus, getCardDef, getUnitStage, getCardArtUrl, getUnitAbilityLabel, getUnitAbilityDesc,
-    getDeck, getDecksByFaction, getDeckUniqueUnits, getDeckUniqueSpells
+    getDeck, getDecksByFaction, getDeckUniqueUnits, getDeckUniqueSpells,
+    getBiome, pickRandomBiome, getGauntletBosses
   };
 })(window);

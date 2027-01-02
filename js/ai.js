@@ -41,6 +41,10 @@
     let plUnit = cloneUnit(state.player.unit);
     let aiHp = state.ai.hp;
     let plHp = state.player.hp;
+    const biome = state.biome || 'classic';
+    const healBonus = biome === 'swamp' ? 1 : 0;
+    const burnBonus = biome === 'caldera' ? 1 : 0;
+    const lv1HpBonus = biome === 'canopy' ? 1 : 0;
     const resolve = Data.getResolveBonus(state.ai);
     let replacedOld = false;
     let oldUnit = null;
@@ -64,13 +68,14 @@
         const s1 = Data.getUnitStage(def.id, 1);
         aiUnit = {
           lineId: def.id, level: 1,
-          atk: s1.atk + resolve, hp: s1.hp + resolve,
+          atk: s1.atk + resolve, hp: s1.hp + resolve + lv1HpBonus,
           atkDebuff: 0, tempSwift: false,
           evadeReady: def.ability === 'evade'
         };
       }
       if (def.ability === 'scorch' && plUnit && !isChilledBy(Data, aiUnit, plUnit)) {
-        applyDamageWithDefense(Data, plUnit, Data.getUnitStage(def.id, aiUnit.level).abilityVal, isChilledBy(Data, plUnit, aiUnit));
+        const hit = applyDamageWithDefense(Data, plUnit, Data.getUnitStage(def.id, aiUnit.level).abilityVal + burnBonus, isChilledBy(Data, plUnit, aiUnit));
+        if (hit.evaded && biome === 'shrine') plHp = Math.min(state.player.maxHp, plHp + 1);
         if (plUnit.hp <= 0) plUnit = null;
       }
       return { aiUnit, plUnit, aiHp, plHp, replacedOld, oldUnit };
@@ -96,19 +101,20 @@
     } else if (ef === 'shield_heal') {
       if (!aiUnit) return null;
       aiUnit.hp += def.value;
-      aiHp = Math.min(state.ai.maxHp, aiHp + def.lifeValue);
+      aiHp = Math.min(state.ai.maxHp, aiHp + def.lifeValue + healBonus);
     } else if (ef === 'cleanse_heal') {
       if (!aiUnit) return null;
       aiUnit.hp += def.value;
       if (aiUnit.atkDebuff > 0) { aiUnit.atk += aiUnit.atkDebuff; aiUnit.atkDebuff = 0; }
     } else if (ef === 'buff_both_or_heal') {
       if (aiUnit) { aiUnit.atk += def.atkValue; aiUnit.hp += def.hpValue; }
-      else { aiHp = Math.min(state.ai.maxHp, aiHp + def.lifeValue); }
+      else { aiHp = Math.min(state.ai.maxHp, aiHp + def.lifeValue + healBonus); }
     } else if (ef === 'heal_player') {
-      aiHp = Math.min(state.ai.maxHp, aiHp + def.value);
+      aiHp = Math.min(state.ai.maxHp, aiHp + def.value + healBonus);
     } else if (ef === 'damage_enemy') {
       if (plUnit) {
-        applyDamageWithDefense(Data, plUnit, def.value, plChilled);
+        const hit = applyDamageWithDefense(Data, plUnit, def.value, plChilled);
+        if (hit.evaded && biome === 'shrine') plHp = Math.min(state.player.maxHp, plHp + 1);
         const wk = def.weaken || 0;
         const drop = Math.min(plUnit.atk, wk);
         plUnit.atk -= drop; plUnit.atkDebuff = (plUnit.atkDebuff || 0) + drop;
@@ -118,14 +124,16 @@
       }
     } else if (ef === 'burn_both') {
       if (plUnit) {
-        applyDamageWithDefense(Data, plUnit, def.value, plChilled);
+        const hit = applyDamageWithDefense(Data, plUnit, def.value, plChilled);
+        if (hit.evaded && biome === 'shrine') plHp = Math.min(state.player.maxHp, plHp + 1);
         if (plUnit.hp <= 0) plUnit = null;
       }
       plHp = Math.max(0, plHp - def.faceValue);
     } else if (ef === 'tide_strike') {
-      aiHp = Math.min(state.ai.maxHp, aiHp + def.lifeValue);
+      aiHp = Math.min(state.ai.maxHp, aiHp + def.lifeValue + healBonus);
       if (plUnit) {
-        applyDamageWithDefense(Data, plUnit, def.value, plChilled);
+        const hit = applyDamageWithDefense(Data, plUnit, def.value, plChilled);
+        if (hit.evaded && biome === 'shrine') plHp = Math.min(state.player.maxHp, plHp + 1);
         const drop = Math.min(plUnit.atk, def.weaken || 0);
         plUnit.atk -= drop; plUnit.atkDebuff = (plUnit.atkDebuff || 0) + drop;
         if (plUnit.hp <= 0) plUnit = null;
@@ -134,7 +142,8 @@
       }
     } else if (ef === 'dmg_and_buff') {
       if (plUnit) {
-        applyDamageWithDefense(Data, plUnit, def.value, plChilled);
+        const hit = applyDamageWithDefense(Data, plUnit, def.value, plChilled);
+        if (hit.evaded && biome === 'shrine') plHp = Math.min(state.player.maxHp, plHp + 1);
         if (plUnit.hp <= 0) plUnit = null;
       } else {
         plHp = Math.max(0, plHp - def.faceValue);
@@ -154,6 +163,10 @@
     let plHp = sim.plHp;
     const roundsLeft = Math.max(1, Data.MAX_ROUNDS - state.round + 1);
     const isFinalRound = state.round >= Data.MAX_ROUNDS;
+    const biome = state.biome || 'classic';
+    const burnBonus = biome === 'caldera' ? 1 : 0;
+    const healBonus = biome === 'swamp' ? 1 : 0;
+    const excessMult = (biome === 'eclipse' && state.round >= 6) ? 2 : 1;
 
     if (ai && pl) {
       const aiDef = Data.getCardDef(ai.lineId);
@@ -163,29 +176,44 @@
       const aiChilled = isChilledBy(Data, ai, pl);
       const plChilled = isChilledBy(Data, pl, ai);
 
+      if (biome === 'shrine') {
+        if (aiChilled) plHp = Math.min(state.player.maxHp, plHp + 1);
+        if (plChilled) aiHp = Math.min(state.ai.maxHp, aiHp + 1);
+      }
+
       if (!aiChilled && aiDef && aiDef.ability === 'riptide') {
         pl.atk = Math.max(0, pl.atk - aiSt.abilityVal);
         ai.hp += aiSt.abilityVal;
+        if (biome === 'shrine') aiHp = Math.min(state.ai.maxHp, aiHp + 1);
       }
       if (!plChilled && plDef && plDef.ability === 'riptide') {
         ai.atk = Math.max(0, ai.atk - plSt.abilityVal);
         pl.hp += plSt.abilityVal;
+        if (biome === 'shrine') plHp = Math.min(state.player.maxHp, plHp + 1);
       }
 
       const aiSwift = hasSwift(Data, ai, aiChilled);
       const plSwift = hasSwift(Data, pl, plChilled);
       const aiThorns = (!aiChilled && aiDef && aiDef.ability === 'thorns') ? aiSt.abilityVal : 0;
       const plThorns = (!plChilled && plDef && plDef.ability === 'thorns') ? plSt.abilityVal : 0;
-      const aiCleave = (!aiChilled && aiDef && aiDef.ability === 'cleave') ? aiSt.abilityVal : 0;
-      const plCleave = (!plChilled && plDef && plDef.ability === 'cleave') ? plSt.abilityVal : 0;
+      const aiCleave = (!aiChilled && aiDef && aiDef.ability === 'cleave') ? aiSt.abilityVal + burnBonus : 0;
+      const plCleave = (!plChilled && plDef && plDef.ability === 'cleave') ? plSt.abilityVal + burnBonus : 0;
 
       const doStrike = (attacker, defender, defChilled, atkChilled, defThorns, isPlDefender) => {
         const hpB = defender.hp;
         const r = applyDamageWithDefense(Data, defender, attacker.atk, defChilled);
-        const ex = Math.max(0, r.dealt - hpB);
+        if (r.evaded && biome === 'shrine') {
+          if (isPlDefender) plHp = Math.min(state.player.maxHp, plHp + 1);
+          else aiHp = Math.min(state.ai.maxHp, aiHp + 1);
+        }
+        const ex = Math.max(0, r.dealt - hpB) * excessMult;
         if (isPlDefender) plHp = Math.max(0, plHp - ex); else aiHp = Math.max(0, aiHp - ex);
         if (r.dealt > 0 && defThorns > 0) {
-          applyDamageWithDefense(Data, attacker, defThorns, atkChilled);
+          const tr = applyDamageWithDefense(Data, attacker, defThorns, atkChilled);
+          if (tr.evaded && biome === 'shrine') {
+            if (isPlDefender) aiHp = Math.min(state.ai.maxHp, aiHp + 1);
+            else plHp = Math.min(state.player.maxHp, plHp + 1);
+          }
         }
       };
 
@@ -194,7 +222,11 @@
         if (defender.hp > 0) {
           const hpB = defender.hp;
           const cr = applyDamageWithDefense(Data, defender, cleaveVal, defChilled);
-          const ex = Math.max(0, cr.dealt - hpB);
+          if (cr.evaded && biome === 'shrine') {
+            if (isPlDefender) plHp = Math.min(state.player.maxHp, plHp + 1);
+            else aiHp = Math.min(state.ai.maxHp, aiHp + 1);
+          }
+          const ex = Math.max(0, cr.dealt - hpB) * excessMult;
           if (isPlDefender) plHp = Math.max(0, plHp - ex); else aiHp = Math.max(0, aiHp - ex);
         } else {
           if (isPlDefender) plHp = Math.max(0, plHp - cleaveVal); else aiHp = Math.max(0, aiHp - cleaveVal);
@@ -204,47 +236,49 @@
       if (aiSwift && !plSwift) {
         doStrike(ai, pl, plChilled, aiChilled, plThorns, true);
         if (ai.hp > 0) applyCleave(pl, aiCleave, plChilled, true);
-        if (!aiChilled && aiDef && aiDef.ability === 'crush') plHp = Math.max(0, plHp - aiSt.abilityVal);
+        if (!aiChilled && aiDef && aiDef.ability === 'crush') plHp = Math.max(0, plHp - (aiSt.abilityVal + burnBonus));
         if (pl.hp > 0 && ai.hp > 0) {
           doStrike(pl, ai, aiChilled, plChilled, aiThorns, false);
           if (pl.hp > 0) applyCleave(ai, plCleave, aiChilled, false);
-          if (!plChilled && plDef && plDef.ability === 'crush') aiHp = Math.max(0, aiHp - plSt.abilityVal);
+          if (!plChilled && plDef && plDef.ability === 'crush') aiHp = Math.max(0, aiHp - (plSt.abilityVal + burnBonus));
         }
       } else if (plSwift && !aiSwift) {
         doStrike(pl, ai, aiChilled, plChilled, aiThorns, false);
         if (pl.hp > 0) applyCleave(ai, plCleave, aiChilled, false);
-        if (!plChilled && plDef && plDef.ability === 'crush') aiHp = Math.max(0, aiHp - plSt.abilityVal);
+        if (!plChilled && plDef && plDef.ability === 'crush') aiHp = Math.max(0, aiHp - (plSt.abilityVal + burnBonus));
         if (ai.hp > 0 && pl.hp > 0) {
           doStrike(ai, pl, plChilled, aiChilled, plThorns, true);
           if (ai.hp > 0) applyCleave(pl, aiCleave, plChilled, true);
-          if (!aiChilled && aiDef && aiDef.ability === 'crush') plHp = Math.max(0, plHp - aiSt.abilityVal);
+          if (!aiChilled && aiDef && aiDef.ability === 'crush') plHp = Math.max(0, plHp - (aiSt.abilityVal + burnBonus));
         }
       } else {
         const plHpB = pl.hp; const aiHpB = ai.hp;
         const r1 = applyDamageWithDefense(Data, pl, ai.atk, plChilled);
         const r2 = applyDamageWithDefense(Data, ai, pl.atk, aiChilled);
-        plHp = Math.max(0, plHp - Math.max(0, r1.dealt - plHpB));
-        aiHp = Math.max(0, aiHp - Math.max(0, r2.dealt - aiHpB));
+        if (r1.evaded && biome === 'shrine') plHp = Math.min(state.player.maxHp, plHp + 1);
+        if (r2.evaded && biome === 'shrine') aiHp = Math.min(state.ai.maxHp, aiHp + 1);
+        plHp = Math.max(0, plHp - Math.max(0, r1.dealt - plHpB) * excessMult);
+        aiHp = Math.max(0, aiHp - Math.max(0, r2.dealt - aiHpB) * excessMult);
         if (r1.dealt > 0 && plThorns > 0) applyDamageWithDefense(Data, ai, plThorns, aiChilled);
         if (r2.dealt > 0 && aiThorns > 0) applyDamageWithDefense(Data, pl, aiThorns, plChilled);
         applyCleave(pl, aiCleave, plChilled, true);
         applyCleave(ai, plCleave, aiChilled, false);
-        if (!aiChilled && aiDef && aiDef.ability === 'crush') plHp = Math.max(0, plHp - aiSt.abilityVal);
-        if (!plChilled && plDef && plDef.ability === 'crush') aiHp = Math.max(0, aiHp - plSt.abilityVal);
+        if (!aiChilled && aiDef && aiDef.ability === 'crush') plHp = Math.max(0, plHp - (aiSt.abilityVal + burnBonus));
+        if (!plChilled && plDef && plDef.ability === 'crush') aiHp = Math.max(0, aiHp - (plSt.abilityVal + burnBonus));
       }
 
-      if (ai.hp > 0 && !aiChilled && aiDef && aiDef.ability === 'mend') aiHp = Math.min(state.ai.maxHp, aiHp + aiSt.abilityVal);
-      if (pl.hp > 0 && !plChilled && plDef && plDef.ability === 'mend') plHp = Math.min(state.player.maxHp, plHp + plSt.abilityVal);
+      if (ai.hp > 0 && !aiChilled && aiDef && aiDef.ability === 'mend') aiHp = Math.min(state.ai.maxHp, aiHp + aiSt.abilityVal + healBonus);
+      if (pl.hp > 0 && !plChilled && plDef && plDef.ability === 'mend') plHp = Math.min(state.player.maxHp, plHp + plSt.abilityVal + healBonus);
     } else if (ai && !pl) {
       plHp = Math.max(0, plHp - ai.atk);
       const aiDef = Data.getCardDef(ai.lineId);
-      if (aiDef && aiDef.ability === 'cleave') plHp = Math.max(0, plHp - Data.getUnitStage(ai.lineId, ai.level).abilityVal);
-      if (aiDef && aiDef.ability === 'mend') aiHp = Math.min(state.ai.maxHp, aiHp + Data.getUnitStage(ai.lineId, ai.level).abilityVal);
+      if (aiDef && aiDef.ability === 'cleave') plHp = Math.max(0, plHp - (Data.getUnitStage(ai.lineId, ai.level).abilityVal + burnBonus));
+      if (aiDef && aiDef.ability === 'mend') aiHp = Math.min(state.ai.maxHp, aiHp + Data.getUnitStage(ai.lineId, ai.level).abilityVal + healBonus);
     } else if (pl && !ai) {
       aiHp = Math.max(0, aiHp - pl.atk);
       const plDef = Data.getCardDef(pl.lineId);
-      if (plDef && plDef.ability === 'cleave') aiHp = Math.max(0, aiHp - Data.getUnitStage(pl.lineId, pl.level).abilityVal);
-      if (plDef && plDef.ability === 'mend') plHp = Math.min(state.player.maxHp, plHp + Data.getUnitStage(pl.lineId, pl.level).abilityVal);
+      if (plDef && plDef.ability === 'cleave') aiHp = Math.max(0, aiHp - (Data.getUnitStage(pl.lineId, pl.level).abilityVal + burnBonus));
+      if (plDef && plDef.ability === 'mend') plHp = Math.min(state.player.maxHp, plHp + Data.getUnitStage(pl.lineId, pl.level).abilityVal + healBonus);
     }
 
     if (plHp <= 0 && aiHp > 0) return 10000;

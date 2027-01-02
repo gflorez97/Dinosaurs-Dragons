@@ -622,7 +622,7 @@ test('new achievements, next goal helper, maxedCount, and game.js history cap wo
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js/progression.js'), 'utf8'), context);
   const Prog = context.DDProgression;
 
-  assert.equal(Prog.ACHIEVEMENTS.length, 12);
+  assert.equal(Prog.ACHIEVEMENTS.length, 13);
   assert.equal(Prog.getNextGoal().kind, 'gift');
 
   // Sandbox ON must NOT falsely unlock cards_28
@@ -726,4 +726,68 @@ test('all 36 unit art files are precached in sw.js with resilient caching and SV
   assert.match(artSrc, /card-art-fallback/);
   assert.match(gameSrc, /function preloadDeckArt/);
   assert.match(gameSrc, /discardCount:\s*state\.ai\.discard\.length/);
+});
+
+test('v25 biomes affect AI simulation accurately and 3-boss gauntlet rewards/badges persist', () => {
+  const store = {};
+  const mockLS = {
+    getItem: (k) => (k in store ? store[k] : null),
+    setItem: (k, v) => { store[k] = String(v); },
+    removeItem: (k) => { delete store[k]; }
+  };
+  const context = loadBrowserScript('js/data.js', { localStorage: mockLS });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js/progression.js'), 'utf8'), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js/ai.js'), 'utf8'), context);
+  const Data = context.DDData;
+  const Prog = context.DDProgression;
+  const AI = context.DDAI;
+
+  // All 6 biomes defined & random picker never picks classic
+  assert.equal(Object.keys(Data.BIOMES).length, 6);
+  for (const r of [0, 0.25, 0.5, 0.75, 0.99]) {
+    const bid = Data.pickRandomBiome(() => r);
+    assert.ok(Data.ACTIVE_BIOME_IDS.includes(bid));
+  }
+
+  // Canopy grants +1 HP on fresh Lv.1 summon
+  const canopySim = AI.simulatePlay({ round: 1, biome: 'canopy', ai: { hp: 18, maxHp: 18, unit: null, hand: ['apex_rex'] }, player: { hp: 18, maxHp: 18, unit: null } }, 'apex_rex');
+  assert.equal(canopySim.aiUnit.hp, 7);
+
+  // Caldera adds +1 Scorch DMG
+  const calderaSim = AI.simulatePlay({ round: 2, biome: 'caldera', ai: { hp: 18, maxHp: 18, unit: null, hand: ['pyrelord'] }, player: { hp: 18, maxHp: 18, unit: { lineId: 'apex_rex', level: 1, atk: 4, hp: 6, atkDebuff: 0, tempSwift: false } } }, 'pyrelord');
+  assert.equal(calderaSim.plUnit.hp, 4);
+
+  // Swamp adds +1 extra HP on heal spells
+  const swampSim = AI.simulatePlay({ round: 3, biome: 'swamp', ai: { hp: 10, maxHp: 18, unit: null, hand: ['phoenix_tonic'] }, player: { hp: 18, maxHp: 18, unit: null } }, 'phoenix_tonic');
+  assert.equal(swampSim.aiHp, 15);
+
+  // 3-Boss Gauntlet progression (both factions have 3 opposite-faction bosses)
+  assert.equal(Data.getGauntletBosses('dinos').length, 3);
+  assert.equal(Data.getGauntletBosses('dragons').length, 3);
+  assert.ok(Data.getGauntletBosses('dinos').every((b) => Data.getDeck(b.deckId).faction === 'dragons'));
+  assert.ok(Data.getGauntletBosses('dragons').every((b) => Data.getDeck(b.deckId).faction === 'dinos'));
+
+  Prog.startGauntlet('dinos_aggro');
+  const s1 = Prog.advanceGauntletWin(1, () => 0.99);
+  assert.equal(s1.cleared, false);
+  assert.equal(s1.nextStage, 2);
+  assert.equal(Prog.getGauntletState().stage, 1);
+
+  const amberBefore2 = Prog.getProfile().amber;
+  const s2 = Prog.advanceGauntletWin(2, () => 0.99);
+  assert.equal(s2.bonusAmber, 40);
+  assert.equal(Prog.getProfile().amber, amberBefore2 + 40);
+
+  const s3 = Prog.advanceGauntletWin(3, () => 0.99);
+  assert.equal(s3.cleared, true);
+  assert.equal(s3.bonusAmber, 120);
+  assert.ok(s3.bonusCard && s3.bonusCard.isFoil === true);
+  assert.equal(Prog.getGauntletState().clears, 1);
+  assert.ok(s3.newAchievements.some((a) => a.id === 'gauntlet_1'));
+
+  // Failure resets active run without wiping career clears
+  Prog.startGauntlet('dragons_aggro');
+  Prog.failGauntlet();
+  assert.equal(Prog.getGauntletState().active, false);
+  assert.equal(Prog.getGauntletState().clears, 1);
 });
