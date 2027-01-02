@@ -57,6 +57,22 @@
           aiUnit.level += 1;
           aiUnit.atk = Math.max(0, aiUnit.atk + (nxt.atk - cur.atk));
           aiUnit.hp += (nxt.hp - cur.hp) + Data.EVO_HEAL;
+          // Option C: Once-per-match Lv.3 Evolution Milestone Burst
+          if (aiUnit.level === 3 && !state.ai.apexBurstUsed) {
+            if (def.faction === 'dinos') {
+              aiUnit.atk += Data.APEX_BURST_DINO_ATK ?? 0;
+              aiUnit.tempSwift = true;
+            } else {
+              const uDmg = Data.APEX_BURST_DRG_UNIT_DMG ?? 2;
+              const fDmg = Data.APEX_BURST_DRG_FACE_DMG ?? 2;
+              if (plUnit) {
+                const hit = applyDamageWithDefense(Data, plUnit, uDmg, isChilledBy(Data, plUnit, aiUnit));
+                if (hit.evaded && biome === 'shrine') plHp = Math.min(state.player.maxHp, plHp + 1);
+                if (plUnit.hp <= 0) plUnit = null;
+              }
+              plHp = Math.max(0, plHp - fDmg);
+            }
+          }
         } else {
           aiUnit.atk += Data.OVERCHARGE_ATK;
           aiUnit.hp += Data.OVERCHARGE_HP + Data.EVO_HEAL;

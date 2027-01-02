@@ -599,24 +599,31 @@ html, body {
   45% { transform: translateY(48px) scale(1.09); }
   100% { transform: translateY(0) scale(1); }
 }
-.lane-slot.anim-evolve { animation: evolveFlash 0.74s cubic-bezier(.22, 1, .36, 1); z-index: 18; }
+.lane-slot.anim-evolve { animation: evolveFlash 0.44s cubic-bezier(.22, 1, .36, 1); z-index: 18; }
 @keyframes evolveFlash {
   0% { transform: scale(0.84); filter: brightness(2.2); }
   40% { transform: scale(1.16); filter: brightness(1.65); }
   100% { transform: scale(1); filter: brightness(1); }
 }
-.lane-slot.anim-enter { animation: cardDropIn 0.34s cubic-bezier(.22, 1, .36, 1); }
+.lane-slot.anim-enter { animation: cardDropIn 0.21s cubic-bezier(.22, 1, .36, 1); }
 @keyframes cardDropIn {
-  0% { opacity: 0; transform: scale(1.26) translateY(-16px); }
+  0% { opacity: 0; transform: scale(1.22) translateY(-14px); }
   100% { opacity: 1; transform: scale(1) translateY(0); }
 }
-.lane-slot.anim-hit { animation: cardHitFlash 0.32s ease; }
+.lane-slot.anim-hit { animation: cardHitFlash 0.21s ease; }
+.lane-slot.anim-hit-heavy { animation: cardHitHeavy 0.25s cubic-bezier(.2, .85, .3, 1.2); }
 @keyframes cardHitFlash {
   0%, 100% { filter: brightness(1); transform: translateX(0); }
   25% { filter: brightness(1.95); transform: translateX(-6px); }
   55% { filter: brightness(1.3); transform: translateX(6px); }
 }
-.lane-slot.anim-death { animation: cardDeathDissolve 0.48s ease forwards; }
+@keyframes cardHitHeavy {
+  0% { filter: brightness(2.4) saturate(1.4); transform: scale(0.92) translateY(6px); }
+  35% { filter: brightness(1.6); transform: scale(1.06) translateX(-7px); }
+  70% { filter: brightness(1.15); transform: translateX(5px); }
+  100% { filter: brightness(1); transform: scale(1) translate(0, 0); }
+}
+.lane-slot.anim-death { animation: cardDeathDissolve 0.3s ease forwards; }
 @keyframes cardDeathDissolve {
   0% { opacity: 1; transform: scale(1); }
   100% { opacity: 0; transform: scale(0.55) rotate(-10deg); filter: brightness(0.6); }
@@ -765,9 +772,9 @@ html, body {
 }
 .hand-slot.is-dragging { opacity: 0.25; }
 .hand-slot.is-locked { opacity: 0.78; cursor: default; }
-.hand-slot.is-entering { animation: drawCardIn 0.34s cubic-bezier(.22, 1, .36, 1); }
+.hand-slot.is-entering { animation: drawCardIn 0.21s cubic-bezier(.22, 1, .36, 1); }
 @keyframes drawCardIn {
-  0% { opacity: 0; transform: translateY(46px) scale(0.72) rotate(8deg); }
+  0% { opacity: 0; transform: translateY(34px) scale(0.76) rotate(7deg); }
   100% { opacity: 1; }
 }
 
@@ -2395,7 +2402,7 @@ html, body {
   gap: 1px;
 }
 .col-tile-meta strong { font-size: 0.6rem; color: var(--ink); line-height: 1.05; }
-.col-tile-meta span { font-size: 0.5rem; font-weight: 800; color: #6b411e; }
+.col-tile-meta span { font-size: 0.46rem; font-weight: 800; color: #6b411e; line-height: 1.15; }
 .col-evo-inspector { margin-top: 2px; }
 .col-evo-inspector .evo-row { padding: 14px 4px 10px; }
 
@@ -2764,7 +2771,7 @@ html, body {
   to { opacity: 1; transform: scale(1.06); }
 }
 .lane-slot.anim-evolve-epic {
-  animation: evolveEpicPop 1.02s cubic-bezier(.22, 1, .36, 1);
+  animation: evolveEpicPop 0.62s cubic-bezier(.22, 1, .36, 1);
   z-index: 22;
 }
 @keyframes evolveEpicPop {
@@ -3788,4 +3795,67 @@ body.reduced-motion .biome-pill.is-eclipse.is-hot { animation: none !important; 
 @media (max-width: 400px) {
   .feed-biome-row { margin: 0 6px 2px; }
   .biome-pill { padding: 2px 6px; font-size: 0.52rem; }
+}
+
+/* ================= v26 Snappy Micro-Animations, Colorblind Rarity & 320px Polish ================= */
+.hp-heart-badge.is-dmg-pop {
+  animation: hpDmgPop 0.24s cubic-bezier(.2, .9, .3, 1.3);
+}
+@keyframes hpDmgPop {
+  0% { transform: scale(1); filter: brightness(1); }
+  35% { transform: scale(1.32) rotate(-8deg); filter: brightness(1.7); }
+  100% { transform: scale(1) rotate(0deg); filter: brightness(1); }
+}
+.hp-heart-badge.is-heal-pop {
+  animation: hpHealPop 0.26s cubic-bezier(.2, .9, .3, 1.3);
+}
+@keyframes hpHealPop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.28); filter: brightness(1.45) drop-shadow(0 0 8px #51cf66); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+body.reduced-motion .hp-heart-badge.is-dmg-pop,
+body.reduced-motion .hp-heart-badge.is-heal-pop,
+body.reduced-motion .lane-slot.anim-hit-heavy { animation: none !important; }
+
+/* Colorblind-safe rarity borders (shape/style differs, not color alone) */
+.col-rarity--rare { border-style: dashed; border-width: 2.5px; }
+.col-rarity--epic { border-style: double; border-width: 4px; }
+
+/* Ultra-narrow phone polish (320-350px) */
+@media (max-width: 350px) {
+  .dd-card--hand { width: clamp(90px, 28vw, 102px); height: clamp(130px, 19.2dvh, 148px); }
+  .dd-card--hand .card-name-ribbon--spell { margin: -8px 1px 2px; padding: 1px 2px; }
+  .dd-card--hand .card-name-ribbon--spell .card-name-text { font-size: 0.42rem; letter-spacing: 0; }
+  .title-play-row { grid-template-columns: 1fr 1fr; gap: 5px; }
+  .arcade-btn--rich { padding: 7px 6px; gap: 4px; }
+  .arcade-btn--rich strong { font-size: 0.72rem; }
+  .arcade-btn--rich small { font-size: 0.48rem; }
+  .biome-pill { font-size: 0.48rem; padding: 1.5px 5px; }
+  .streak-ladder { gap: 2px; }
+  .streak-day span { font-size: 0.4rem; }
+}
+
+/* Short-screen phone polish (e.g. 320x568) */
+@media (max-height: 620px) {
+  .hud-top { min-height: 42px; padding: 3px 8px 2px; }
+  .coach-tip-bar { margin: 1px 8px 0; padding: 2px 6px 2px 8px; gap: 5px; }
+  .coach-tip-text { font-size: 0.52rem; line-height: 1.1; }
+  .coach-tip-dismiss { font-size: 0.5rem; padding: 1px 6px; }
+  .battle-lane--rival { padding: 4px 10px 4px; }
+  .battle-lane--player { padding: 4px 10px 4px; }
+  .lane-slot, .dd-card--board { width: 78px; height: 100px; }
+  .dd-card--board .card-origin-strip { font-size: 0.34rem; margin-top: 3px; padding: 0.5px 2px; }
+  .dd-card--board .card-name-ribbon { min-height: 14px; margin: -7px 1px 1px; padding: 0.5px 2px; }
+  .dd-card--board .card-name-text { font-size: 0.46rem; }
+  .dd-card--board .ability-bar-row { min-height: 12px; padding: 0 13px; }
+  .dd-card--board .ability-chip { font-size: 0.35rem; padding: 0.5px 3px; }
+  .dd-card--board .card-stat-badge { width: 22px; height: 22px; }
+  .dd-card--board .stat-num { font-size: 0.72rem; }
+  .dd-card--board .stat-icon { width: 7.5px; height: 7.5px; top: -6px; }
+  .selection-bar { min-height: 20px; padding: 1px 8px; }
+  .selection-text { font-size: 0.58rem; padding: 1px 8px; }
+  .hand-tray { height: 126px; padding-top: 4px; }
+  .dd-card--hand { width: 90px; height: 118px; }
+  .dd-card--hand .card-name-ribbon--spell .card-name-text { font-size: 0.42rem; letter-spacing: 0; }
 }

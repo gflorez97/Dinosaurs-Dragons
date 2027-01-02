@@ -791,3 +791,56 @@ test('v25 biomes affect AI simulation accurately and 3-boss gauntlet rewards/bad
   assert.equal(Prog.getGauntletState().active, false);
   assert.equal(Prog.getGauntletState().clears, 1);
 });
+
+test('Option C Lv.3 milestone bursts (Stampede/Cataclysm) fire once in AI & game.js, plus v26 polish', () => {
+  const context = loadBrowserScript('js/data.js');
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js/ai.js'), 'utf8'), context);
+  const AI = context.DDAI;
+
+  // Dino Lv.3 Stampede grants Swift! (0 bonus ATK) when apexBurstUsed is false
+  const dinoEvo = AI.simulatePlay({
+    round: 4, biome: 'classic',
+    ai: { hp: 18, maxHp: 18, apexBurstUsed: false, hand: ['apex_rex'], unit: { lineId: 'apex_rex', level: 2, atk: 6, hp: 8, atkDebuff: 0, tempSwift: false } },
+    player: { hp: 18, maxHp: 18, unit: null }
+  }, 'apex_rex');
+  assert.equal(dinoEvo.aiUnit.level, 3);
+  assert.equal(dinoEvo.aiUnit.atk, 9); // 6 + (9-6), no bonus ATK
+  assert.equal(dinoEvo.aiUnit.tempSwift, true);
+
+  // Already used -> no extra burst
+  const dinoNoBurst = AI.simulatePlay({
+    round: 5, biome: 'classic',
+    ai: { hp: 18, maxHp: 18, apexBurstUsed: true, hand: ['apex_rex'], unit: { lineId: 'apex_rex', level: 2, atk: 6, hp: 8, atkDebuff: 0, tempSwift: false } },
+    player: { hp: 18, maxHp: 18, unit: null }
+  }, 'apex_rex');
+  assert.equal(dinoNoBurst.aiUnit.atk, 9);
+  assert.equal(dinoNoBurst.aiUnit.tempSwift, false);
+
+  // Dragon Lv.3 Cataclysm deals 2 DMG to enemy unit AND 2 DMG to rival
+  const drgEvo = AI.simulatePlay({
+    round: 4, biome: 'classic',
+    ai: { hp: 18, maxHp: 18, apexBurstUsed: false, hand: ['imperial_lung'], unit: { lineId: 'imperial_lung', level: 2, atk: 4, hp: 9, atkDebuff: 0, tempSwift: false } },
+    player: { hp: 18, maxHp: 18, unit: { lineId: 'apex_rex', level: 1, atk: 4, hp: 6, atkDebuff: 0, tempSwift: false } }
+  }, 'imperial_lung');
+  assert.equal(drgEvo.plUnit.hp, 4);
+  assert.equal(drgEvo.plHp, 16);
+
+  // Empty lane still deals 2 DMG to rival
+  const drgEmpty = AI.simulatePlay({
+    round: 4, biome: 'classic',
+    ai: { hp: 18, maxHp: 18, apexBurstUsed: false, hand: ['imperial_lung'], unit: { lineId: 'imperial_lung', level: 2, atk: 4, hp: 9, atkDebuff: 0, tempSwift: false } },
+    player: { hp: 18, maxHp: 18, unit: null }
+  }, 'imperial_lung');
+  assert.equal(drgEmpty.plHp, 16);
+
+  const gameSrc = fs.readFileSync(path.join(__dirname, '..', 'js/game.js'), 'utf8');
+  const colUiSrc = fs.readFileSync(path.join(__dirname, '..', 'js/collection-ui.js'), 'utf8');
+  const cssSrc = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
+  assert.match(gameSrc, /STAMPEDE!/);
+  assert.match(gameSrc, /CATACLYSM!/);
+  assert.match(gameSrc, /is-dmg-pop/);
+  assert.match(gameSrc, /is-heal-pop/);
+  assert.match(colUiSrc, /RARITY_GLYPH/);
+  assert.match(cssSrc, /border-style:\s*dashed/);
+  assert.match(cssSrc, /max-width:\s*350px/);
+});

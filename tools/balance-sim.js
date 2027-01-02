@@ -47,7 +47,8 @@ function createFighter(deck) {
     deck: shuffle(deck.cards),
     discard: [],
     hand: [],
-    unit: null
+    unit: null,
+    apexBurstUsed: false
   };
 }
 
@@ -92,6 +93,24 @@ function applyCard(fighter, opponent, cardId) {
         fighter.unit.level += 1;
         fighter.unit.atk += next.atk - current.atk;
         fighter.unit.hp += next.hp - current.hp + Data.EVO_HEAL;
+        if (fighter.unit.level === 3 && !fighter.apexBurstUsed) {
+          fighter.apexBurstUsed = true;
+          if (fighter.faction === 'dinos') {
+            fighter.unit.atk += Data.APEX_BURST_DINO_ATK ?? 0;
+            fighter.unit.tempSwift = true;
+          } else {
+            const uDmg = Data.APEX_BURST_DRG_UNIT_DMG ?? 2;
+            const fDmg = Data.APEX_BURST_DRG_FACE_DMG ?? 2;
+            if (opponent.unit) {
+              damageUnit(opponent, uDmg, isChilled(opponent, fighter));
+              if (opponent.unit.hp <= 0) {
+                opponent.discard.push(opponent.unit.lineId);
+                opponent.unit = null;
+              }
+            }
+            opponent.hp = Math.max(0, opponent.hp - fDmg);
+          }
+        }
       } else {
         fighter.unit.atk += Data.OVERCHARGE_ATK;
         fighter.unit.hp += Data.OVERCHARGE_HP + Data.EVO_HEAL;

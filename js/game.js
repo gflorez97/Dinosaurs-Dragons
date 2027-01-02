@@ -222,7 +222,9 @@
     const f = state[side];
     if (f.hp >= f.maxHp) return;
     f.hp = Math.min(f.maxHp, f.hp + 1);
-    spawnFloatNumber(side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge, 'SHRINE +1 HP', 'heal', 8);
+    const sBadge = side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge;
+    pulseAnim(sBadge, 'is-heal-pop', 240);
+    spawnFloatNumber(sBadge, 'SHRINE +1 HP', 'heal', 8);
     logAction(`Tidal Shrine healed ${side === 'player' ? 'you' : 'rival'} +1 HP`, 'green');
   }
   function applyBiomeUI() {
@@ -741,7 +743,8 @@
       hp: Data.STARTING_HP, maxHp: Data.STARTING_HP,
       deck: shuffle(deckObj.cards), discard: [], hand: [], unit: null,
       rawCards: deckObj.cards.slice(),
-      foils: Array.isArray(deckObj.foils) ? deckObj.foils.slice() : []
+      foils: Array.isArray(deckObj.foils) ? deckObj.foils.slice() : [],
+      apexBurstUsed: false
     };
   }
   function drawCard(fighter) {
@@ -1730,7 +1733,7 @@
     drawCard(state.player); newlyDrawnSlot = state.player.hand.length - 1;
     state.actedThisRound.player = true;
     showCallout('CARD CYCLED', 'green'); Audio.SFX.draw(); renderAll();
-    await wait(460); if (myEpoch !== matchEpoch || !state) return;
+    await wait(300); if (myEpoch !== matchEpoch || !state) return;
     await advanceAfterAction();
   }
   async function playPlayerCard(handIdx) {
@@ -1748,7 +1751,7 @@
     state.player.hand.splice(handIdx, 1); state.actedThisRound.player = true; renderAll();
     await resolveCardPlay('player', cardId);
     if (myEpoch !== matchEpoch || !state || checkGameOver()) return;
-    await wait(280);
+    await wait(160);
     if (myEpoch !== matchEpoch || !state) return;
     await advanceAfterAction();
   }
@@ -1761,7 +1764,7 @@
       drawCard(state.ai); state.actedThisRound.ai = true;
       showCallout('OPPONENT CYCLED', state.ai.faction === 'dragons' ? 'red' : 'green');
       emitGuestFx({ kind: 'sfx', name: 'draw' }); renderAll();
-      await wait(420); if (myEpoch !== matchEpoch || !state) return;
+      await wait(280); if (myEpoch !== matchEpoch || !state) return;
       await advanceAfterAction();
       return;
     }
@@ -1772,7 +1775,7 @@
       renderAll();
       await resolveCardPlay('ai', cardId);
       if (myEpoch !== matchEpoch || !state || checkGameOver()) return;
-      await wait(280); if (myEpoch !== matchEpoch || !state) return;
+      await wait(160); if (myEpoch !== matchEpoch || !state) return;
       await advanceAfterAction();
     }
   }
@@ -1784,7 +1787,7 @@
     }
     const myEpoch = matchEpoch;
     state.phase = 'ai_turn'; renderHud(); renderHand(); renderSelectionBar();
-    await wait(600); if (myEpoch !== matchEpoch || !state) return;
+    await wait(340); if (myEpoch !== matchEpoch || !state) return;
     const aiIdx = AI.chooseCardIndex(state, (state.boss && state.boss.difficulty) || (Prefs ? Prefs.get().aiDifficulty : 'normal')); state.actedThisRound.ai = true;
     if (aiIdx >= 0 && state.ai.hand[aiIdx]) {
       const cardId = state.ai.hand.splice(aiIdx, 1)[0];
@@ -1793,7 +1796,7 @@
         if (myEpoch !== matchEpoch || !state || checkGameOver()) return;
       } else state.ai.discard.push(cardId);
     }
-    await wait(300); if (myEpoch !== matchEpoch || !state) return;
+    await wait(190); if (myEpoch !== matchEpoch || !state) return;
     await advanceAfterAction();
   }
   async function advanceAfterAction() {
@@ -1804,7 +1807,7 @@
     await resolveCombatPhase(); if (myEpoch !== matchEpoch || !state || checkGameOver()) return;
     await resolveEndOfRoundAbilities(); if (myEpoch !== matchEpoch || !state || checkGameOver()) return;
     if (state.round >= Data.MAX_ROUNDS) { finishByDecision(); return; }
-    await wait(260); if (myEpoch !== matchEpoch || !state) return;
+    await wait(150); if (myEpoch !== matchEpoch || !state) return;
     state.round += 1; state.actedThisRound = { player: false, ai: false };
     state.firstActor = state.firstActor === 'player' ? 'ai' : 'player';
     if (drawCard(state.player)) newlyDrawnSlot = state.player.hand.length - 1;
@@ -1832,7 +1835,7 @@
     if (state.firstActor === 'ai') {
       state.phase = 'ai_turn';
       showCallout(isFinal ? 'FINAL ROUND • RIVAL FIRST' : `R${state.round}/${Data.MAX_ROUNDS} • RIVAL FIRST`, state.ai.faction === 'dragons' ? 'red' : 'green');
-      renderAll(); await wait(460); if (myEpoch !== matchEpoch || !state) return;
+      renderAll(); await wait(260); if (myEpoch !== matchEpoch || !state) return;
       await runAiAction();
     } else {
       state.phase = 'player_turn';
@@ -1852,7 +1855,7 @@
     const burnBonus = getBurnBonus();
     const rawScorch = Data.getUnitStage(lineId, level).abilityVal + burnBonus;
     const hit = damageUnit(oppSide, rawScorch);
-    if (hit.evaded) { await wait(340); return; }
+    if (hit.evaded) { await wait(210); return; }
     const { dealt, blocked } = hit;
     const oppSlot = getSlotEl(oppSide === 'player' ? 'player' : 'rival');
     Audio.SFX.spellDamage('dragons');
@@ -1860,11 +1863,11 @@
     spawnShockwave(oppSlot, '#ff6e2b', false);
     spawnFloatNumber(oppSlot, blocked > 0 ? `SCORCH -${dealt} (🛡${blocked})` : `SCORCH -${dealt}${burnBonus ? ' 🔥' : ''}`, 'dmg', -24);
     logAction(`Scorch burned rival unit for ${dealt} DMG${burnBonus ? ' (Caldera +1)' : ''}${blocked > 0 ? ` (${blocked} blocked)` : ''}`, 'red');
-    pulseAnim(oppSlot, 'anim-hit', 340); renderLane(oppSide === 'player' ? 'player' : 'rival');
+    pulseAnim(oppSlot, dealt >= 5 ? 'anim-hit-heavy' : 'anim-hit', 240); renderLane(oppSide === 'player' ? 'player' : 'rival');
     if (side === 'player') state.stats.dmgDealt += dealt;
     else if (state.rivalStats) state.rivalStats.dmgDealt += dealt;
     emitGuestFx({ kind: 'sfx', name: 'spellDamage', arg: 'dragons' });
-    await wait(360);
+    await wait(220);
     if (state[oppSide].unit && state[oppSide].unit.hp <= 0) await destroyUnit(oppSide);
   }
 
@@ -1894,7 +1897,7 @@
           Audio.SFX.evolve(actor.unit.level); emitGuestFx({ kind: 'sfx', name: 'evolve', arg: actor.unit.level });
           if (isLv3) {
             haptic([35, 40, 75]);
-            pulseAnim(actorSlot, 'anim-evolve-epic', 1020);
+            pulseAnim(actorSlot, 'anim-evolve-epic', 640);
             shakeScreen(true);
             spawnScreenFlash(actor.faction === 'dragons' ? 'rgba(255,190,60,0.85)' : 'rgba(220,255,120,0.82)', true);
             spawnGodRays(actorSlot, actor.faction === 'dragons' ? '#ff9d1c' : '#96f25c');
@@ -1902,7 +1905,7 @@
             spawnSparks(actorSlot, ['#fff8b8', '#ffd43b', ...colors], 30, false, true);
             showCallout(`★ LV.3 ${nxt.name.toUpperCase()}! ★`, actor.faction === 'dragons' ? 'red' : 'green');
           } else {
-            pulseAnim(actorSlot, 'anim-evolve', 740);
+            pulseAnim(actorSlot, 'anim-evolve', 460);
             spawnScreenFlash('rgba(255,232,120,0.45)', false);
             spawnShockwave(actorSlot, '#ffe45e', false);
             spawnSparks(actorSlot, ['#fff4b0', '#ffc93b', ...colors], 20, false, true);
@@ -1910,7 +1913,42 @@
           }
           spawnFloatNumber(actorSlot, `+${nxt.atk - cur.atk}/+${nxt.hp - cur.hp} • +${Data.EVO_HEAL} HP`, 'buff', -24);
           logAction(`${actorLabel} evolved ${nxt.name} to Lv.${actor.unit.level}! (+${Data.EVO_HEAL} HP)`, isLv3 ? 'gold' : logCol);
-          actor.discard.push(cardId); renderHud(); await wait(isLv3 ? 980 : 680);
+          // Option C: Once-per-match Lv.3 Evolution Milestone Burst!
+          let burstEnemyDied = false;
+          if (isLv3 && !actor.apexBurstUsed) {
+            actor.apexBurstUsed = true;
+            if (actor.faction === 'dinos') {
+              const boost = Data.APEX_BURST_DINO_ATK ?? 0;
+              if (boost > 0) actor.unit.atk += boost;
+              actor.unit.tempSwift = true;
+              renderLane(side === 'player' ? 'player' : 'rival');
+              spawnFloatNumber(actorSlot, boost > 0 ? `STAMPEDE! +${boost} & SWIFT` : 'STAMPEDE! SWIFT!', 'buff', -44);
+              logAction(`★ STAMPEDE! First Lv.3 granted ${boost > 0 ? `+${boost} ATK & ` : ''}Swift!`, 'gold');
+            } else {
+              const uDmg = Data.APEX_BURST_DRG_UNIT_DMG ?? 2;
+              const fDmg = Data.APEX_BURST_DRG_FACE_DMG ?? 2;
+              if (opponent.unit) {
+                const bHit = damageUnit(oppSide, uDmg);
+                if (!bHit.evaded) {
+                  spawnShockwave(oppSlot, '#ff6b2b', false);
+                  spawnFloatNumber(oppSlot, `CATACLYSM -${bHit.dealt}`, 'dmg', -38);
+                  pulseAnim(oppSlot, bHit.dealt >= 5 ? 'anim-hit-heavy' : 'anim-hit', 240);
+                  if (side === 'player') state.stats.dmgDealt += bHit.dealt;
+                  else if (state.rivalStats) state.rivalStats.dmgDealt += bHit.dealt;
+                  renderLane(oppSide === 'player' ? 'player' : 'rival');
+                  if (opponent.unit.hp <= 0) burstEnemyDied = true;
+                }
+                logAction(`★ CATACLYSM! First Lv.3 blasted enemy unit (${bHit.evaded ? 'EVADED' : `${bHit.dealt} DMG`}) & rival for ${fDmg} DMG!`, 'gold');
+              } else {
+                logAction(`★ CATACLYSM! First Lv.3 hit rival for ${fDmg} DMG!`, 'gold');
+              }
+              applyPlayerDamage(oppSide, fDmg, 'spell');
+              if (side === 'player') state.stats.dmgDealt += fDmg;
+              else if (state.rivalStats) state.rivalStats.dmgDealt += fDmg;
+            }
+          }
+          actor.discard.push(cardId); renderHud(); await wait(isLv3 ? 620 : 420);
+          if (burstEnemyDied && state[oppSide].unit && state[oppSide].unit.hp <= 0) await destroyUnit(oppSide);
           await triggerScorchIfPresent(side, def.id, actor.unit.level);
           return;
         }
@@ -1919,7 +1957,7 @@
         if (def.ability === 'evade') actor.unit.evadeReady = true;
         renderLane(side === 'player' ? 'player' : 'rival'); scheduleGuestSync();
         Audio.SFX.evolve(3); emitGuestFx({ kind: 'sfx', name: 'evolve', arg: 3 });
-        pulseAnim(actorSlot, 'anim-evolve-epic', 960);
+        pulseAnim(actorSlot, 'anim-evolve-epic', 580);
         shakeScreen(true);
         spawnScreenFlash('rgba(255,214,82,0.78)', true);
         spawnGodRays(actorSlot, '#ffd43b');
@@ -1928,7 +1966,7 @@
         spawnFloatNumber(actorSlot, `APEX +${Data.OVERCHARGE_ATK}/+${Data.OVERCHARGE_HP}`, 'buff', -18);
         showCallout('★ APEX SURGE! ★', actor.faction === 'dragons' ? 'red' : 'green');
         logAction(`${actorLabel} triggered Apex Surge (+${Data.OVERCHARGE_ATK}/+${Data.OVERCHARGE_HP} & +${Data.EVO_HEAL} HP)!`, 'gold');
-        actor.discard.push(cardId); renderHud(); await wait(860);
+        actor.discard.push(cardId); renderHud(); await wait(540);
         await triggerScorchIfPresent(side, def.id, 3);
         return;
       }
@@ -1938,13 +1976,13 @@
       actor.unit = { lineId: def.id, level: 1, atk: s1.atk + resolve, hp: s1.hp + resolve + canopyBonus, atkDebuff: 0, tempSwift: false, evadeReady: def.ability === 'evade' };
       renderLane(side === 'player' ? 'player' : 'rival');
       renderLane(oppSide === 'player' ? 'player' : 'rival');
-      Audio.SFX.summon(actor.faction); emitGuestFx({ kind: 'sfx', name: 'summon', arg: actor.faction }); pulseAnim(actorSlot, 'anim-enter', 400);
+      Audio.SFX.summon(actor.faction); emitGuestFx({ kind: 'sfx', name: 'summon', arg: actor.faction }); pulseAnim(actorSlot, 'anim-enter', 240);
       spawnSparks(actorSlot, resolve > 0 ? ['#fff5b0', '#ffcf3d', ...colors] : colors, resolve > 0 ? 18 : 12);
       if (resolve > 0) spawnFloatNumber(actorSlot, `RESOLVE +${resolve}/+${resolve}`, 'buff', -22);
       if (canopyBonus > 0) spawnFloatNumber(actorSlot, 'CANOPY +1 HP', 'heal', -8);
       if (side === 'ai') showCallout(resolve > 0 ? `${s1.name} (+${resolve})` : s1.name, actor.faction === 'dragons' ? 'red' : 'green');
       logAction(`${actorLabel} played ${s1.name} (${actor.unit.atk}/${actor.unit.hp}, ${Data.getUnitAbilityLabel(def.id, 1)})${resolve > 0 ? ` • Resolve +${resolve}` : ''}${canopyBonus ? ' • Canopy +1 HP' : ''}`, logCol);
-      renderHud(); await wait(460);
+      renderHud(); await wait(290);
       await triggerScorchIfPresent(side, def.id, 1);
       return;
     }
@@ -1958,7 +1996,9 @@
     if (ef === 'heal_player') {
       const gained = Math.min(actor.maxHp - actor.hp, def.value + healBonus); actor.hp += gained;
       Audio.SFX.spellBuff(); emitGuestFx({ kind: 'sfx', name: 'spellBuff' }); spawnSparks(getAvatarEl(side === 'player' ? 'player' : 'rival'), ['#a8ffbd', '#ffe57a', '#fff'], 14);
-      spawnFloatNumber(side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge, gained > 0 ? `+${gained} LIFE${healBonus ? ' 🌿' : ''}` : 'FULL HP', 'heal', 8);
+      const hpBadge = side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge;
+      if (gained > 0) pulseAnim(hpBadge, 'is-heal-pop', 240);
+      spawnFloatNumber(hpBadge, gained > 0 ? `+${gained} LIFE${healBonus ? ' 🌿' : ''}` : 'FULL HP', 'heal', 8);
     } else if (ef === 'buff_hp' && actor.unit) {
       actor.unit.hp += def.value;
       Audio.SFX.spellBuff(); emitGuestFx({ kind: 'sfx', name: 'spellBuff' }); spawnSparks(actorSlot, ['#a8ffbd', '#3be073', '#fff'], 16);
@@ -1983,7 +2023,7 @@
       const g = Math.min(actor.maxHp - actor.hp, def.lifeValue + healBonus); actor.hp += g;
       Audio.SFX.spellBuff(); emitGuestFx({ kind: 'sfx', name: 'spellBuff' }); spawnSparks(actorSlot, ['#a8ffbd', '#ffe57a', '#fff'], 16);
       spawnFloatNumber(actorSlot, `+${def.value} HP`, 'heal', -14);
-      if (g > 0) spawnFloatNumber(side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge, `+${g} LIFE`, 'heal', 8);
+      if (g > 0) { const hb = side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge; pulseAnim(hb, 'is-heal-pop', 240); spawnFloatNumber(hb, `+${g} LIFE`, 'heal', 8); }
     } else if (ef === 'cleanse_heal' && actor.unit) {
       actor.unit.hp += def.value;
       const restored = actor.unit.atkDebuff || 0;
@@ -1998,13 +2038,15 @@
         spawnFloatNumber(actorSlot, `+${def.atkValue}/+${def.hpValue}`, 'buff', -14);
       } else {
         const g = Math.min(actor.maxHp - actor.hp, def.lifeValue + healBonus); actor.hp += g;
-        spawnFloatNumber(side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge, `+${g} LIFE`, 'heal', 8);
+        const hb = side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge;
+        if (g > 0) pulseAnim(hb, 'is-heal-pop', 240);
+        spawnFloatNumber(hb, `+${g} LIFE`, 'heal', 8);
       }
     } else if (ef === 'damage_enemy' || ef === 'tide_strike' || ef === 'burn_both' || ef === 'dmg_and_buff') {
       Audio.SFX.spellDamage(actor.faction); emitGuestFx({ kind: 'sfx', name: 'spellDamage', arg: actor.faction });
       if (ef === 'tide_strike') {
         const g = Math.min(actor.maxHp - actor.hp, def.lifeValue + healBonus); actor.hp += g;
-        if (g > 0) spawnFloatNumber(side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge, `+${g} LIFE`, 'heal', 8);
+        if (g > 0) { const hb = side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge; pulseAnim(hb, 'is-heal-pop', 240); spawnFloatNumber(hb, `+${g} LIFE`, 'heal', 8); }
       }
       if (opponent.unit) {
         const hit = damageUnit(oppSide, def.value);
@@ -2017,7 +2059,7 @@
         if (!evaded) {
           spawnSparks(oppSlot, colors, 18);
           spawnFloatNumber(oppSlot, `-${dealt}${wk > 0 ? ` / -${wk} ATK` : ''}${blocked > 0 ? ` (🛡${blocked})` : ''}`, 'dmg', -12);
-          pulseAnim(oppSlot, 'anim-hit', 360); shakeScreen(false);
+          pulseAnim(oppSlot, dealt >= 5 ? 'anim-hit-heavy' : 'anim-hit', 240); shakeScreen(false);
         } else if (wk > 0) {
           spawnFloatNumber(oppSlot, `EVADED • -${wk} ATK`, 'note', 4);
         }
@@ -2026,7 +2068,7 @@
         if (ef === 'burn_both') { applyPlayerDamage(oppSide, def.faceValue, 'spell'); if (side === 'player') state.stats.dmgDealt += def.faceValue; else if (state.rivalStats) state.rivalStats.dmgDealt += def.faceValue; }
         renderLane(oppSide === 'player' ? 'player' : 'rival');
         if (ef === 'dmg_and_buff' && actor.unit) { actor.unit.atk += def.atkValue; spawnFloatNumber(actorSlot, `+${def.atkValue} ATK`, 'buff', -14); }
-        renderAll(); await wait(420);
+        renderAll(); await wait(260);
         if (opponent.unit && opponent.unit.hp <= 0) await destroyUnit(oppSide);
         return;
       } else {
@@ -2037,16 +2079,16 @@
         if (ef === 'dmg_and_buff' && actor.unit) { actor.unit.atk += def.atkValue; spawnFloatNumber(actorSlot, `+${def.atkValue} ATK`, 'buff', -14); }
       }
     }
-    renderAll(); await wait(520);
+    renderAll(); await wait(310);
   }
 
   async function destroyUnit(side) {
     const myEpoch = matchEpoch;
     const fighter = state && state[side]; if (!fighter || !fighter.unit) return;
     const slot = getSlotEl(side === 'player' ? 'player' : 'rival');
-    Audio.SFX.death(); emitGuestFx({ kind: 'sfx', name: 'death' }); pulseAnim(slot, 'anim-death', 500);
+    Audio.SFX.death(); emitGuestFx({ kind: 'sfx', name: 'death' }); pulseAnim(slot, 'anim-death', 310);
     spawnSparks(slot, fighter.faction === 'dragons' ? ['#ff5522', '#ffaa44'] : ['#54e37c', '#d8f078'], 20);
-    await wait(440);
+    await wait(270);
     if (myEpoch !== matchEpoch || !state || !state[side].unit) return;
     fighter.discard.push(fighter.unit.lineId); fighter.unit = null;
     renderLane(side === 'player' ? 'player' : 'rival');
@@ -2058,7 +2100,8 @@
     if (amount <= 0) return;
     state[side].hp = Math.max(0, state[side].hp - amount);
     const badge = side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge;
-    pulseAnim(getAvatarEl(side === 'player' ? 'player' : 'rival'), 'is-hit', 420);
+    pulseAnim(getAvatarEl(side === 'player' ? 'player' : 'rival'), 'is-hit', 260);
+    pulseAnim(badge, 'is-dmg-pop', 240);
     const lbl = reason === 'excess' ? `-${amount} EXCESS` : reason === 'eclipse' ? `-${amount} 🌑×2!` : reason === 'crush' ? `-${amount} CRUSH` : reason === 'cleave' ? `-${amount} 2ND BITE` : `-${amount}`;
     spawnFloatNumber(badge, lbl, reason === 'excess' || reason === 'eclipse' || reason === 'crush' || reason === 'cleave' ? 'excess' : 'dmg', 8);
     spawnSparks(getAvatarEl(side === 'player' ? 'player' : 'rival'), ['#ff4733', '#ffd266', '#fff'], 12);
@@ -2115,7 +2158,7 @@
     const plUnit = state.player.unit; const aiUnit = state.ai.unit;
     if (!plUnit && !aiUnit) return;
     state.phase = 'combat'; renderHud(); renderSelectionBar();
-    showCallout('CLASH!', 'red'); await wait(260);
+    showCallout('CLASH!', 'red'); await wait(160);
     if (myEpoch !== matchEpoch || !state) return;
 
     if (plUnit && aiUnit) {
@@ -2130,7 +2173,7 @@
         emitGuestFx({ kind: 'sfx', name: 'chill' });
         if (plChilled) { spawnFrostRing(dom.playerSlot); spawnFloatNumber(dom.playerSlot, 'CHILLED!', 'note', -32); logAction('Chill silenced your unit ability!', 'red'); triggerShrineHeal('ai'); }
         if (aiChilled) { spawnFrostRing(dom.rivalSlot); spawnFloatNumber(dom.rivalSlot, 'CHILLED!', 'note', -32); logAction('Chill silenced rival unit ability!', 'red'); triggerShrineHeal('player'); }
-        await wait(260);
+        await wait(160);
       }
 
       // Riptide triggers on clash: weakens enemy ATK & heals self (unless chilled)!
@@ -2157,7 +2200,7 @@
         triggerShrineHeal('ai');
         tideFired = true;
       }
-      if (tideFired) { renderLane('player'); renderLane('rival'); await wait(340); }
+      if (tideFired) { renderLane('player'); renderLane('rival'); await wait(210); }
 
       const plSwift = hasSwift(plUnit, 'player'); const aiSwift = hasSwift(aiUnit, 'ai');
       const burnBonus = getBurnBonus();
@@ -2189,7 +2232,7 @@
         if (ex > 0) applyPlayerDamage('ai', ex, exReason);
         if (plCleave > 0 && plUnit.hp > 0) await triggerCleave('player', 'ai', plCleave);
         if (plCrush > 0) { applyPlayerDamage('ai', plCrush, 'crush'); state.stats.dmgDealt += plCrush; }
-        renderHud(); await wait(320); if (myEpoch !== matchEpoch || !state) return;
+        renderHud(); await wait(200); if (myEpoch !== matchEpoch || !state) return;
         if (aiUnit.hp <= 0) {
           logAction(`Rival defeated before hitting back!`, 'gold');
           const swiftDeaths = [destroyUnit('ai')];
@@ -2209,7 +2252,7 @@
           if (rEx > 0) applyPlayerDamage('player', rEx, exReason);
           if (aiCleave > 0 && aiUnit.hp > 0) await triggerCleave('ai', 'player', aiCleave);
           if (aiCrush > 0) { applyPlayerDamage('player', aiCrush, 'crush'); if (state.rivalStats) state.rivalStats.dmgDealt += aiCrush; }
-          renderHud(); await wait(280); if (myEpoch !== matchEpoch || !state) return;
+          renderHud(); await wait(180); if (myEpoch !== matchEpoch || !state) return;
           const deaths = [];
           if (state.player.unit && state.player.unit.hp <= 0) deaths.push(destroyUnit('player'));
           if (state.ai.unit && state.ai.unit.hp <= 0) deaths.push(destroyUnit('ai'));
@@ -2236,7 +2279,7 @@
         if (ex > 0) applyPlayerDamage('player', ex, exReason);
         if (aiCleave > 0 && aiUnit.hp > 0) await triggerCleave('ai', 'player', aiCleave);
         if (aiCrush > 0) { applyPlayerDamage('player', aiCrush, 'crush'); if (state.rivalStats) state.rivalStats.dmgDealt += aiCrush; }
-        renderHud(); await wait(320); if (myEpoch !== matchEpoch || !state) return;
+        renderHud(); await wait(200); if (myEpoch !== matchEpoch || !state) return;
         if (plUnit.hp <= 0) {
           logAction(`Your unit fell before hitting back!`, 'red');
           const swiftDeaths = [destroyUnit('player')];
@@ -2256,7 +2299,7 @@
           if (rEx > 0) applyPlayerDamage('ai', rEx, exReason);
           if (plCleave > 0 && plUnit.hp > 0) await triggerCleave('player', 'ai', plCleave);
           if (plCrush > 0) { applyPlayerDamage('ai', plCrush, 'crush'); state.stats.dmgDealt += plCrush; }
-          renderHud(); await wait(280); if (myEpoch !== matchEpoch || !state) return;
+          renderHud(); await wait(180); if (myEpoch !== matchEpoch || !state) return;
           const deaths = [];
           if (state.player.unit && state.player.unit.hp <= 0) deaths.push(destroyUnit('player'));
           if (state.ai.unit && state.ai.unit.hp <= 0) deaths.push(destroyUnit('ai'));
@@ -2285,7 +2328,7 @@
         logAction(`Clash! You dealt ${plHit.evaded ? '0 (EVADE)' : plHit.dealt}${plHit.blocked > 0 ? ` (${plHit.blocked} blk)` : ''} • Rival dealt ${aiHit.evaded ? '0 (EVADE)' : aiHit.dealt}${aiHit.blocked > 0 ? ` (${aiHit.blocked} blk)` : ''}`, 'gold');
         if (!plHit.evaded && aiThorns > 0) await triggerThorns('player', 'ai', aiThorns);
         if (!aiHit.evaded && plThorns > 0) await triggerThorns('ai', 'player', plThorns);
-        renderLane('rival'); renderLane('player'); await wait(340);
+        renderLane('rival'); renderLane('player'); await wait(200);
         if (exAi > 0) applyPlayerDamage('ai', exAi, exReason);
         if (exPl > 0) applyPlayerDamage('player', exPl, exReason);
         if (plCleave > 0) await triggerCleave('player', 'ai', plCleave);
@@ -2308,7 +2351,7 @@
       applyPlayerDamage('ai', plUnit.atk, 'direct');
       if (plCleave > 0) applyPlayerDamage('ai', plCleave, 'cleave');
       renderHud();
-      plUnit.tempSwift = false; await wait(440);
+      plUnit.tempSwift = false; await wait(260);
     } else if (aiUnit && !plUnit && aiUnit.atk > 0) {
       const aiDef = Data.getCardDef(aiUnit.lineId);
       const aiCleave = aiDef && aiDef.ability === 'cleave' ? Data.getUnitStage(aiUnit.lineId, aiUnit.level).abilityVal + getBurnBonus() : 0;
@@ -2317,7 +2360,7 @@
       showCallout('DIRECT HIT!', 'red'); applyPlayerDamage('player', aiUnit.atk, 'direct');
       if (aiCleave > 0) applyPlayerDamage('player', aiCleave, 'cleave');
       renderHud();
-      aiUnit.tempSwift = false; await wait(440);
+      aiUnit.tempSwift = false; await wait(260);
     }
   }
 
@@ -2330,7 +2373,14 @@
       const st = Data.getUnitStage(fighter.unit.lineId, fighter.unit.level);
       if (def.ability === 'mend') {
         const g = Math.min(fighter.maxHp - fighter.hp, st.abilityVal + getHealBonus());
-        if (g > 0) { fighter.hp += g; spawnFloatNumber(side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge, `MEND +${g}`, 'heal', 8); logAction(`${side === 'player' ? 'Your' : 'Rival'} Mend healed +${g} HP`, 'green'); triggered = true; }
+        if (g > 0) {
+          fighter.hp += g;
+          const hBadge = side === 'player' ? dom.playerHpBadge : dom.rivalHpBadge;
+          pulseAnim(hBadge, 'is-heal-pop', 240);
+          spawnFloatNumber(hBadge, `MEND +${g}`, 'heal', 8);
+          logAction(`${side === 'player' ? 'Your' : 'Rival'} Mend healed +${g} HP`, 'green');
+          triggered = true;
+        }
       } else if (def.ability === 'grow') {
         fighter.unit.atk += st.abilityVal;
         spawnFloatNumber(getSlotEl(side === 'player' ? 'player' : 'rival'), `+${st.abilityVal} ATK`, 'buff', -22);
@@ -2338,7 +2388,7 @@
         renderLane(side === 'player' ? 'player' : 'rival'); triggered = true;
       }
     }
-    if (triggered) { Audio.SFX.spellBuff(); emitGuestFx({ kind: 'sfx', name: 'spellBuff' }); renderHud(); await wait(420); }
+    if (triggered) { Audio.SFX.spellBuff(); emitGuestFx({ kind: 'sfx', name: 'spellBuff' }); renderHud(); await wait(240); }
   }
 
   function finishByDecision() {
@@ -2488,7 +2538,7 @@
       if (isWin) { Audio.SFX.victory(); spawnVictoryConfetti(plFac); }
       else if (isDraw) Audio.SFX.draw();
       else Audio.SFX.defeat();
-    }, 350);
+    }, 220);
   }
 
   function setModalTab(tab) {
@@ -2520,8 +2570,8 @@
         <p>Play <strong>1 of 3 cards</strong> to end your turn; first player alternates each round. Highest HP after <strong>Round ${Data.MAX_ROUNDS}</strong> wins!</p>
       </div>
       <div class="rules-card">
-        <h4>Evolution &amp; Resolve</h4>
-        <p>Duplicate units evolve with sharper Gothic-Baroque frames + <strong>+${Data.EVO_HEAL} bonus HP</strong> (units have no Max HP cap!). Lv.3 duplicates trigger <strong>Apex +${Data.OVERCHARGE_ATK}/+${Data.OVERCHARGE_HP}</strong>. Every <strong>${Data.RESOLVE_STEP_HP} player HP lost</strong> gives fresh units <strong>+1/+1 Resolve</strong>.</p>
+        <h4>Evolution, Lv.3 Milestone &amp; Resolve</h4>
+        <p>Duplicate units evolve with Gothic-Baroque frames + <strong>+${Data.EVO_HEAL} bonus HP</strong> (no Max HP cap!). <strong>First Lv.3 each match</strong> triggers a faction burst — Dinos: <strong>Stampede (Swift!)</strong> • Dragons: <strong>Cataclysm (${Data.APEX_BURST_DRG_UNIT_DMG} DMG unit &amp; ${Data.APEX_BURST_DRG_FACE_DMG} rival)</strong>. Lv.3 duplicates trigger <strong>Apex +${Data.OVERCHARGE_ATK}/+${Data.OVERCHARGE_HP}</strong>. Every <strong>${Data.RESOLVE_STEP_HP} player HP lost</strong> grants fresh units <strong>+1/+1 Resolve</strong>.</p>
       </div>
       <div class="rules-card">
         <h4>Unit Abilities</h4>
@@ -2574,6 +2624,7 @@
       c.appendChild(cap); spRow.appendChild(c);
     });
     spSec.appendChild(spRow); dom.deckModalBody.appendChild(spSec);
+    if (dom.deckModalBody) dom.deckModalBody.scrollTop = 0;
     renderRulesTab(); setModalTab('deck'); dom.deckOverlay.classList.remove('hidden');
   }
 

@@ -36,6 +36,7 @@
     cardsToastTimer = setTimeout(() => { cardsToast = ''; }, 4500);
   }
 
+  const RARITY_GLYPH = { common: '●', rare: '◆', epic: '★' };
   function formatOwned(cardId) {
     const qty = Col.getOwnedCount(cardId);
     return qty === Infinity ? '∞' : `×${qty}`;
@@ -269,7 +270,7 @@
 
             const meta = document.createElement('div');
             meta.className = 'col-tile-meta';
-            meta.innerHTML = `<strong>${line.origin}</strong><span class="rarity-lbl rarity-lbl--${rarity}">${rarity} • ${Data.ABILITIES[line.ability].label(line.stages[0].abilityVal)}</span>`;
+            meta.innerHTML = `<strong>${line.origin}</strong><span class="rarity-lbl rarity-lbl--${rarity}">${RARITY_GLYPH[rarity] || '●'} ${rarity} • ${Data.ABILITIES[line.ability].label(line.stages[0].abilityVal)}</span>`;
             tile.appendChild(meta);
 
             tile.addEventListener('click', () => {
@@ -379,7 +380,7 @@
 
             const cap = document.createElement('div');
             cap.className = 'spell-caption';
-            cap.innerHTML = `<span class="rarity-lbl rarity-lbl--${rarity}">${rarity}</span> • ${sp.desc}`;
+            cap.innerHTML = `<span class="rarity-lbl rarity-lbl--${rarity}">${RARITY_GLYPH[rarity] || '●'} ${rarity}</span> • ${sp.desc}`;
             tile.appendChild(cap);
 
             if (Prog && !isSandbox && (ownedQty < Col.MAX_SPELL_COPIES || !foilOk)) {
